@@ -7,7 +7,8 @@
 // - Name in einer Spalte („Nachname Vorname“) wird zerlegt; Titel davor (Pater, Dr. …) und Klammern („(Palfau 16)“) werden erkannt.
 // - Vorhandene Mitglieder (gleicher Name, bei bekanntem Geburtsdatum auch gleiches Datum) werden nicht doppelt angelegt;
 //   auf Wunsch werden bei ihnen leere Felder ergänzt und – ohne laufende Mitgliedsart – die Mitgliedsart gesetzt.
-// - Mitgliedsnummern: aus der Datei, wenn frei, sonst fortlaufend aus dem Nummernkreis.
+// - Mitgliedsnummern: Option „nummern“ – 'neu' (Standard): fortlaufend aus dem Nummernkreis dieser Installation;
+//   'datei': aus der Datei, wenn frei, sonst ebenfalls aus dem Nummernkreis.
 
 class MitgliederImport {
 
@@ -133,7 +134,8 @@ class MitgliederImport {
 
     /**
      * Bereitet die Zeilen auf und ordnet vorhandene Mitglieder zu. Schreibt nichts.
-     * $optionen: reihenfolge ('nachname_vorname'|'vorname_nachname'), standard_ort, standard_art (Code), art_ab (Y-m-d)
+     * $optionen: reihenfolge ('nachname_vorname'|'vorname_nachname'), standard_ort, standard_art (Code), art_ab (Y-m-d),
+     *           nummern ('neu' = Nummernkreis dieser Installation | 'datei' = Nummer aus der Datei, wenn frei)
      * Jede Zeile bekommt: daten (fertige Felder), aktion ('neu'|'vorhanden'|'fehler'), hinweise [], vorhanden_id, art_code
      */
     public static function vorschau(array $gelesen, array $optionen): array {
@@ -208,7 +210,7 @@ class MitgliederImport {
             $artAb = $d['eintritt'] ?? (self::datum($optionen['art_ab'] ?? '') ?? date('Y-m-d'));
 
             // Mitgliedsnummer
-            $d['mitgliedsnummer'] = $z['mitgliedsnummer'] ?? '';
+            $d['mitgliedsnummer'] = ($optionen['nummern'] ?? 'neu') === 'datei' ? ($z['mitgliedsnummer'] ?? '') : '';
 
             // Zuordnung
             $aktion = 'neu';

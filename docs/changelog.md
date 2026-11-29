@@ -1,5 +1,11 @@
 # Changelog
 
+## [2.26.1]
+
+### Geändert
+
+- Mitglieder-Import: Mitgliedsnummern wahlweise neu vergeben (Standard, fortlaufend aus dem Nummernkreis der importierenden Installation, nächste Nummer wird angezeigt) oder aus der Datei übernehmen (wenn frei)
+
 ## [2.26.0]
 
 ### Hinzugefügt
