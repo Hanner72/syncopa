@@ -32,6 +32,7 @@ Die Übersichtstabelle zeigt alle Mitglieder mit folgenden Informationen:
 - **Suchfeld:** Freitext-Suche über Name, E-Mail, Mitgliedsnummer
 - **Mitgliedsart:** Alle aktuellen Mitglieder (Standard), nur aktive, eine bestimmte Mitgliedsart, ausgetretene oder alle
 - **Registerfilter:** Nach musikalischem Register filtern
+- **Ortsteil:** Nach Ortsteil filtern (erscheint, sobald bei Mitgliedern ein Ortsteil eingetragen ist); der Ortsteil steht in der Liste auch unter dem Namen
 
 Die Liste filtert sofort beim Tippen bzw. Auswählen. Suche, Filter, Sortierung und Seite bleiben erhalten, wenn man ein Mitglied öffnet und zurückkommt oder die Seite wechselt. **✕** neben der Suche setzt alles zurück.
 
@@ -65,6 +66,7 @@ Die Liste filtert sofort beim Tippen bzw. Auswählen. Suche, Filter, Sortierung 
 | Feld | Hinweis |
 |---|---|
 | Straße | Straße und Hausnummer |
+| Ortsteil | z. B. „Siedlung“ oder „Untere Palfau“ – vorhandene Ortsteile werden beim Tippen vorgeschlagen. Nur in Syncopa, wird nicht mit dem BMV abgeglichen |
 | PLZ | Postleitzahl |
 | Ort | Wohnort |
 | Land | Standard: Österreich |

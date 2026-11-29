@@ -27,6 +27,9 @@ if ($isEdit) {
 // Register laden
 $register = $db->fetchAll("SELECT * FROM register ORDER BY sortierung");
 
+// Vorhandene Ortsteile als Vorschläge
+$ortsteile = array_column($db->fetchAll("SELECT DISTINCT ortsteil FROM mitglieder WHERE ortsteil IS NOT NULL AND ortsteil <> '' ORDER BY ortsteil"), 'ortsteil');
+
 // Formationsspezifisches Register
 $activeFormationId = Session::getFormationId();
 $activeFormation   = null;
@@ -64,7 +67,8 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         'mobil' => $_POST['mobil'] ?? null,
         'email' => $_POST['email'] ?? null,
         'register_id' => $_POST['register_id'] ?? null,
-        'notizen' => $_POST['notizen'] ?? null
+        'notizen' => $_POST['notizen'] ?? null,
+        'ortsteil' => $_POST['ortsteil'] ?? null
     ];
     foreach (['bmv_anrede', 'bmv_titel', 'bmv_titeln', 'bmv_telefon2', 'bmv_fax', 'bmv_telefon_firma',
               'bmv_email2', 'bmv_beruf', 'bmv_firma', 'bmv_bemerkung'] as $feld) {
@@ -158,6 +162,7 @@ if ($isEdit) {
     $navFilter = $_SESSION['mitglieder_filter'] ?? [];
     $navArgs = ['mitgliedsart' => $navFilter['mitgliedsart'] ?? 'mitglieder'];
     if (($navFilter['register'] ?? '') !== '') $navArgs['register'] = $navFilter['register'];
+    if (($navFilter['ortsteil'] ?? '') !== '') $navArgs['ortsteil'] = $navFilter['ortsteil'];
     foreach ($mitgliedObj->getAll($navArgs) as $m) {
         $navListe[] = [(int)$m['id'], $m['nachname'] . ' ' . $m['vorname']];
     }
@@ -272,10 +277,20 @@ include 'includes/header.php';
                     </div>
 
                     <div class="row">
-                        <div class="col-md-12 mb-3">
+                        <div class="col-md-8 mb-3">
                             <label for="strasse" class="form-label">Straße</label>
                             <input type="text" class="form-control" id="strasse" name="strasse" 
                                    value="<?php echo htmlspecialchars($mitglied['strasse'] ?? ''); ?>">
+                        </div>
+                        <div class="col-md-4 mb-3">
+                            <label for="ortsteil" class="form-label">Ortsteil</label>
+                            <input type="text" class="form-control" id="ortsteil" name="ortsteil" list="ortsteilListe" autocomplete="off"
+                                   value="<?php echo htmlspecialchars($mitglied['ortsteil'] ?? ''); ?>">
+                            <datalist id="ortsteilListe">
+                                <?php foreach ($ortsteile as $ot): ?>
+                                <option value="<?php echo htmlspecialchars($ot); ?>">
+                                <?php endforeach; ?>
+                            </datalist>
                         </div>
                     </div>
                     

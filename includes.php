@@ -609,6 +609,16 @@ require_once __DIR__ . '/classes/FestAbrechnung.php';
     }
 })();
 
+// Ortsteil beim Mitglied (eigenes Feld, nicht im BMV)
+(function() {
+    $db = Database::getInstance();
+    if (!$db->fetchOne("SHOW COLUMNS FROM mitglieder LIKE 'ortsteil'")) {
+        try {
+            $db->execute("ALTER TABLE mitglieder ADD COLUMN ortsteil VARCHAR(100) NULL AFTER ort");
+        } catch (\Throwable $e) { /* bereits vorhanden */ }
+    }
+})();
+
 // BMV-Zusatzdaten je Mitglied (Funktionen, Ehrungen, Instrumente, Prüfungen, Mitgliedsarten),
 // Bezeichnungen zu den BMV-Nummern und Regeln für anstehende Ehrungen
 (function() {

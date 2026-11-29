@@ -1,5 +1,12 @@
 # Changelog
 
+## [2.25.0]
+
+### Hinzugefügt
+
+- Mitglieder: neues Feld „Ortsteil“ (bearbeiten mit Vorschlägen aus vorhandenen Ortsteilen, Anzeige im Detail und in der Liste unter dem Namen, nur in Syncopa – kein BMV-Abgleich)
+- Mitgliederliste: Filter nach Ortsteil (wird wie die anderen Filter gemerkt und gilt auch beim Blättern im Bearbeiten)
+
 ## [2.24.1]
 
 ### Geändert
