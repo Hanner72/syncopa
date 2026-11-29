@@ -171,10 +171,7 @@ Session::set('ist_admin',  $istAdmin);
 $db->execute("UPDATE benutzer SET letzter_login = NOW() WHERE id = ?", [$userId]);
 
 // Aktivitätslog
-$db->execute(
-    "INSERT INTO aktivitaetslog (benutzer_id, aktion, beschreibung, ip_adresse) VALUES (?, ?, ?, ?)",
-    [$userId, 'login_google', 'Benutzer hat sich via Google angemeldet', $_SERVER['REMOTE_ADDR']]
-);
+Protokoll::ereignis('login', 'Anmeldung mit Google', (int)$userId);
 
 header('Location: index.php');
 exit;

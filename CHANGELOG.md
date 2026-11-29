@@ -1,5 +1,11 @@
 # Changelog
 
+## [2.28.0]
+
+### Hinzugefügt
+
+- System → Protokoll (nur Administratoren): schreibt automatisch mit, wer wann was angelegt, geändert oder gelöscht hat (mit Namen der Datensätze), dazu An-/Abmeldungen inkl. fehlgeschlagener Anmeldungen, Exporte und gesendete E-Mails – ohne Inhalte und Passwörter. Filter nach Zeitraum, Benutzer, Bereich und Suche, Download als Log-Datei (CSV), einstellbare Aufbewahrung (Standard 365 Tage)
+
 ## [2.27.0]
 
 ### Hinzugefügt

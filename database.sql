@@ -33,11 +33,15 @@ CREATE TABLE IF NOT EXISTS `aktivitaetslog` (
   `benutzer_id` int(11) DEFAULT NULL,
   `aktion` varchar(100) NOT NULL,
   `modul` varchar(50) DEFAULT NULL,
+  `seite` varchar(100) DEFAULT NULL,
+  `benutzername` varchar(100) DEFAULT NULL,
   `beschreibung` text DEFAULT NULL,
+  `details` text DEFAULT NULL,
   `ip_adresse` varchar(45) DEFAULT NULL,
   `erstellt_am` datetime DEFAULT current_timestamp(),
   PRIMARY KEY (`id`),
-  KEY `benutzer_id` (`benutzer_id`)
+  KEY `benutzer_id` (`benutzer_id`),
+  KEY `idx_datum` (`erstellt_am`)
 ) ENGINE=InnoDB AUTO_INCREMENT=103 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 --

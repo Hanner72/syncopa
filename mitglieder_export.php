@@ -12,6 +12,7 @@ $filter = ['mitgliedsart' => $gemerkt['mitgliedsart'] ?? 'mitglieder', 'ortsteil
 if (($gemerkt['register'] ?? '') !== '') $filter['register'] = $gemerkt['register'];
 
 $mitglieder = (new Mitglied())->getAll($filter);
+Protokoll::ereignis('export', 'Mitgliederliste exportiert (' . count($mitglieder) . ' Personen)');
 
 header('Content-Type: text/csv; charset=UTF-8');
 header('Content-Disposition: attachment; filename="mitglieder_' . date('Y-m-d') . '.csv"');

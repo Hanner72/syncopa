@@ -37,8 +37,11 @@ class Database {
     
     public function query($sql, $params = []) {
         try {
+            // Protokoll (wer hat was gemacht): Name eines zu löschenden Datensatzes vorher sichern, Änderung danach merken
+            $name = Protokoll::vorher($sql, $params);
             $stmt = $this->conn->prepare($sql);
             $stmt->execute($params);
+            Protokoll::merken($sql, $params, $stmt, $name);
             return $stmt;
         } catch (PDOException $e) {
             error_log("Datenbankfehler: " . $e->getMessage());
@@ -63,14 +66,17 @@ class Database {
     }
     
     public function beginTransaction() {
+        Protokoll::transaktionBeginnt();
         return $this->conn->beginTransaction();
     }
     
     public function commit() {
+        Protokoll::transaktionEndet(false);
         return $this->conn->commit();
     }
     
     public function rollback() {
+        Protokoll::transaktionEndet(true);
         return $this->conn->rollBack();
     }
 }

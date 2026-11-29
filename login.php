@@ -64,11 +64,11 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             }
 
             $db->execute("UPDATE benutzer SET letzter_login = NOW() WHERE id = ?", [$user['id']]);
-            $db->execute("INSERT INTO aktivitaetslog (benutzer_id, aktion, beschreibung, ip_adresse) VALUES (?, ?, ?, ?)",
-                [$user['id'], 'login', 'Login', $_SERVER['REMOTE_ADDR']]);
+            Protokoll::ereignis('login', 'Anmeldung', (int)$user['id'], $user['benutzername'] ?? $benutzername);
             header('Location: index.php'); exit;
         } else {
             Sicherheit::anmeldungProtokollieren($benutzername, false);
+            Protokoll::ereignis('login_fehlgeschlagen', 'Anmeldung fehlgeschlagen (Benutzername „' . mb_substr(trim($benutzername), 0, 60) . '“)', null, mb_substr(trim($benutzername), 0, 100));
             $error = 'Ungültige Anmeldedaten';
         }
     } else { $error = 'Bitte alle Felder ausfüllen'; }

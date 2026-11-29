@@ -10,6 +10,7 @@ $jahr = (int)($_GET['jahr'] ?? date('Y'));
 $zahl = fn($b) => number_format((float)$b, 2, ',', '');
 header('Content-Type: text/csv; charset=utf-8');
 header('Content-Disposition: attachment; filename="kassabuch_' . $jahr . '.csv"');
+Protokoll::ereignis('export', 'Kassabuch ' . $jahr . ' exportiert');
 $out = fopen('php://output', 'w');
 fwrite($out, "\xEF\xBB\xBF");
 fputcsv($out, ['Datum', 'Belegnummer', 'Art', 'Konto', 'Gegenkonto', 'Kategorie', 'Buchungstext', 'Einnahme', 'Ausgabe', 'Zahlungsart', 'Beleg-Datei'], ';');
