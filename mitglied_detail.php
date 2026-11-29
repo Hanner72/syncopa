@@ -142,11 +142,14 @@ include 'includes/header.php';
                 <h5 class="mb-0">Kontakt</h5>
             </div>
             <div class="card-body">
-                <?php if ($mitglied['strasse'] || $mitglied['ort']): ?>
+                <?php if ($mitglied['strasse'] || $mitglied['ort'] || !empty($mitglied['ortsteil'])): ?>
                 <p class="mb-2">
                     <i class="bi bi-house"></i>
-                    <?php echo htmlspecialchars($mitglied['strasse'] ?? ''); ?><br>
-                    <?php echo htmlspecialchars(($mitglied['plz'] ?? '') . ' ' . ($mitglied['ort'] ?? '')); ?>
+                    <?php if ($mitglied['strasse']): ?><?php echo htmlspecialchars($mitglied['strasse']); ?><br><?php endif; ?>
+                    <?php echo htmlspecialchars(trim(($mitglied['plz'] ?? '') . ' ' . ($mitglied['ort'] ?? ''))); ?>
+                    <?php if (!empty($mitglied['ortsteil'])): ?>
+                    <br><span class="text-muted">Ortsteil:</span> <?php echo htmlspecialchars($mitglied['ortsteil']); ?>
+                    <?php endif; ?>
                     <?php if ($mitglied['land']): ?>
                     <br><?php echo htmlspecialchars($mitglied['land']); ?>
                     <?php endif; ?>

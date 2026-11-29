@@ -556,6 +556,7 @@ CREATE TABLE IF NOT EXISTS `mitglieder` (
   `strasse` varchar(150) DEFAULT NULL,
   `plz` varchar(10) DEFAULT NULL,
   `ort` varchar(100) DEFAULT NULL,
+  `ortsteil` varchar(100) DEFAULT NULL,
   `land` varchar(50) DEFAULT 'Österreich',
   `telefon` varchar(30) DEFAULT NULL,
   `mobil` varchar(30) DEFAULT NULL,

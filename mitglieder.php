@@ -14,13 +14,15 @@ $db = Database::getInstance();
 // Suchbegriff, Tabellenseite und Sortierung merkt sich die Tabelle selbst (DataTables stateSave, sessionStorage).
 if (isset($_GET['reset'])) {
     unset($_SESSION['mitglieder_filter']);
-} elseif (isset($_GET['mitgliedsart']) || isset($_GET['register'])) {
-    $_SESSION['mitglieder_filter'] = ['mitgliedsart' => (string)($_GET['mitgliedsart'] ?? 'mitglieder'), 'register' => (string)($_GET['register'] ?? '')];
+} elseif (isset($_GET['mitgliedsart']) || isset($_GET['register']) || isset($_GET['ortsteil'])) {
+    $_SESSION['mitglieder_filter'] = ['mitgliedsart' => (string)($_GET['mitgliedsart'] ?? 'mitglieder'), 'register' => (string)($_GET['register'] ?? ''),
+                                      'ortsteil' => (string)($_GET['ortsteil'] ?? '')];
 }
 $gemerkt = $_SESSION['mitglieder_filter'] ?? [];
 $filterArt = $gemerkt['mitgliedsart'] ?? 'mitglieder'; // ohne Auswahl nur aktuelle Mitglieder
 $filterRegister = $gemerkt['register'] ?? '';
-$filter = ['mitgliedsart' => $filterArt];
+$filterOrtsteil = $gemerkt['ortsteil'] ?? '';
+$filter = ['mitgliedsart' => $filterArt, 'ortsteil' => $filterOrtsteil];
 if ($filterRegister !== '') {
     $filter['register'] = $filterRegister;
 }
@@ -30,6 +32,7 @@ $mitglieder = $mitglied->getAll($filter);
 
 // Register für Filter laden
 $register = $db->fetchAll("SELECT * FROM register ORDER BY sortierung");
+$ortsteile = array_column($db->fetchAll("SELECT DISTINCT ortsteil FROM mitglieder WHERE ortsteil IS NOT NULL AND ortsteil <> '' ORDER BY ortsteil"), 'ortsteil');
 
 // Statistiken für Charts
 $stats = $mitglied->getStatistik();
@@ -57,7 +60,7 @@ include 'includes/header.php';
 <div class="card mb-4">
     <div class="card-body">
         <form method="GET" class="row g-3" id="mitgliederFilter">
-            <div class="col-md-5">
+            <div class="col-md-<?php echo $ortsteile ? 4 : 5; ?>">
                 <label for="search" class="form-label">Suche</label>
                 <input type="search" class="form-control" id="search" autocomplete="off"
                        placeholder="Name, Nummer, Instrument, Kontakt …">
@@ -78,7 +81,7 @@ include 'includes/header.php';
                 </select>
             </div>
             
-            <div class="col-md-3">
+            <div class="col-md-<?php echo $ortsteile ? 2 : 3; ?>">
                 <label for="register" class="form-label">Register</label>
                 <select class="form-select" id="register" name="register">
                     <option value="">Alle Register</option>
@@ -89,6 +92,18 @@ include 'includes/header.php';
                     <?php endforeach; ?>
                 </select>
             </div>
+
+            <?php if ($ortsteile): ?>
+            <div class="col-md-2">
+                <label for="ortsteil" class="form-label">Ortsteil</label>
+                <select class="form-select" id="ortsteil" name="ortsteil">
+                    <option value="">Alle Ortsteile</option>
+                    <?php foreach ($ortsteile as $ot): ?>
+                    <option value="<?php echo htmlspecialchars($ot); ?>" <?php echo $filterOrtsteil === $ot ? 'selected' : ''; ?>><?php echo htmlspecialchars($ot); ?></option>
+                    <?php endforeach; ?>
+                </select>
+            </div>
+            <?php endif; ?>
             
             <div class="col-md-1 d-flex align-items-end">
                 <a href="mitglieder.php?reset=1" class="btn btn-outline-secondary" title="Filter zurücksetzen" id="filterZuruecksetzen">
@@ -135,6 +150,10 @@ include 'includes/header.php';
                             if ($m['geburtsdatum']) {
                                 $alter = date_diff(date_create($m['geburtsdatum']), date_create('today'))->y;
                                 echo "<br><small class='text-muted'>{$alter} Jahre</small>";
+                            }
+                            if (!empty($m['ortsteil'])) {
+                                echo ($m['geburtsdatum'] ? " <small class='text-muted'>·</small> " : "<br>")
+                                    . "<small class='text-muted'><i class='bi bi-geo-alt'></i> " . htmlspecialchars($m['ortsteil']) . "</small>";
                             }
                             if (empty($m['bmv_id']) && !empty($m['bmv_abgeglichen_am'])):
                             ?>

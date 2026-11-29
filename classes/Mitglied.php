@@ -40,6 +40,10 @@ class Mitglied {
             $params[] = (int)$art;
         }
 
+        if (isset($filter['ortsteil']) && $filter['ortsteil'] !== '') {
+            $where[] = "m.ortsteil = ?";
+            $params[] = (string)$filter['ortsteil'];
+        }
         if (!empty($filter['register'])) {
             $where[] = "m.register_id = ?";
             $params[] = $filter['register'];
@@ -165,7 +169,7 @@ class Mitglied {
         $bereitsVorhanden = ['vorname', 'nachname', 'geburtsdatum', 'geschlecht', 'strasse', 'plz', 'ort',
             'telefon', 'mobil', 'email'];
         $spalten = [];
-        foreach (array_merge(BmvMitgliederSync::aenderbareSpalten(), ['bmv_nicht_uebertragen', 'foto', 'bmv_id', 'bmv_abgeglichen_am']) as $spalte) {
+        foreach (array_merge(BmvMitgliederSync::aenderbareSpalten(), ['bmv_nicht_uebertragen', 'foto', 'bmv_id', 'bmv_abgeglichen_am', 'ortsteil']) as $spalte) {
             if (in_array($spalte, $bereitsVorhanden, true)) continue;
             if (array_key_exists($spalte, $data)) {
                 $spalten[$spalte] = $data[$spalte] === '' ? null : $data[$spalte];
