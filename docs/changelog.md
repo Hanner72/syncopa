@@ -1,5 +1,12 @@
 # Changelog
 
+## [2.26.0]
+
+### Hinzugefügt
+
+- Mitglieder → Import: Mitglieder aus einer CSV-Datei oder aus Excel eingefügten Zellen übernehmen – Spalten werden an der Überschrift erkannt, Namen in einer Spalte zerlegt (Titel, jun./sen., Doppelnamen, Hausnummer in Klammern), Vorschau mit neu/vorhanden/Fehler, vorhandene werden nicht doppelt angelegt (nur leere Felder ergänzen), Mitgliedsnummer läuft weiter, Standard-Ort und -Mitgliedsart wählbar
+- Mitglieder → Export: gefilterte Liste als CSV (Excel), passend zum Import – zum Übertragen in eine andere Syncopa-Installation
+
 ## [2.25.0]
 
 ### Hinzugefügt

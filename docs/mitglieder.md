@@ -101,6 +101,43 @@ Beim **Bearbeiten** stehen oben rechts Pfeile zum **vorigen** und **nächsten** 
 
 ---
 
+## Import & Export
+
+**Dateien:** `mitglieder_import.php`, `mitglieder_export.php`  
+**Berechtigung:** Export `mitglieder – lesen`, Import `mitglieder – schreiben`
+
+### Export
+
+**Export** in der Mitgliederliste lädt die Liste als CSV-Datei (öffnet in Excel) – mit den Filtern, die gerade eingestellt sind (Mitgliedsart, Register, Ortsteil). Die Spalten passen genau zum Import; so lassen sich Mitglieder in eine andere Syncopa-Installation übertragen.
+
+### Import
+
+1. Mitgliederliste → **Import**
+2. CSV-Datei hochladen **oder** Zellen aus Excel kopieren und einfügen. Die **erste Zeile** muss Überschriften haben.
+3. Einstellungen wählen und **Prüfen** – noch wird nichts gespeichert
+4. In der **Vorschau** anhaken, was übernommen werden soll, dann **Übernehmen**
+
+| Erkannte Überschrift | Hinweis |
+|---|---|
+| Nachname + Vorname **oder** Name | „Name“ wird zerlegt (Einstellung „Nachname Vorname“ oder „Vorname Nachname“). Titel davor (Pater, Dr., Mag. …) kommen ins Feld Titel, „jun.“/„sen.“ bleiben beim Vornamen. Eine Klammer mit Hausnummer („Huber Max (Palfau 16)“) wird zur Straße, sonst zur Notiz |
+| Titel, Geschlecht (m/w/d), Geburtsdatum, Straße, Ortsteil, PLZ, Ort, Land, Telefon, Mobil, E-Mail | wie im Mitglied-Formular |
+| Mitgliedsnummer | wird übernommen, wenn sie frei ist – sonst und ohne Spalte läuft der Nummernkreis weiter |
+| Mitgliedsart | Name oder Nummer der Mitgliedsart; ohne Spalte gilt die gewählte Standard-Mitgliedsart |
+| Eintritt | Datum oder nur Jahr (→ 01.01.); ab dann gilt auch die Mitgliedsart, sonst ab dem gewählten Datum |
+| Notizen (auch „Infos“, „Bemerkung“) | „eingetreten 2025“ wird als Eintritt erkannt; steht „verstorben“ oder „ausgetreten“ darin, wird ohne Mitgliedsart angelegt |
+
+Andere Spalten werden ignoriert. Ist **Ort** leer, gilt der unter „Ort, wenn leer“ eingetragene Ort.
+
+**In der Vorschau:**
+
+| Kennzeichen | Bedeutung | angehakt → |
+|---|---|---|
+| **neu** | Person gibt es noch nicht | wird angelegt |
+| **vorhanden** | Mitglied mit gleichem Namen (und ggf. Geburtsdatum) gibt es schon | nur **leere** Felder werden ergänzt (z. B. Ortsteil); hat die Person keine laufende Mitgliedsart, bekommt sie die gewählte. Standardmäßig nicht angehakt |
+| **Fehler** | z. B. Vorname fehlt | kann nicht übernommen werden |
+
+Übernommen wird alles in einem Schritt – geht etwas schief, wird nichts gespeichert.
+
 ## Mitglied einer Formation zuordnen
 
 Ein Mitglied kann **mehreren Formationen gleichzeitig** angehören (z.B. der Stammkapelle **und** der Jugendkapelle). Diese Zuordnung erfolgt **nicht** im Mitglieder-Formular, sondern über die Formationsverwaltung:
