@@ -16,6 +16,7 @@ syncopa/
 │   ├── Shop.php                    # Shop (Katalog-Server): Artikel, Varianten, Bilder, Bestell-Eingang, Katalog-API
 │   ├── ShopKatalog.php             # Shop (Verein): Katalog vom Server holen/zwischenspeichern, Bestellung senden
 │   ├── Mitglied.php                # Mitglieder-Logik
+│   ├── MitgliederImport.php        # Mitglieder-Import (CSV/Text lesen, Namen zerlegen, Vorschau, übernehmen) und CSV-Export
 │   ├── Formation.php                # Formationen (Musikkapelle, 7er-Partie, ...)
 │   ├── Ausrueckung.php             # Ausrückungs-Logik, Anwesenheit
 │   ├── Instrument.php              # Instrumenten-Inventar, Wartungen
@@ -113,6 +114,7 @@ syncopa/
 ├── update.php                       # System-Update-Oberfläche (Admin)
 │
 ├── mitglieder.php, mitglied_bearbeiten.php, mitglied_detail.php, mitglied_loeschen.php
+├── mitglieder_import.php, mitglieder_export.php   # Mitglieder aus CSV/Excel übernehmen (Vorschau), Liste als CSV
 ├── formationen.php, formation_bearbeiten.php, formation_mitglieder.php
 ├── ausrueckungen.php, ausrueckung_bearbeiten.php, ausrueckung_detail.php, ausrueckung_loeschen.php
 ├── finanzen.php, transaktion_bearbeiten.php, transaktion_loeschen.php, beitraege_verwalten.php

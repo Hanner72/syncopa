@@ -49,11 +49,19 @@ include 'includes/header.php';
     <h1 class="h2">
         <i class="bi bi-people"></i> Mitglieder
     </h1>
-    <?php if (Session::checkPermission('mitglieder', 'schreiben')): ?>
-    <a href="mitglied_bearbeiten.php" class="btn btn-primary">
-        <i class="bi bi-person-plus"></i> Neues Mitglied
-    </a>
-    <?php endif; ?>
+    <div class="d-flex flex-wrap gap-2">
+        <a href="mitglieder_export.php" class="btn btn-outline-secondary" title="Die gefilterte Liste als CSV-Datei (Excel)">
+            <i class="bi bi-download"></i> Export
+        </a>
+        <?php if (Session::checkPermission('mitglieder', 'schreiben')): ?>
+        <a href="mitglieder_import.php" class="btn btn-outline-secondary" title="Mitglieder aus einer Tabelle übernehmen">
+            <i class="bi bi-upload"></i> Import
+        </a>
+        <a href="mitglied_bearbeiten.php" class="btn btn-primary">
+            <i class="bi bi-person-plus"></i> Neues Mitglied
+        </a>
+        <?php endif; ?>
+    </div>
 </div>
 
 <!-- Filter -->

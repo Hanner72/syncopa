@@ -43,7 +43,7 @@ $currentPage = basename($_SERVER['PHP_SELF'], '.php');
 
 $pages = [
     'kalender' => ['kalender', 'ausrueckungen', 'ausrueckung_detail', 'ausrueckung_bearbeiten'],
-    'mitglieder' => ['mitglieder', 'mitglied_detail', 'mitglied_bearbeiten'],
+    'mitglieder' => ['mitglieder', 'mitglied_detail', 'mitglied_bearbeiten', 'mitglieder_import'],
     'noten' => ['noten', 'noten_bearbeiten'],
     'probe' => ['probe', 'probe_leiter', 'probe_stimmen'],
     'instrumente' => ['instrumente', 'instrument_detail', 'instrument_bearbeiten'],
