@@ -14,6 +14,7 @@ $optionen = [
     'standard_ort' => '',
     'standard_art' => (string)(array_key_first(array_filter($arten, fn($a) => !$a['gast'])) ?? ''),
     'art_ab'       => date('Y') . '-01-01',
+    'nummern'      => 'neu',
 ];
 
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
@@ -24,6 +25,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             'standard_ort' => mb_substr(trim((string)($_POST['standard_ort'] ?? '')), 0, 100),
             'standard_art' => isset($arten[(int)($_POST['standard_art'] ?? 0)]) ? (string)(int)$_POST['standard_art'] : '',
             'art_ab'       => MitgliederImport::datum((string)($_POST['art_ab'] ?? '')) ?? date('Y-m-d'),
+            'nummern'      => ($_POST['nummern'] ?? '') === 'datei' ? 'datei' : 'neu',
         ];
         try {
             if (!empty($_FILES['datei']['tmp_name']) && $_FILES['datei']['error'] === UPLOAD_ERR_OK) {
@@ -135,6 +137,17 @@ include 'includes/header.php';
                     <label for="art_ab" class="form-label">Mitgliedsart gilt ab (wenn kein Eintritt angegeben)</label>
                     <input type="date" class="form-control" id="art_ab" name="art_ab" value="<?php echo htmlspecialchars($optionen['art_ab']); ?>">
                 </div>
+                <div class="mb-3">
+                    <label class="form-label">Mitgliedsnummern</label>
+                    <div class="form-check">
+                        <input class="form-check-input" type="radio" name="nummern" id="nummernNeu" value="neu" checked>
+                        <label class="form-check-label" for="nummernNeu">neu vergeben – fortlaufend aus dem Nummernkreis dieser Installation (nächste: <?php echo htmlspecialchars((new Nummernkreis())->naechsteNummer('mitglieder')); ?>)</label>
+                    </div>
+                    <div class="form-check">
+                        <input class="form-check-input" type="radio" name="nummern" id="nummernDatei" value="datei">
+                        <label class="form-check-label" for="nummernDatei">aus der Datei übernehmen (Spalte „Mitgliedsnummer“) – ist eine Nummer schon vergeben oder fehlt sie, wird eine neue vergeben</label>
+                    </div>
+                </div>
                 <button type="submit" class="btn btn-primary"><i class="bi bi-search"></i> Prüfen</button>
                 <div class="form-text mt-2">Noch wird nichts gespeichert – zuerst kommt eine Vorschau.</div>
             </div>
@@ -148,6 +161,7 @@ include 'includes/header.php';
         <span class="badge bg-success fs-6"><?php echo $anzahl['neu']; ?> neu</span>
         <span class="badge bg-info text-dark fs-6"><?php echo $anzahl['vorhanden']; ?> schon vorhanden</span>
         <?php if ($anzahl['fehler']): ?><span class="badge bg-danger fs-6"><?php echo $anzahl['fehler']; ?> mit Fehler</span><?php endif; ?>
+        <span class="badge bg-light text-dark border fs-6"><i class="bi bi-123"></i> <?php echo ($gemerkt['optionen']['nummern'] ?? 'neu') === 'datei' ? 'Nummern aus der Datei (wenn frei)' : 'Nummern neu vergeben'; ?></span>
         <span class="text-muted small">
             Erkannte Spalten: <?php echo htmlspecialchars(implode(', ', array_map(fn($f) => MitgliederImport::NAMEN[$f], $gemerkt['spalten'] ?? []))); ?>
             <?php if (!empty($gemerkt['unbekannt'])): ?> · ignoriert: <?php echo htmlspecialchars(implode(', ', $gemerkt['unbekannt'])); ?><?php endif; ?>
@@ -187,7 +201,7 @@ include 'includes/header.php';
                             <td class="text-muted"><?php echo (int)$z['zeile']; ?></td>
                             <td>
                                 <?php if ($z['aktion'] === 'neu'): ?>
-                                <span class="badge bg-success">neu</span><?php echo $d['mitgliedsnummer'] !== '' ? ' <small>' . htmlspecialchars($d['mitgliedsnummer']) . '</small>' : ''; ?>
+                                <span class="badge bg-success">neu</span> <small class="text-muted"><?php echo $d['mitgliedsnummer'] !== '' ? htmlspecialchars($d['mitgliedsnummer']) : 'neue Nr.'; ?></small>
                                 <?php elseif ($z['aktion'] === 'vorhanden'): ?>
                                 <a href="mitglied_detail.php?id=<?php echo (int)$z['vorhanden']['id']; ?>" target="_blank" class="badge bg-info text-dark text-decoration-none">vorhanden <?php echo htmlspecialchars((string)$z['vorhanden']['nummer']); ?></a>
                                 <?php else: ?>

@@ -121,12 +121,17 @@ Beim **Bearbeiten** stehen oben rechts Pfeile zum **vorigen** und **nächsten** 
 |---|---|
 | Nachname + Vorname **oder** Name | „Name“ wird zerlegt (Einstellung „Nachname Vorname“ oder „Vorname Nachname“). Titel davor (Pater, Dr., Mag. …) kommen ins Feld Titel, „jun.“/„sen.“ bleiben beim Vornamen. Eine Klammer mit Hausnummer („Huber Max (Palfau 16)“) wird zur Straße, sonst zur Notiz |
 | Titel, Geschlecht (m/w/d), Geburtsdatum, Straße, Ortsteil, PLZ, Ort, Land, Telefon, Mobil, E-Mail | wie im Mitglied-Formular |
-| Mitgliedsnummer | wird übernommen, wenn sie frei ist – sonst und ohne Spalte läuft der Nummernkreis weiter |
+| Mitgliedsnummer | nur mit der Einstellung „aus der Datei übernehmen“: wird übernommen, wenn sie frei ist – sonst neu vergeben |
 | Mitgliedsart | Name oder Nummer der Mitgliedsart; ohne Spalte gilt die gewählte Standard-Mitgliedsart |
 | Eintritt | Datum oder nur Jahr (→ 01.01.); ab dann gilt auch die Mitgliedsart, sonst ab dem gewählten Datum |
 | Notizen (auch „Infos“, „Bemerkung“) | „eingetreten 2025“ wird als Eintritt erkannt; steht „verstorben“ oder „ausgetreten“ darin, wird ohne Mitgliedsart angelegt |
 
 Andere Spalten werden ignoriert. Ist **Ort** leer, gilt der unter „Ort, wenn leer“ eingetragene Ort.
+
+**Mitgliedsnummern** – in den Einstellungen wählbar:
+
+- **neu vergeben** (Standard): Alle neuen Mitglieder bekommen fortlaufende Nummern aus dem Nummernkreis dieser Installation; die nächste Nummer steht dabei. Nummern aus der Datei werden ignoriert.
+- **aus der Datei übernehmen**: Die Nummer aus der Spalte „Mitgliedsnummer“ wird übernommen. Ist sie hier schon vergeben oder leer, wird eine neue vergeben (Hinweis in der Vorschau).
 
 **In der Vorschau:**
 
