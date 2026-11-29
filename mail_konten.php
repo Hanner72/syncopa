@@ -68,6 +68,7 @@ include 'includes/header.php';
                 <td><?php foreach ($k['rollen_namen'] as $r): ?><span class="badge bg-secondary me-1"><?php echo htmlspecialchars(ucfirst($r)); ?></span><?php endforeach; ?>
                     <?php if (!$k['rollen_namen']): ?><span class="text-warning small">noch keiner Rolle freigegeben</span><?php endif; ?></td>
                 <td class="pe-3 text-end text-nowrap">
+                    <a class="btn btn-sm btn-outline-primary" href="mail_handy.php?id=<?php echo (int)$k['id']; ?>" title="Postfach am Handy einrichten (QR-Code)"><i class="bi bi-phone"></i></a>
                     <button class="btn btn-sm btn-outline-secondary" onclick='postfachOeffnen(<?php echo htmlspecialchars(json_encode($daten, JSON_UNESCAPED_UNICODE), ENT_QUOTES); ?>)'><i class="bi bi-pencil"></i></button>
                     <form method="POST" class="d-inline" onsubmit="return confirm('Funktions-Postfach aus Syncopa entfernen? Die Mails beim Anbieter bleiben erhalten.');">
                         <input type="hidden" name="aktion" value="postfach_loeschen"><input type="hidden" name="id" value="<?php echo (int)$k['id']; ?>">

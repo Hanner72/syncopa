@@ -992,6 +992,19 @@ require_once __DIR__ . '/classes/FestAbrechnung.php';
         UNIQUE KEY uk_token (token),
         KEY idx_ersteller (erstellt_von)
     ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci");
+    // Postfach aufs Handy: kurzlebige Links zu handy.php (QR-Code)
+    Database::getInstance()->execute("CREATE TABLE IF NOT EXISTS mail_handy_links (
+        token CHAR(40) NOT NULL PRIMARY KEY,
+        konto_id INT NOT NULL,
+        benutzer_id INT NULL,
+        mit_passwort TINYINT(1) NOT NULL DEFAULT 1,
+        erstellt_am DATETIME NOT NULL,
+        gueltig_bis DATETIME NOT NULL,
+        abrufe INT NOT NULL DEFAULT 0,
+        zuletzt_am DATETIME NULL,
+        KEY idx_konto (konto_id),
+        CONSTRAINT fk_mhl_konto FOREIGN KEY (konto_id) REFERENCES mail_konten(id) ON DELETE CASCADE
+    ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci");
 })();
 
 // Migration: BMV-Jahresbericht (Zuordnungen für Kassabuch, Ausrückungen, Formationen und gespeicherte Berichte)

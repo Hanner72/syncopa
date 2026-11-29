@@ -130,6 +130,7 @@ include 'includes/header.php';
                             <div class="fw-semibold text-truncate"><?php echo htmlspecialchars($k['bezeichnung']); ?></div>
                             <div class="small text-muted text-truncate"><?php echo htmlspecialchars($k['email'] . ' · ' . $k['imap_host']); ?></div>
                         </div>
+                        <a class="btn btn-sm btn-outline-primary text-nowrap" href="mail_handy.php?id=<?php echo (int)$k['id']; ?>" title="Postfach am Handy einrichten (QR-Code)"><i class="bi bi-phone"></i> Aufs Handy</a>
                         <button class="btn btn-sm btn-outline-secondary" onclick='postfachOeffnen(<?php echo htmlspecialchars(json_encode($daten, JSON_UNESCAPED_UNICODE), ENT_QUOTES); ?>)'><i class="bi bi-pencil"></i></button>
                         <form method="POST" onsubmit="return confirm('Postfach aus Syncopa entfernen? Die Mails beim Anbieter bleiben erhalten.');">
                             <input type="hidden" name="aktion" value="postfach_loeschen"><input type="hidden" name="id" value="<?php echo (int)$k['id']; ?>">

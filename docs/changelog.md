@@ -1,5 +1,11 @@
 # Changelog
 
+## [2.27.0]
+
+### Hinzugefügt
+
+- E-Mail: Postfach aufs Handy – Knopf „Aufs Handy“ bei den Postfächern (Mein Konto, Funktions-Postfächer nur für Administratoren) erstellt einen QR-Code; am iPhone/iPad wird das Postfach per Einrichtungsprofil mit einem Tipp installiert, am Android-Handy führt eine Anleitung für die Gmail-App mit Kopierknöpfen durch die Einrichtung. Der Link ist 30 Minuten gültig, höchstens 15-mal abrufbar und lässt sich sofort beenden (`mail_handy.php`, `handy.php`, `classes/MailHandy.php`)
+
 ## [2.26.1]
 
 ### Geändert

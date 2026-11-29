@@ -1465,6 +1465,21 @@ CREATE TABLE IF NOT EXISTS `mail_freigaben` (
   KEY `idx_ersteller` (`erstellt_von`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
+-- Postfach aufs Handy: kurzlebige Links zu handy.php (QR-Code, iPhone-Profil bzw. Anleitung)
+CREATE TABLE IF NOT EXISTS `mail_handy_links` (
+  `token` char(40) NOT NULL,
+  `konto_id` int NOT NULL,
+  `benutzer_id` int DEFAULT NULL,
+  `mit_passwort` tinyint(1) NOT NULL DEFAULT 1,
+  `erstellt_am` datetime NOT NULL,
+  `gueltig_bis` datetime NOT NULL,
+  `abrufe` int NOT NULL DEFAULT 0,
+  `zuletzt_am` datetime DEFAULT NULL,
+  PRIMARY KEY (`token`),
+  KEY `idx_konto` (`konto_id`),
+  CONSTRAINT `fk_mhl_konto` FOREIGN KEY (`konto_id`) REFERENCES `mail_konten` (`id`) ON DELETE CASCADE
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
 CREATE TABLE IF NOT EXISTS `bmv_jahresberichte` (
   `id` int NOT NULL AUTO_INCREMENT,
   `jahr` int NOT NULL,

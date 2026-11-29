@@ -16,6 +16,7 @@ syncopa/
 │   ├── Shop.php                    # Shop (Katalog-Server): Artikel, Varianten, Bilder, Bestell-Eingang, Katalog-API
 │   ├── ShopKatalog.php             # Shop (Verein): Katalog vom Server holen/zwischenspeichern, Bestellung senden
 │   ├── Mitglied.php                # Mitglieder-Logik
+│   ├── MailHandy.php               # Postfach aufs Handy: kurzlebige Links, iPhone-Profil (.mobileconfig), Werte für Android
 │   ├── MitgliederImport.php        # Mitglieder-Import (CSV/Text lesen, Namen zerlegen, Vorschau, übernehmen) und CSV-Export
 │   ├── Formation.php                # Formationen (Musikkapelle, 7er-Partie, ...)
 │   ├── Ausrueckung.php             # Ausrückungs-Logik, Anwesenheit
@@ -144,6 +145,7 @@ syncopa/
 ├── bmv_jahresbericht.php            # BMV-Jahresbericht
 ├── bmv_mitglieder_vorschau.php      # nur noch Weiterleitung auf bmv_daten.php (alte Links)
 ├── mail.php, mail_konten.php, mail_kontakte.php, konto.php   # E-Mail-Programm, Funktions-Postfächer, Kontakte, Mein Konto
+├── mail_handy.php, handy.php        # Postfach aufs Handy: QR-Code (angemeldet) / öffentliche Seite mit iPhone-Profil bzw. Android-Anleitung
 ├── freigabe.php                     # Öffentliche Downloadseite für Download-Links (ohne Anmeldung)
 ├── einstellungen.php
 ├── server.php                       # System → Server: Sicherheits-Checkliste (nur Admins)

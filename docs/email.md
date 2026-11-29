@@ -28,6 +28,25 @@ Unter **Mein Konto** kann jeder Benutzer außerdem seine E-Mail-Adresse und sein
 
 > 🔒 Die Postfach-Passwörter werden verschlüsselt gespeichert. Der Schlüssel liegt in der Datei `config.mailkey.php`. Diese Datei gehört unbedingt zur Datensicherung. Ohne sie müssen alle Postfach-Passwörter neu eingetragen werden.
 
+### Postfach aufs Handy
+
+Damit die Mails auch am Handy ankommen, ohne Server und Ports abzutippen:
+
+1. **Mein Konto** → beim Postfach **Aufs Handy** (Funktions-Postfächer: E-Mail → Funktions-Postfächer → 📱, nur Administratoren)
+2. **QR-Code erstellen** – „Passwort mitliefern“ ist angehakt, sonst muss es am Handy eingetippt werden
+3. Am Handy die **Kamera** auf den QR-Code richten und den Link öffnen. Ist man schon am Handy in Syncopa, geht es direkt mit **Auf diesem Handy einrichten**.
+
+| Handy | Was passiert |
+|---|---|
+| **iPhone / iPad** | **Profil laden** → *Zulassen* → *Einstellungen* → oben „Profil geladen“ → *Installieren*. Das Postfach ist danach in der App **Mail**. Der Hinweis „Nicht überprüft“ ist normal. Entfernen: Einstellungen → Allgemein → VPN und Geräteverwaltung |
+| **Android** | Schritt-für-Schritt-Anleitung für die **Gmail-App** (gilt sinngemäß für Samsung E-Mail): E-Mail-Adresse, Passwort, Server und Ports stehen jeweils mit einem Knopf **Kopieren** daneben |
+
+Die Mails bleiben am Server – Handy und Syncopa zeigen dasselbe Postfach.
+
+> 🔒 Der Link enthält die Zugangsdaten. Er ist deshalb nur **30 Minuten** gültig, höchstens **15-mal** abrufbar und wird mit **Link beenden** oder einem neuen QR-Code sofort ungültig. Nicht weitergeben. Funktions-Postfächer (z. B. obmann@…) kann nur ein Administrator aufs Handy bringen, damit das Passwort nicht ungewollt die Runde macht.
+>
+> Voraussetzung: Syncopa ist von außen erreichbar (öffentliche Adresse unter E-Mail → Funktions-Postfächer, wie bei den Download-Links).
+
 ---
 
 ## Lesen und schreiben
