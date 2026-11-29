@@ -49,10 +49,7 @@ $sql = "UPDATE benutzer SET rolle = 'mitglied', rolle_id = 9 WHERE id = ?";
 $db->execute($sql, [$id]);
 
 // Aktivitätslog
-$db->execute(
-    "INSERT INTO aktivitaetslog (benutzer_id, aktion, beschreibung, ip_adresse) VALUES (?, ?, ?, ?)",
-    [Session::getUserId(), 'benutzer_befoerdern', 'Benutzer ' . $benutzer['benutzername'] . ' wurde zum Mitglied befördert', $_SERVER['REMOTE_ADDR']]
-);
+Protokoll::ereignis('benutzer_befoerdern', 'Benutzer „' . $benutzer['benutzername'] . '“ zum Mitglied befördert');
 
 Session::setFlashMessage('success', 'Benutzer "' . $benutzer['benutzername'] . '" wurde erfolgreich zum Mitglied befördert.');
 header('Location: index.php');

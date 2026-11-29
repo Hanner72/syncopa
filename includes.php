@@ -1367,5 +1367,29 @@ require_once __DIR__ . '/classes/FestAbrechnung.php';
     } catch (\Throwable $e) { /* Tabelle noch nicht vorhanden */ }
 })();
 
+// Protokoll „wer hat was gemacht“: Spalten für Seite, Benutzername (bleibt auch nach dem Löschen des Benutzers) und Details
+(function() {
+    $db = Database::getInstance();
+    if (!$db->fetchOne("SHOW COLUMNS FROM aktivitaetslog LIKE 'details'")) {
+        foreach ([
+            "ALTER TABLE aktivitaetslog ADD COLUMN seite VARCHAR(100) NULL AFTER modul",
+            "ALTER TABLE aktivitaetslog ADD COLUMN benutzername VARCHAR(100) NULL AFTER seite",
+            "ALTER TABLE aktivitaetslog ADD COLUMN details TEXT NULL AFTER beschreibung",
+            "ALTER TABLE aktivitaetslog ADD KEY idx_datum (erstellt_am)",
+        ] as $sql) {
+            try { $db->execute($sql); } catch (\Throwable $e) { /* bereits vorhanden */ }
+        }
+        // Frühere Einträge (Anmeldungen) mit Benutzername und Bereich versehen
+        $db->execute("UPDATE aktivitaetslog l LEFT JOIN benutzer b ON b.id = l.benutzer_id SET l.benutzername = b.benutzername,
+                      l.modul = IF(l.aktion IN ('login', 'logout', 'login_google'), 'Anmeldung', l.modul) WHERE l.benutzername IS NULL");
+        $db->execute("UPDATE aktivitaetslog SET aktion = 'login', beschreibung = 'Anmeldung mit Google' WHERE aktion = 'login_google'");
+        $db->execute("UPDATE aktivitaetslog SET beschreibung = 'Anmeldung' WHERE aktion = 'login' AND beschreibung = 'Login'");
+        $db->execute("UPDATE aktivitaetslog SET beschreibung = 'Abmeldung' WHERE aktion = 'logout'");
+    }
+})();
+
 // Schutz-Kopfzeilen senden und POST-Anfragen angemeldeter Benutzer auf das Prüfzeichen prüfen
 Sicherheit::anfrageSchuetzen();
+
+// Protokoll: ab hier werden Änderungen ändernder Anfragen (POST …) mitgeschrieben – die Migrationen oben nicht
+Protokoll::starten();

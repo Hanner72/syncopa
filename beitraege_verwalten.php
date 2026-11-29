@@ -69,6 +69,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['generate_beitraege'])
 
 // Beitrag als bezahlt markieren
 if (isset($_GET['bezahlt']) && isset($_GET['beitrag_id'])) {
+    Protokoll::starten(true); // Änderung über einen Link (GET) – trotzdem mitschreiben
     try {
         $bezahlt = $_GET['bezahlt'] == '1' ? 1 : 0;
         $datum = $bezahlt ? date('Y-m-d') : null;

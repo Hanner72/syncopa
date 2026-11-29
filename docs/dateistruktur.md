@@ -16,6 +16,7 @@ syncopa/
 │   ├── Shop.php                    # Shop (Katalog-Server): Artikel, Varianten, Bilder, Bestell-Eingang, Katalog-API
 │   ├── ShopKatalog.php             # Shop (Verein): Katalog vom Server holen/zwischenspeichern, Bestellung senden
 │   ├── Mitglied.php                # Mitglieder-Logik
+│   ├── Protokoll.php               # Protokoll „wer hat was gemacht“: Änderungen je Anfrage, Ereignisse, Aufbewahrung
 │   ├── MailHandy.php               # Postfach aufs Handy: kurzlebige Links, iPhone-Profil (.mobileconfig), Werte für Android
 │   ├── MitgliederImport.php        # Mitglieder-Import (CSV/Text lesen, Namen zerlegen, Vorschau, übernehmen) und CSV-Export
 │   ├── Formation.php                # Formationen (Musikkapelle, 7er-Partie, ...)
@@ -149,6 +150,7 @@ syncopa/
 ├── freigabe.php                     # Öffentliche Downloadseite für Download-Links (ohne Anmeldung)
 ├── einstellungen.php
 ├── server.php                       # System → Server: Sicherheits-Checkliste (nur Admins)
+├── protokoll.php                    # System → Protokoll: wer hat was gemacht (nur Admins), Download als Log-Datei
 ├── shop.php                         # Shop für den Verein (Katalog, Warenkorb, Bestellung)
 ├── shop_verwaltung.php, shop_artikel_bearbeiten.php, shop_bestellungen.php, shop_installationen.php  # Shop-Katalog-Server (Admin)
 ├── version_sync.php                 # Entwickler-Werkzeug: Version aus docs/changelog.md in alle Dateien übernehmen (Git-Hook)

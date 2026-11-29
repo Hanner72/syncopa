@@ -395,6 +395,8 @@ try {
             entwurfEntfernen($entwurf); // gesendet → Entwurf wird nicht mehr gebraucht
             MailSpamfilter::empfaengerAlsSicher((int)$konto['id'], array_column(array_merge($an, $cc), 0));
             unset($_SESSION['mail_ungelesen']);
+            Protokoll::ereignis('mail_senden', 'E-Mail gesendet von ' . $konto['email'] . ' an ' . (count($an) + count($cc) + count($bcc)) . ' Empfänger'
+                . (($gruppeAn || $gruppeCc || $gruppeBcc) ? ' (inkl. Gruppen)' : ''));
             antworten(['empfaenger' => count($an) + count($cc) + count($bcc), 'gesendet_ordner' => $erg['gesendet_ordner']]);
         }
 
