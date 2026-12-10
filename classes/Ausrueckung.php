@@ -30,8 +30,9 @@ class Ausrueckung {
         }
 
         if (!empty($filter['bis_datum'])) {
+            // Nur ein Datum angegeben: der ganze Tag zählt mit
             $where[] = "a.start_datum <= ?";
-            $params[] = $filter['bis_datum'];
+            $params[] = strlen((string)$filter['bis_datum']) === 10 ? $filter['bis_datum'] . ' 23:59:59' : $filter['bis_datum'];
         }
 
         if (!empty($filter['status'])) {

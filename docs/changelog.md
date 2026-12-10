@@ -1,5 +1,19 @@
 # Changelog
 
+## [2.30.3]
+
+### Hinzugefügt
+
+- Ausrückungen: Jahr-Knöpfe für das aktuelle und das kommende Jahr (und „Alle“) als Filter
+
+### Geändert
+
+- Ausrückungen: Beim Öffnen ist das aktuelle Jahr gewählt; „Alle“ zeigt wie bisher alle Termine
+
+### Bugs
+
+- Ausrückungen: Beim Filter „Bis“ fehlten Termine am Bis-Tag selbst (der Tag zählt jetzt ganz mit)
+
 ## [2.30.2]
 
 ### Bugs
