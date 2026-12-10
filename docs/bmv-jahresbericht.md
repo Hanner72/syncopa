@@ -50,17 +50,21 @@ Ein Feld leeren und speichern holt wieder den Wert aus Syncopa.
 |---|---|
 | Subventionen und Ausgaben | Kassabuch: Summe der Buchungen des Jahres nach Kategorie. Welche Kategorie in welche Zeile zählt, steht bei **Kassabuch → Konten & Kategorien** in der Spalte „Im BMV-Jahresbericht“. Ausgaben ohne Zuordnung zählen als „alle übrigen Ausgaben“. Beträge werden auf ganze Euro gerundet. |
 | Jugendreferenten | Mitglieder mit der BMV-Funktion „Jugendreferent“ am 31.12. |
-| Aktive Mitglieder | Mitgliedsart „aktives Mitglied“ am 31.12. (aus dem BMV-Verlauf, sonst die aktuelle Mitgliedsart), aufgeteilt nach Geschlecht und Alter am 31.12. |
+| Aktive Mitglieder | Mitgliedsarten mit „zählt als aktiv“ am 31.12. (aus dem BMV-Verlauf, sonst die aktuelle Mitgliedsart) – auch aktive Musikschüler/innen –, aufgeteilt nach Geschlecht und Alter am 31.12. |
+| Sonstige nicht musizierende Mitglieder | alle übrigen Mitglieder, die nicht als aktiv zählen (z. B. Ehrenmitglied, sonstige Mitgliedschaft) – ohne unterstützende, Gäste und „Person ohne Mitgliedschaft“ |
 | Unterstützende Mitglieder | Mitgliedsart „unterstützendes Mitglied“ am 31.12. |
-| In Ausbildung, noch nicht aktiv | Mitgliedsart „MusikschülerIn“ am 31.12. |
+| In Ausbildung, bereits aktiv | Mitgliedsarten mit „In Ausbildung – bereits aktiv“ (Stammdaten → Mitgliedsarten, z. B. „MusikschülerIn aktiv“); automatisch: Schüler-Arten, die als aktiv zählen |
+| In Ausbildung, noch nicht aktiv | Mitgliedsarten mit „In Ausbildung – noch nicht aktiv“ (z. B. „MusikschülerIn“); automatisch: Schüler-Arten, die nicht als aktiv zählen |
 | Proben | Ausrückungen vom Typ „Probe“, nach Vollprobe/Teilprobe |
 | Ausrückungen | alle übrigen Ausrückungen nach **BMV-Anlass** und Formation, abgesagte zählen nicht |
 | Bezirks- und Landesmusikfeste | Ausrückungen mit dem BMV-Anlass „Besuch eines Bezirks-/Landesmusikfests“ – sie zählen nur hier, nicht bei den Ausrückungen |
 | Bearbeiter/in | angemeldeter Benutzer bzw. sein Mitgliedsdatensatz |
 
-**Von Hand** kommen jedes Jahr: sonstige nicht musizierende Mitglieder, bereits aktive Mitglieder in Ausbildung, Konzertreisen ins Ausland und Besuche ausländischer Kapellen.
+Welche Mitgliedsart wo zählt, steht in den [Stammdaten → Mitgliedsarten](stammdaten.md#mitgliedsarten) in der Spalte **Jahresbericht** – dort lässt sich die automatische Zuordnung für jede Art ändern.
 
-> 💡 **Tipp:** Die Mitgliederzahlen sind nur so gut wie die Mitgliederdaten. Mitglieder ohne Geburtsdatum werden als „über 30“ gezählt – der Bericht nennt sie in einem Hinweis.
+**Von Hand** kommen jedes Jahr nur noch: Konzertreisen ins Ausland und Besuche ausländischer Kapellen. Jede automatisch eingetragene Zahl lässt sich im Bericht überschreiben.
+
+> 💡 **Tipp:** Die Mitgliederzahlen sind nur so gut wie die Mitgliederdaten. Mitglieder ohne Geburtsdatum werden als „über 30“ gezählt, Mitglieder ohne Geschlecht als „divers“ – der Bericht nennt sie jeweils in einem Hinweis.
 
 ---
 

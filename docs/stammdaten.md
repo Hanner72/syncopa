@@ -116,6 +116,7 @@ Welche Art ein Mitglied gerade hat, steht beim Mitglied im Reiter **Mitgliedsart
 | Gast | Kein Vereinsmitglied, z. B. Gastmusiker/innen: spielt nur in den Formationen mit, denen er/sie zugeordnet ist, wird nie an den BMV übertragen und zählt nicht bei Beiträgen, Ehrungen und Statistik |
 | Beitrag € | Eigener Beitrag für diese Art; leer = Standardbeitrag aus den [Einstellungen](einstellungen.md#mitgliedsbeiträge) |
 | Farbe | Farbe des Abzeichens in Listen |
+| Jahresbericht | Wo die Art im [BMV-Jahresbericht](bmv-jahresbericht.md) beim Mitgliederstand zählt. **Automatisch:** „zählt als aktiv“ → aktive Mitglieder; Musikschüler/innen (Name enthält „Schüler“) → in Ausbildung, mit „zählt als aktiv“ *bereits aktiv* (zählen dann auch bei den aktiven Mitgliedern), sonst *noch nicht aktiv* – in der Auswahl gibt es dafür **„In Ausbildung – bereits aktiv“** und **„In Ausbildung – noch nicht aktiv“** (z. B. „MusikschülerIn aktiv“ und „MusikschülerIn“); „unterstützendes Mitglied“ → eigenes Feld; Gäste und „Person ohne Mitgliedschaft“ → zählen nicht; alle übrigen → sonstige nicht musizierende Mitglieder. Die Auswahl in der Liste überschreibt die Regel |
 | Mitglieder | Wie viele Mitglieder diese Art gerade haben |
 
 - Neue Art: in der leeren letzten Zeile eintragen und **Mitgliedsarten speichern**.

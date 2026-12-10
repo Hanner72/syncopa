@@ -579,6 +579,16 @@ include 'includes/header.php';
         }
         return $html . '</select>';
     };
+    // Zuordnung im BMV-Jahresbericht: leer = automatisch (Vorschlag steht in Klammern)
+    $jbAuswahl = function (string $name, ?string $wert, ?int $code) {
+        $auto = $code !== null ? Mitgliedsart::JAHRESBERICHT[Mitgliedsart::jahresberichtGruppe($code, true)] : 'nach Regel';
+        $html = '<select class="form-select form-select-sm" name="' . $name . '">'
+              . '<option value="">automatisch (' . htmlspecialchars($auto) . ')</option>';
+        foreach (Mitgliedsart::JAHRESBERICHT as $k => $text) {
+            $html .= '<option value="' . $k . '"' . ($k === $wert ? ' selected' : '') . '>' . htmlspecialchars($text) . '</option>';
+        }
+        return $html . '</select>';
+    };
 ?>
 <!-- ==================== MITGLIEDSARTEN ==================== -->
 <div class="alert alert-permanent alert-secondary small">
@@ -588,7 +598,10 @@ include 'includes/header.php';
     <strong>Gast</strong> = kein Vereinsmitglied, z. B. Gastmusiker/innen: Sie spielen nur in den Formationen mit, denen sie zugeordnet sind,
     werden nie an den BMV übertragen und zählen nicht bei Beiträgen, Ehrungen und Statistik.<br>
     <strong>Nr.</strong> ist die Nummer im BMV. Für Arten, die es im BMV (noch) nicht gibt, eine eigene Nummer ab <?php echo Mitgliedsart::EIGENE_NUMMERN_AB; ?>
-    verwenden; sie lässt sich später auf die BMV-Nummer ändern, alle Einträge werden mit umgestellt.
+    verwenden; sie lässt sich später auf die BMV-Nummer ändern, alle Einträge werden mit umgestellt.<br>
+    <strong>Jahresbericht</strong>: wo die Art im BMV-Jahresbericht (Mitgliederstand) zählt. Automatisch: „zählt als aktiv“ → aktive Mitglieder,
+    Musikschüler/innen → in Ausbildung (mit „zählt als aktiv“ bereits aktiv, sonst noch nicht aktiv – oder hier direkt wählen), unterstützende extra,
+    Gäste und „Person ohne Mitgliedschaft“ gar nicht, alle übrigen → sonstige nicht musizierende Mitglieder.
     <?php if ($bmvEingerichtet): ?><br>
     <strong>Abgleich mit dem BMV</strong> (Namensliste SetupMitgliederart, auch automatisch beim Holen der Mitglieder):
     Namen kommen aus dem BMV, fehlende Arten werden angelegt, eine eigene Art mit gleichem Namen wird auf die BMV-Nummer umgestellt.
@@ -618,6 +631,7 @@ include 'includes/header.php';
                         <th class="text-center" data-bs-toggle="tooltip" title="Kein Vereinsmitglied (z. B. Gastmusiker/in): spielt nur in den zugeordneten Formationen mit, wird nie an den BMV übertragen, zählt nicht bei Beiträgen, Ehrungen und Statistik">Gast <i class="bi bi-question-circle text-muted"></i></th>
                         <th style="width:130px" data-bs-toggle="tooltip" title="Leer = Standardbeitrag aus den Einstellungen">Beitrag € <i class="bi bi-question-circle text-muted"></i></th>
                         <th style="width:130px">Farbe</th>
+                        <th style="width:230px" data-bs-toggle="tooltip" title="Wo die Art im BMV-Jahresbericht beim Mitgliederstand zählt">Jahresbericht <i class="bi bi-question-circle text-muted"></i></th>
                         <th class="text-end">Mitglieder</th>
                         <th class="pe-3"></th>
                     </tr>
@@ -645,6 +659,7 @@ include 'includes/header.php';
                     <td class="text-center"><input type="checkbox" class="form-check-input" name="<?php echo $f; ?>[gast]" value="1" <?php echo $a['gast'] ? 'checked' : ''; ?>></td>
                     <td><input type="number" step="0.01" min="0" class="form-control form-control-sm" name="<?php echo $f; ?>[beitrag]" value="<?php echo $a['beitrag'] !== null ? htmlspecialchars($a['beitrag']) : ''; ?>" placeholder="Standard"></td>
                     <td><?php echo $farbAuswahl($f . '[farbe]', $a['farbe']); ?></td>
+                    <td><?php echo $jbAuswahl($f . '[jahresbericht]', $a['jahresbericht'] ?? null, (int)$code); ?></td>
                     <td class="text-end">
                         <?php echo Mitgliedsart::badge($code); ?>
                         <span class="ms-1"><?php echo (int)($anzahl[$code] ?? 0); ?></span>
@@ -666,6 +681,7 @@ include 'includes/header.php';
                     <td class="text-center"><input type="checkbox" class="form-check-input" name="neu[gast]" value="1"></td>
                     <td><input type="number" step="0.01" min="0" class="form-control form-control-sm" name="neu[beitrag]" placeholder="Standard"></td>
                     <td><?php echo $farbAuswahl('neu[farbe]', 'secondary'); ?></td>
+                    <td><?php echo $jbAuswahl('neu[jahresbericht]', null, null); ?></td>
                     <td colspan="2" class="text-muted small pe-3">wird beim Speichern angelegt</td>
                 </tr>
                 </tbody>

@@ -1270,6 +1270,8 @@ CREATE TABLE IF NOT EXISTS `mitgliedsarten` (
   `beitrag` decimal(10,2) DEFAULT NULL,
   `farbe` varchar(20) COLLATE utf8mb4_unicode_ci NOT NULL DEFAULT 'secondary',
   `sortierung` int NOT NULL DEFAULT '100',
+  `gast` tinyint(1) NOT NULL DEFAULT '0',
+  `jahresbericht` varchar(20) COLLATE utf8mb4_unicode_ci DEFAULT NULL COMMENT 'aktiv|sonstig|ausbildung|unterstuetzend|keine, leer = automatisch',
   PRIMARY KEY (`code`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
