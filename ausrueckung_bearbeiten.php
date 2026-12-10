@@ -58,11 +58,26 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     ];
     
     try {
+        $rhythmus = (string)($_POST['wiederholung'] ?? '');
         if ($isEdit) {
-            $ausrueckungObj->update($id, $data);
-            Session::setFlashMessage('success', 'Ausrückung erfolgreich aktualisiert');
+            if (!empty($ausrueckung['serie_id']) && ($_POST['serie_umfang'] ?? '') === 'folgende') {
+                // Serie: diese und alle folgenden Ausrückungen ändern
+                $ids = $ausrueckungObj->serieBearbeiten($id, $data);
+                Session::setFlashMessage('success', count($ids) . ' Ausrückungen der Serie aktualisiert');
+            } else {
+                $ausrueckungObj->update($id, $data);
+                $ids = [$id];
+                Session::setFlashMessage('success', 'Ausrückung erfolgreich aktualisiert');
+            }
+        } elseif ($rhythmus !== '') {
+            // Neue Serie: jede Wiederholung wird eine eigene Ausrückung
+            if (empty($_POST['wiederholung_bis'])) throw new InvalidArgumentException('Bitte angeben, bis wann die Ausrückung wiederholt wird.');
+            $ids = $ausrueckungObj->serieAnlegen($data, $rhythmus, (string)$_POST['wiederholung_bis']);
+            $id = $ids[0];
+            Session::setFlashMessage('success', count($ids) . ' Ausrückungen angelegt (' . Ausrueckung::RHYTHMEN[$rhythmus] . ')');
         } else {
             $id = $ausrueckungObj->create($data);
+            $ids = [$id];
             Session::setFlashMessage('success', 'Ausrückung erfolgreich erstellt');
         }
         // Angaben für den BMV-Jahresbericht
@@ -70,17 +85,25 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         $anlass = isset(BmvJahresbericht::ANLAESSE[$anlass]) || isset(BmvJahresbericht::ANLAESSE_EXTRA[$anlass]) ? $anlass : null;
         $probenart = isset(BmvJahresbericht::PROBENARTEN[$_POST['probenart'] ?? '']) ? $_POST['probenart'] : null;
         if ($data['typ'] === 'Probe') { $anlass = null; } else { $probenart = null; }
-        Database::getInstance()->execute("UPDATE ausrueckungen SET bmv_anlass = ?, probenart = ? WHERE id = ?", [$anlass, $probenart, $id]);
-        // Homepage: nur wenn das Häkchen angezeigt wurde (Modul aktiv)
-        if (isset($_POST['homepage_feld'])) {
-            Database::getInstance()->execute("UPDATE ausrueckungen SET homepage = ? WHERE id = ?", [isset($_POST['homepage']) ? 1 : 0, $id]);
+        foreach ($ids as $aid) {
+            Database::getInstance()->execute("UPDATE ausrueckungen SET bmv_anlass = ?, probenart = ? WHERE id = ?", [$anlass, $probenart, (int)$aid]);
+            // Homepage: nur wenn das Häkchen angezeigt wurde (Modul aktiv)
+            if (isset($_POST['homepage_feld'])) {
+                Database::getInstance()->execute("UPDATE ausrueckungen SET homepage = ? WHERE id = ?", [isset($_POST['homepage']) ? 1 : 0, (int)$aid]);
+            }
         }
         header('Location: ausrueckung_detail.php?id=' . $id);
         exit;
     } catch (Exception $e) {
         $error = $e->getMessage();
+        // Eingaben behalten (neue Ausrückung)
+        if (!$isEdit) $ausrueckung = $data + ['homepage' => isset($_POST['homepage']) ? 1 : 0];
     }
 }
+
+// Serie: Rhythmus und wie viele Termine ab diesem folgen
+$serie = $isEdit ? $ausrueckungObj->serie(isset($ausrueckung['serie_id']) ? (int)$ausrueckung['serie_id'] : null) : null;
+$serieFolgende = $serie ? count($ausrueckungObj->serieFolgende((int)$id)) : 0;
 
 include 'includes/header.php';
 ?>
@@ -254,6 +277,53 @@ include 'includes/header.php';
                 </div>
             </div>
             
+            <?php if (!$isEdit): ?>
+            <!-- Wiederholen (nur beim Anlegen) -->
+            <div class="row">
+                <div class="col-md-6 mb-3">
+                    <label for="wiederholung" class="form-label"><i class="bi bi-arrow-repeat"></i> Wiederholen</label>
+                    <select class="form-select" id="wiederholung" name="wiederholung">
+                        <option value="">Nicht wiederholen</option>
+                        <?php foreach (Ausrueckung::RHYTHMEN as $rv => $rl): ?>
+                        <option value="<?php echo $rv; ?>" <?php echo ($_POST['wiederholung'] ?? '') === $rv ? 'selected' : ''; ?>><?php echo htmlspecialchars($rl); ?></option>
+                        <?php endforeach; ?>
+                    </select>
+                </div>
+                <div class="col-md-6 mb-3" id="wiederholung_bis_feld">
+                    <label for="wiederholung_bis" class="form-label">Bis (einschließlich)</label>
+                    <input type="date" class="form-control" id="wiederholung_bis" name="wiederholung_bis" value="<?php echo htmlspecialchars((string)($_POST['wiederholung_bis'] ?? '')); ?>">
+                    <div class="form-text" id="wiederholung_info">Jeder Termin wird eine eigene Ausrückung mit eigener Anmeldeliste (höchstens <?php echo Ausrueckung::SERIE_MAX; ?>).</div>
+                </div>
+            </div>
+            <script>
+            (function () {
+                var w = document.getElementById('wiederholung'), feld = document.getElementById('wiederholung_bis_feld'), bis = document.getElementById('wiederholung_bis');
+                function zeigen() { feld.style.display = w.value ? '' : 'none'; bis.required = !!w.value; }
+                w.addEventListener('change', zeigen); zeigen();
+            })();
+            </script>
+            <?php elseif ($serie): ?>
+            <!-- Teil einer Serie -->
+            <div class="alert alert-info alert-permanent mb-3">
+                <div class="mb-2"><i class="bi bi-arrow-repeat"></i> Diese Ausrückung gehört zu einer Serie
+                    (<?php echo htmlspecialchars(Ausrueckung::RHYTHMEN[$serie['rhythmus']] ?? $serie['rhythmus']); ?>, bis <?php echo date('d.m.Y', strtotime($serie['bis_datum'])); ?>).</div>
+                <div class="form-check">
+                    <input class="form-check-input" type="radio" name="serie_umfang" id="serie_nur" value="nur" checked>
+                    <label class="form-check-label" for="serie_nur">Änderungen nur für diesen Termin</label>
+                </div>
+                <div class="form-check">
+                    <input class="form-check-input" type="radio" name="serie_umfang" id="serie_folgende" value="folgende">
+                    <label class="form-check-label" for="serie_folgende">Für diesen und alle folgenden Termine der Serie (<?php echo $serieFolgende; ?>)</label>
+                    <div class="form-text mt-0">Die Termine behalten ihren Tag; Uhrzeit, Dauer und alle Angaben werden übernommen. Wird das Datum verschoben, verschieben sich die folgenden um gleich viele Tage.</div>
+                </div>
+                <?php if (Session::checkPermission('ausrueckungen', 'loeschen')): ?>
+                <a href="ausrueckung_loeschen.php?id=<?php echo (int)$id; ?>&amp;serie=folgende" class="btn btn-sm btn-outline-danger mt-2"
+                   onclick="return confirmDelete('Diese und alle folgenden Ausrückungen der Serie (<?php echo $serieFolgende; ?>) wirklich löschen? Auch die An- und Abmeldungen gehen verloren.')">
+                    <i class="bi bi-trash"></i> Diesen und alle folgenden löschen (<?php echo $serieFolgende; ?>)</a>
+                <?php endif; ?>
+            </div>
+            <?php endif; ?>
+
             <!-- Beschreibung -->
             <div class="mb-3">
                 <label for="beschreibung" class="form-label">Beschreibung</label>

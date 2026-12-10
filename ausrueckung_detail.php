@@ -129,6 +129,11 @@ include 'includes/header.php';
                         <?php echo TerminZeitraum::datum($ausrueckung['start_datum'], $ausrueckung['ende_datum'], $ausrueckung['ganztaegig']); ?>
                     </dd>
                     
+                    <?php if (!empty($ausrueckung['serie_id']) && ($serieInfo = $ausrueckungObj->serie((int)$ausrueckung['serie_id']))): ?>
+                    <dt class="col-sm-4">Wiederholung:</dt>
+                    <dd class="col-sm-8"><i class="bi bi-arrow-repeat"></i> <?php echo htmlspecialchars(Ausrueckung::RHYTHMEN[$serieInfo['rhythmus']] ?? $serieInfo['rhythmus']); ?>, bis <?php echo date('d.m.Y', strtotime($serieInfo['bis_datum'])); ?></dd>
+                    <?php endif; ?>
+
                     <dt class="col-sm-4">Zeit:</dt>
                     <dd class="col-sm-8">
                         <?php echo TerminZeitraum::zeit($ausrueckung['start_datum'], $ausrueckung['ende_datum'], $ausrueckung['ganztaegig']); ?>

@@ -22,6 +22,9 @@ if (!empty($_GET['bis_datum'])) {
 if (!empty($_GET['status'])) {
     $filter['status'] = $_GET['status'];
 }
+// Interne Termine (ohne Häkchen „Auf der Homepage zeigen“, z. B. Proben) nur auf Wunsch
+$mitIntern = ($_GET['intern'] ?? '') === '1';
+if (!$mitIntern) $filter['nur_oeffentlich'] = true;
 // Jahr-Knöpfe (aktuelles und kommendes Jahr) – Standard ist das aktuelle Jahr, „Alle“ = jahr=alle.
 // Gilt nur, wenn kein eigenes Von/Bis gewählt ist.
 $jahrParam = (string)($_GET['jahr'] ?? '');
@@ -73,7 +76,7 @@ include 'includes/header.php';
 </div>
 
 <!-- Filter (auf dem Handy ein-/ausklappbar, standardmäßig eingeklappt) -->
-<?php $aktiveFilter = count(array_filter([$_GET['typ'] ?? '', $_GET['status'] ?? '', $_GET['von_datum'] ?? '', $_GET['bis_datum'] ?? ''], fn($v) => $v !== '')); ?>
+<?php $aktiveFilter = count(array_filter([$_GET['typ'] ?? '', $_GET['status'] ?? '', $_GET['von_datum'] ?? '', $_GET['bis_datum'] ?? '', $mitIntern ? '1' : ''], fn($v) => $v !== '')); ?>
 <div class="card mb-4">
     <button type="button" class="btn btn-link text-decoration-none text-body d-flex d-md-none justify-content-between align-items-center w-100 px-3 py-2 collapsed"
             data-bs-toggle="collapse" data-bs-target="#filterBereich" aria-expanded="false" aria-controls="filterBereich">
@@ -87,8 +90,8 @@ include 'includes/header.php';
             <div class="col-12 d-flex flex-wrap align-items-center gap-2">
                 <span class="text-muted small me-1"><i class="bi bi-calendar3"></i> Jahr:</span>
                 <?php
-                $jahrLink = function (?int $j) {
-                    $q = array_filter(['typ' => $_GET['typ'] ?? '', 'status' => $_GET['status'] ?? '', 'jahr' => $j ? (string)$j : 'alle'], fn($v) => $v !== '');
+                $jahrLink = function (?int $j) use ($mitIntern) {
+                    $q = array_filter(['typ' => $_GET['typ'] ?? '', 'status' => $_GET['status'] ?? '', 'jahr' => $j ? (string)$j : 'alle', 'intern' => $mitIntern ? '1' : ''], fn($v) => $v !== '');
                     return 'ausrueckungen.php' . ($q ? '?' . http_build_query($q) : '');
                 };
                 $eigenesDatum = !empty($_GET['von_datum']) || !empty($_GET['bis_datum']);
@@ -98,6 +101,10 @@ include 'includes/header.php';
                 <a href="<?php echo htmlspecialchars($jahrLink($j)); ?>" class="btn btn-sm <?php echo $jahrFilter === $j && !$eigenesDatum ? 'btn-primary' : 'btn-outline-primary'; ?>"><?php echo $j; ?></a>
                 <?php endforeach; ?>
                 <input type="hidden" name="jahr" value="<?php echo $jahrFilter ? (int)$jahrFilter : 'alle'; ?>">
+                <div class="form-check form-switch ms-md-auto mb-0">
+                    <input class="form-check-input" type="checkbox" role="switch" id="intern" name="intern" value="1" <?php echo $mitIntern ? 'checked' : ''; ?> onchange="this.form.submit()">
+                    <label class="form-check-label small" for="intern" title="Termine ohne Häkchen „Auf der Homepage zeigen“, z. B. Proben">Interne Termine zeigen</label>
+                </div>
             </div>
             <div class="col-md-3">
                 <label for="typ" class="form-label">Typ</label>
@@ -175,6 +182,8 @@ include 'includes/header.php';
                         </td>
                         <td>
                             <strong><?php echo htmlspecialchars($a['titel']); ?></strong>
+                            <?php if (!empty($a['serie_id'])): ?><i class="bi bi-arrow-repeat text-muted" title="Wiederkehrend (Serie)"></i><?php endif; ?>
+                            <?php if (empty($a['homepage'])): ?><span class="badge bg-light text-secondary border" title="Nicht auf der Homepage">intern</span><?php endif; ?>
                             <?php if ($a['beschreibung']): ?>
                             <br><small class="text-muted d-none d-md-inline"><?php echo htmlspecialchars(substr($a['beschreibung'], 0, 50)); ?>...</small>
                             <?php endif; ?>
@@ -322,6 +331,7 @@ include 'includes/header.php';
                 <div class="flex-grow-1 overflow-hidden">
                     <div class="fw-semibold text-truncate">
                         <a href="ausrueckung_detail.php?id=<?php echo $a['id']; ?>" class="text-decoration-none text-dark"><?php echo htmlspecialchars($a['titel']); ?></a>
+                        <?php if (!empty($a['serie_id'])): ?><i class="bi bi-arrow-repeat text-muted" title="Wiederkehrend (Serie)"></i><?php endif; ?>
                     </div>
                     <small class="text-muted">
                         <i class="bi bi-calendar3"></i>

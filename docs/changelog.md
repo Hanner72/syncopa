@@ -1,5 +1,16 @@
 # Changelog
 
+## [2.31.0]
+
+### Hinzugefügt
+
+- Wiederkehrende Ausrückungen: beim Anlegen „Wiederholen“ (jede Woche, alle 2 Wochen, jeden Monat am gleichen Tag oder gleichen Wochentag) bis zu einem Datum – jede Wiederholung ist eine eigene Ausrückung mit Anmeldeliste. Beim Bearbeiten „nur diesen“ oder „diesen und alle folgenden“; „diesen und alle folgenden löschen“
+- Ausrückungen: Schalter „Interne Termine zeigen“ – standardmäßig aus, dann nur Termine mit „Auf der Homepage zeigen“; interne sind in der Liste mit „intern“ markiert
+
+### Geändert
+
+- Neue Ausrückung: Bei einem Fehler im Formular bleiben die Eingaben erhalten
+
 ## [2.30.4]
 
 ### Bugs

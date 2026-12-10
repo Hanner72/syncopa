@@ -28,6 +28,7 @@ Mehrtägige Termine (Ende an einem späteren Tag) erscheinen überall mit dem ga
 
 ### Filter
 
+- **Interne Termine zeigen:** Standardmäßig aus – dann erscheinen nur Termine mit dem Häkchen „Auf der Homepage zeigen“. Eingeschaltet kommen die internen (z. B. Proben) dazu, markiert mit „intern“.
 - **Jahr:** Beim Öffnen ist das **aktuelle Jahr** gewählt; Knöpfe für das kommende Jahr und „Alle“. Ein eigenes Von/Bis-Datum hat Vorrang
 - **Typen:** Filter nach den Typen der Ausrückung (Probe, Konzert, Ausrückung, Fest, Wertung, Sonstiges)
 - **Zeitraum:** Von/Bis-Datum eingrenzen
@@ -72,6 +73,17 @@ Auf dem Handy ist der Filter eingeklappt und lässt sich über die Zeile „Filt
 | Auf der Homepage zeigen | – | Nur mit eingeschalteter [Homepage](homepage.md). Der Termin erscheint öffentlich auf der Vereins-Homepage (ohne Notizen). Neue Konzerte, Feste, Ausrückungen und Wertungen haben das Häkchen von selbst, Proben nicht |
 
 > 💡 **Tipp:** Ist oben in der Kopfzeile eine Formation aktiv, wird sie beim Anlegen automatisch als Formation der neuen Ausrückung vorausgewählt.
+
+### Wiederkehrende Ausrückungen (Serie)
+
+Beim Anlegen unter **Wiederholen** einen Rhythmus wählen – *jede Woche*, *alle 2 Wochen*, *jeden Monat (gleicher Tag)* oder *jeden Monat (gleicher Wochentag, z. B. 2. Freitag)* – und das **Bis**-Datum. Jede Wiederholung wird eine eigene Ausrückung mit eigener Anmeldeliste (höchstens 120 auf einmal). In der Liste erkennt man sie am Symbol <i class="bi bi-arrow-repeat"></i>.
+
+Beim **Bearbeiten** einer Ausrückung aus einer Serie wählt man:
+
+- **Nur für diesen Termin** – z. B. eine Probe fällt aus oder findet woanders statt.
+- **Für diesen und alle folgenden** – alle Angaben, Uhrzeit und Dauer werden übernommen; jeder Termin behält seinen Tag. Wird das Datum verschoben (z. B. Freitag → Samstag), verschieben sich die folgenden um gleich viele Tage.
+
+**Diesen und alle folgenden löschen** gibt es ebenfalls beim Bearbeiten; einzelne Termine löscht man wie gewohnt in der Liste.
 
 ### Automatische Anwesenheitsliste
 
