@@ -89,16 +89,17 @@ $fehlend = count($z['fehlend']);
 $standardText = "Sehr geehrte Damen und Herren,\n\nim Anhang senden wir Ihnen den Jahresbericht $jahr des $verein ($kennung).\n\nMit freundlichen Grüßen\n" . ($w['bearbeiter_name'] ?? '');
 
 /** Eingabefeld für einen Schlüssel */
-function feld(string $k, array $w, array $quelle, array $auto, bool $zu, string $extra = ''): string {
+function feld(string $k, array $w, array $quelle, array $auto, bool $zu, string $extra = '', array $erklaerung = []): string {
     $q = $quelle[$k] ?? 'fehlt';
     $wert = $w[$k] ?? '';
     $titel = ['auto' => 'aus Syncopa', 'geaendert' => 'von Hand geändert (Syncopa: ' . ($auto[$k] ?? '–') . ')', 'hand' => 'von Hand eingetragen',
               'vorjahr' => 'aus dem Vorjahr übernommen', 'fehlt' => 'fehlt – bitte eintragen', 'abgeschlossen' => ''][$q];
+    if (isset($erklaerung[$k]) && in_array($q, ['auto', 'fehlt'], true)) $titel = $erklaerung[$k];
     $a = isset($auto[$k]) && $auto[$k] !== null ? ' data-auto="' . htmlspecialchars((string)$auto[$k]) . '"' : '';
     return '<input type="number" step="1" class="form-control form-control-sm text-center jb-feld jb-' . $q . '" name="f[' . $k . ']" value="'
         . htmlspecialchars((string)$wert) . '" title="' . htmlspecialchars($titel) . '"' . $a . ($zu ? ' readonly' : '') . $extra . '>';
 }
-$feld = fn($k, $extra = '') => feld($k, $w, $quelle, $z['auto'], $sperre, $extra);
+$feld = fn($k, $extra = '') => feld($k, $w, $quelle, $z['auto'], $sperre, $extra, $z['erklaerung'] ?? []);
 $summe = function (array $keys) use ($w) {
     $s = 0; foreach ($keys as $k) { if (($w[$k] ?? null) === null || $w[$k] === '') return ''; $s += (int)$w[$k]; } return $s;
 };

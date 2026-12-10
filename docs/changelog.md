@@ -1,5 +1,11 @@
 # Changelog
 
+## [2.29.1]
+
+### Geändert
+
+- BMV-Jahresbericht: Finanzposten werden nicht mehr automatisch mit 0 befüllt. Ein Wert kommt nur aus dem Kassabuch, wenn es dazu Buchungen gibt – oder 0, wenn das Kassabuch-Jahr abgeschlossen und dem Posten eine Kategorie zugeordnet ist. Sonst bleibt das Feld leer und rot, bis es eingetragen wird (auch 0). Beim Darüberfahren steht, woher der Wert kommt; Hinweise nennen Posten ohne zugeordnete Kategorie
+
 ## [2.29.0]
 
 ### Hinzugefügt
