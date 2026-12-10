@@ -13,9 +13,38 @@ class HomepageStarter {
         return rtrim(str_replace('\\', '/', BASE_PATH), '/');
     }
 
-    /** Hauptordner der Homepage (übergeordneter Ordner von Syncopa) */
+    /** Hauptordner der Homepage: Einstellung „Ordner der Homepage“, sonst der übergeordnete Ordner von Syncopa */
     public static function hauptordner(): string {
-        return dirname(self::syncopaOrdner());
+        $ordner = rtrim(str_replace('\\', '/', trim(Homepage::wert('hp_ordner'))), '/');
+        return $ordner !== '' ? $ordner : dirname(self::syncopaOrdner());
+    }
+
+    /** Liegt Syncopa direkt im Ordner der Homepage (z. B. public_html/app)? Sonst: eigener Ordner bzw. eigene Domain */
+    public static function imUnterordner(): bool {
+        return self::hauptordner() === dirname(self::syncopaOrdner());
+    }
+
+    /** Adresse von Syncopa (Einstellung, sonst die Adresse, unter der Syncopa gerade aufgerufen wird) */
+    public static function syncopaUrl(): string {
+        $url = rtrim(trim(Homepage::wert('hp_syncopa_url')), '/');
+        if (preg_match('#^https?://#i', $url)) return $url;
+        $https = ($_SERVER['HTTPS'] ?? '') === 'on' || ($_SERVER['HTTP_X_FORWARDED_PROTO'] ?? '') === 'https';
+        $host = preg_replace('/[^A-Za-z0-9.\-:\[\]]/', '', (string)($_SERVER['HTTP_HOST'] ?? 'localhost'));
+        $pfad = rtrim(str_replace('\\', '/', dirname($_SERVER['SCRIPT_NAME'] ?? '/')), '/');
+        return ($https ? 'https' : 'http') . '://' . $host . $pfad;
+    }
+
+    /** Prüft einen Ordner für die Homepage (absolut, vorhanden, nicht in Syncopa) und liefert ihn bereinigt ('' = Ordner über Syncopa) */
+    public static function ordnerPruefen(string $ordner): string {
+        $ordner = rtrim(str_replace('\\', '/', trim($ordner)), '/');
+        if ($ordner === '') return '';
+        if (str_contains($ordner, '..') || !preg_match('#^(/|[A-Za-z]:/)#', $ordner)) throw new RuntimeException('Bitte den vollständigen Pfad angeben, z. B. /home/verein/domains/verein.at/public_html.');
+        $echt = realpath($ordner);
+        if ($echt === false || !is_dir($echt)) throw new RuntimeException('Den Ordner ' . $ordner . ' gibt es am Server nicht (oder Syncopa darf ihn nicht sehen).');
+        $echt = rtrim(str_replace('\\', '/', $echt), '/');
+        $syncopa = self::syncopaOrdner();
+        if (str_starts_with($echt . '/', $syncopa . '/')) throw new RuntimeException('Die Homepage kann nicht im Syncopa-Ordner selbst liegen.');
+        return $echt === dirname($syncopa) ? '' : $echt;
     }
 
     /** Name des Syncopa-Ordners, z. B. „app“ */
@@ -24,6 +53,16 @@ class HomepageStarter {
     }
 
     public static function indexInhalt(): string {
+        if (!self::imUnterordner()) {
+            // Syncopa liegt woanders (eigene Domain): fester Pfad und feste Adresse
+            $pfad = var_export(self::syncopaOrdner(), true);
+            $url = var_export(self::syncopaUrl(), true);
+            return "<?php\n"
+                 . "// Vereins-Homepage – Starter, angelegt von Syncopa (Starter-Version " . self::VERSION . ").\n"
+                 . "// Bitte nicht ändern: Die Homepage selbst liegt in Syncopa (homepage/) und wird mit Syncopa aktualisiert.\n"
+                 . "define('HP_SYNCOPA_URL', $url);\n"
+                 . "require $pfad . '/homepage/start.php';\n";
+        }
         $ordner = var_export(self::appOrdner(), true);
         return "<?php\n"
              . "// Vereins-Homepage – Starter, angelegt von Syncopa (Starter-Version " . self::VERSION . ").\n"
@@ -49,7 +88,7 @@ class HomepageStarter {
              . "RewriteRule ^ https://%{HTTP_HOST}%{REQUEST_URI} [R=301,L]\n\n"
              . "# Versteckte Dateien sperren (außer .well-known für SSL-Zertifikate)\n"
              . "RewriteRule (^|/)\\.(?!well-known(/|$)) - [F,L]\n\n"
-             . "# Schöne Adressen (/termine statt /index.php/termine) – vorhandene Dateien und Ordner (z. B. /" . self::appOrdner() . ") bleiben unberührt\n"
+             . "# Schöne Adressen (/termine statt /index.php/termine) – vorhandene Dateien und Ordner" . (self::imUnterordner() ? " (z. B. /" . self::appOrdner() . ")" : "") . " bleiben unberührt\n"
              . "RewriteCond %{REQUEST_FILENAME} !-f\n"
              . "RewriteCond %{REQUEST_FILENAME} !-d\n"
              . "RewriteRule ^ index.php [L]\n"
@@ -71,9 +110,13 @@ class HomepageStarter {
             $inhalt = (string)@file_get_contents($pfad, false, null, 0, 400);
             if (!str_contains($inhalt, 'angelegt von Syncopa')) $fremd[] = $datei;
         }
+        if (!is_dir($ordner)) {
+            return ['status' => 'fehlt', 'ordner' => $ordner, 'beschreibbar' => false, 'fremd' => []];
+        }
         if (is_file($index) && !in_array('index.php', $fremd, true)) {
-            preg_match('/Starter-Version (\d+)/', (string)file_get_contents($index), $m);
-            $status = ((int)($m[1] ?? 0)) >= self::VERSION && is_file("$ordner/.htaccess") && !in_array('.htaccess', $fremd, true) ? 'ok' : 'veraltet';
+            // Aktuell nur, wenn beide Dateien genau dem entsprechen, was Syncopa jetzt anlegen würde (Version, Pfade, Adresse)
+            $status = (string)file_get_contents($index) === self::indexInhalt()
+                   && (string)@file_get_contents("$ordner/.htaccess") === self::htaccessInhalt() ? 'ok' : 'veraltet';
         } else {
             $status = $fremd ? 'fremd' : 'fehlt';
         }

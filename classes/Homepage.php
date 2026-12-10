@@ -32,11 +32,20 @@ class Homepage {
         'hp_chronik_text'   => '',
         'hp_menue_verein'   => '',   // zusätzliche Menüpunkte unter „Verein“: Zeilen „Titel|Pfad“
         'hp_app_url'        => 'app/',
+        'hp_url'            => '',   // Adresse der Homepage (z. B. https://www.verein.at/) – leer: Ordner über Syncopa
+        'hp_ordner'         => '',   // Ordner der Homepage am Server – leer: Ordner über Syncopa
+        'hp_syncopa_url'    => '',   // Adresse von Syncopa, wenn die Homepage in einem anderen Ordner liegt
         'hp_musiker_ansicht' => 'register', // register | einzeln
         'hp_funktionen'     => '',   // BMV-Funktionsnummern der Funktionäre auf der Musiker-Seite, in dieser Reihenfolge
     ];
 
     private static ?array $werte = null;
+
+    /** Adresse für „Homepage ansehen“ in Syncopa */
+    public static function ansehenUrl(): string {
+        $url = trim(self::wert('hp_url'));
+        return preg_match('#^https?://#i', $url) ? $url : '../';
+    }
 
     public static function aktiv(): bool {
         return self::wert('modul_homepage') === '1';

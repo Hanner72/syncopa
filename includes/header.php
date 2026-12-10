@@ -773,7 +773,7 @@ function isActive($page, $pages, $current) {
                     <li><a class="nav-link <?php echo $currentPage === 'homepage_musiker' ? 'active' : ''; ?>" href="homepage_musiker.php" style="padding-left:28px;font-size:12px">
                         <i class="bi bi-people"></i> Musiker
                     </a></li>
-                    <li><a class="nav-link" href="../" target="_blank" style="padding-left:28px;font-size:12px">
+                    <li><a class="nav-link" href="<?php echo htmlspecialchars(Homepage::ansehenUrl()); ?>" target="_blank" style="padding-left:28px;font-size:12px">
                         <i class="bi bi-box-arrow-up-right"></i> Homepage ansehen
                     </a></li>
                     <?php endif; ?>
