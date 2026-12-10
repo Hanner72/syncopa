@@ -5,9 +5,7 @@
    Schriften und Abstände stehen unten in :root.
    ========================================================================== */
 
-@font-face { font-family: "Barlow Condensed"; src: url("../fonts/barlow-condensed-600.woff2") format("woff2"); font-weight: 600; font-display: swap; }
-@font-face { font-family: "Barlow Condensed"; src: url("../fonts/barlow-condensed-700.woff2") format("woff2"); font-weight: 700; font-display: swap; }
-@font-face { font-family: "Inter"; src: url("../fonts/inter.woff2") format("woff2"); font-weight: 100 900; font-display: swap; }
+/* Schriften (@font-face) setzt die Vorlage layout.php – so kommen sie immer von der Domain der Homepage */
 
 :root {
     --card: #ffffff;          /* Karten, Untermenüs, Datumsfelder */

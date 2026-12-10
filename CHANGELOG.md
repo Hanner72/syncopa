@@ -1,5 +1,11 @@
 # Changelog
 
+## [2.30.2]
+
+### Bugs
+
+- Homepage auf eigener Domain: Schriften fehlten (Ersatzschrift), weil Browser Schriften von einer fremden Domain nur mit CORS-Freigabe laden. Die Schriften kommen jetzt über die Domain der Homepage selbst (`/schrift/…`)
+
 ## [2.30.1]
 
 ### Hinzugefügt

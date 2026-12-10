@@ -45,6 +45,7 @@ route('GET', '/manifest.webmanifest', 'seite_manifest');
 route('GET', '/app-icon/{name}', 'seite_app_icon');
 route('GET', '/offline', 'seite_offline');
 route('GET', '/sw.js', 'seite_sw');
+route('GET', '/schrift/{name}', 'seite_schrift');
 route('GET', '/termin/{slug}', 'seite_termin');
 route('GET', '/galerien', 'seite_galerien');
 route('GET', '/galerie/{slug}', 'seite_galerie');

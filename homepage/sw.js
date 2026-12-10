@@ -67,7 +67,7 @@ self.addEventListener('fetch', (event) => {
 
     // Dateien und Bilder: Zwischenspeicher zuerst
     const isImage = url.pathname.includes('/uploads/homepage/') || req.destination === 'image';
-    const isStatic = url.pathname.includes('/assets/homepage/');
+    const isStatic = url.pathname.includes('/assets/homepage/') || url.pathname.includes('/schrift/');
     if (!isImage && !isStatic) return;
     const cacheName = isImage ? IMAGES : STATIC;
     event.respondWith((async () => {
