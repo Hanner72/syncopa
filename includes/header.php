@@ -51,6 +51,7 @@ $pages = [
     'finanzen' => ['finanzen', 'transaktion_bearbeiten', 'beitraege_verwalten', 'finanz_konten', 'finanz_budget', 'finanz_kassasturz', 'finanz_abschluss'],
     'admin' => ['benutzer', 'benutzer_bearbeiten', 'rollen', 'rolle_bearbeiten', 'einstellungen', 'berechtigungen_bearbeiten'],
     'formationen' => ['formationen', 'formation_bearbeiten', 'formation_mitglieder'],
+    'homepage' => ['homepage_einstellungen', 'homepage_inhalte', 'homepage_galerien', 'homepage_musiker', 'homepage_import'],
     'fest'  => [
         'feste', 'fest_bearbeiten', 'fest_detail',
         'fest_stationen', 'fest_station_bearbeiten',
@@ -746,6 +747,34 @@ function isActive($page, $pages, $current) {
                     <?php else: ?>
                     <li><a class="nav-link <?php echo $currentPage === 'bmv_jahresbericht' ? 'active' : ''; ?>" href="bmv_jahresbericht.php">
                         <i class="bi bi-file-earmark-text"></i> BMV-Jahresbericht
+                    </a></li>
+                    <?php endif; ?>
+                </ul>
+            </div>
+            <?php endif; ?>
+
+            <?php
+            // Homepage: sichtbar, wenn das Modul eingeschaltet ist (mit Recht), für Administratoren immer (zum Einschalten)
+            $hpAktivNav = Homepage::aktiv();
+            if (($hpAktivNav && Session::checkPermission('homepage', 'lesen')) || Session::isAdmin()): ?>
+            <div class="nav-group">
+                <div class="nav-label">Homepage</div>
+                <ul class="nav flex-column">
+                    <li><a class="nav-link <?php echo $currentPage === 'homepage_einstellungen' ? 'active' : ''; ?>" href="homepage_einstellungen.php">
+                        <i class="bi bi-globe"></i> Homepage<?php if (!$hpAktivNav): ?> <span class="badge bg-secondary ms-1">aus</span><?php endif; ?>
+                    </a></li>
+                    <?php if ($hpAktivNav): ?>
+                    <li><a class="nav-link <?php echo $currentPage === 'homepage_inhalte' ? 'active' : ''; ?>" href="homepage_inhalte.php" style="padding-left:28px;font-size:12px">
+                        <i class="bi bi-file-earmark-text"></i> Seiten &amp; Inhalte
+                    </a></li>
+                    <li><a class="nav-link <?php echo $currentPage === 'homepage_galerien' ? 'active' : ''; ?>" href="homepage_galerien.php" style="padding-left:28px;font-size:12px">
+                        <i class="bi bi-images"></i> Galerien
+                    </a></li>
+                    <li><a class="nav-link <?php echo $currentPage === 'homepage_musiker' ? 'active' : ''; ?>" href="homepage_musiker.php" style="padding-left:28px;font-size:12px">
+                        <i class="bi bi-people"></i> Musiker
+                    </a></li>
+                    <li><a class="nav-link" href="../" target="_blank" style="padding-left:28px;font-size:12px">
+                        <i class="bi bi-box-arrow-up-right"></i> Homepage ansehen
                     </a></li>
                     <?php endif; ?>
                 </ul>

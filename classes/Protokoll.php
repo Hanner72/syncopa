@@ -39,6 +39,8 @@ class Protokoll {
         'uniform_bewegungen' => 'Uniform-Bewegung', 'shop_artikel' => 'Shop-Artikel', 'shop_bestellungen' => 'Bestellung',
         'shop_bestellpositionen' => 'Bestellposition', 'shop_kategorien' => 'Shop-Kategorie', 'shop_varianten' => 'Variante',
         'shop_bilder' => 'Artikelbild', 'shop_angebote' => 'Angebot', 'shop_installationen' => 'Shop-Installation',
+        'hp_seiten' => 'Homepage-Seite', 'hp_galerien' => 'Galerie', 'hp_galerie_bilder' => 'Galeriebild', 'hp_chronik' => 'Chronik-Eintrag',
+        'hp_videos' => 'Video', 'hp_aufnahmen' => 'Aufnahme',
     ];
 
     /** Spalten, mit denen ein Datensatz benannt wird */
@@ -48,6 +50,7 @@ class Protokoll {
         'fest_todos' => 'titel', 'instrumente' => 'inventar_nummer', 'feste' => 'name', 'rollen' => 'name', 'formationen' => 'name',
         'fest_stationen' => 'name', 'notenbucher' => 'name', 'register' => 'name', 'instrument_typen' => 'name',
         'uniform_kleidungsstuecke' => 'name', 'shop_artikel' => 'name', 'fest_vertraege' => 'band_name', 'mail_konten' => 'email',
+        'hp_seiten' => 'titel', 'hp_galerien' => 'titel', 'hp_videos' => 'titel', 'hp_aufnahmen' => 'titel', 'hp_chronik' => 'jahr',
     ];
 
     /** Seitenanfang => Bereich */
@@ -59,6 +62,7 @@ class Protokoll {
         'konto' => 'Mein Konto', 'handy' => 'E-Mail', 'kalender' => 'Kalender', 'stammdaten' => 'Stammdaten',
         'einstellungen' => 'Einstellungen', 'server' => 'Einstellungen', 'bmv' => 'BMV', 'shop' => 'Shop', 'formation' => 'Formationen',
         'login' => 'Anmeldung', 'logout' => 'Anmeldung', 'system' => 'System', 'update' => 'System',
+        'homepage' => 'Homepage',
     ];
 
     private static bool $aktiv = false;

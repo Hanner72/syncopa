@@ -71,6 +71,10 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         $probenart = isset(BmvJahresbericht::PROBENARTEN[$_POST['probenart'] ?? '']) ? $_POST['probenart'] : null;
         if ($data['typ'] === 'Probe') { $anlass = null; } else { $probenart = null; }
         Database::getInstance()->execute("UPDATE ausrueckungen SET bmv_anlass = ?, probenart = ? WHERE id = ?", [$anlass, $probenart, $id]);
+        // Homepage: nur wenn das Häkchen angezeigt wurde (Modul aktiv)
+        if (isset($_POST['homepage_feld'])) {
+            Database::getInstance()->execute("UPDATE ausrueckungen SET homepage = ? WHERE id = ?", [isset($_POST['homepage']) ? 1 : 0, $id]);
+        }
         header('Location: ausrueckung_detail.php?id=' . $id);
         exit;
     } catch (Exception $e) {
@@ -224,6 +228,29 @@ include 'includes/header.php';
                                <?php echo ($ausrueckung['uniform'] ?? 1) ? 'checked' : ''; ?>>
                         <label class="form-check-label" for="uniform">Uniform erforderlich</label>
                     </div>
+                    <?php if (Homepage::aktiv()):
+                        $hpWert = isset($ausrueckung['homepage']) ? (int)$ausrueckung['homepage'] : Homepage::standardFuerTyp($ausrueckung['typ'] ?? 'Ausrückung'); ?>
+                    <div class="form-check form-check-inline">
+                        <input type="hidden" name="homepage_feld" value="1">
+                        <input class="form-check-input" type="checkbox" id="homepage" name="homepage" value="1" <?php echo $hpWert ? 'checked' : ''; ?>
+                               data-neu="<?php echo isset($ausrueckung['id']) ? 0 : 1; ?>">
+                        <label class="form-check-label" for="homepage" title="Erscheint öffentlich auf der Vereins-Homepage (ohne Notizen)">
+                            <i class="bi bi-globe"></i> Auf der Homepage zeigen
+                        </label>
+                    </div>
+                    <script>
+                    // Neue Ausrückung: Häkchen folgt dem Typ (Konzert, Fest … ja; Probe nein), bis man es selbst ändert
+                    (function () {
+                        var box = document.getElementById('homepage'), typ = document.getElementById('typ');
+                        if (!box || !typ || box.dataset.neu !== '1') return;
+                        var selbst = false;
+                        box.addEventListener('change', function () { selbst = true; });
+                        typ.addEventListener('change', function () {
+                            if (!selbst) box.checked = ['Konzert', 'Fest', 'Ausrückung', 'Wertung'].indexOf(typ.value) !== -1;
+                        });
+                    })();
+                    </script>
+                    <?php endif; ?>
                 </div>
             </div>
             

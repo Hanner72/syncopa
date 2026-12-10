@@ -44,6 +44,15 @@
 * **🎪 Festverwaltung**
   * [Übersicht & Module](festverwaltung.md)
 
+* **🌐 Homepage**
+  * [Vereins-Homepage](homepage.md)
+  * [Seiten & Inhalte](homepage.md#seiten-amp-inhalte)
+  * [Galerien](homepage.md#galerien)
+  * [Musiker](homepage.md#musiker)
+  * [Design & Farben](homepage.md#design)
+  * [Bisherige Homepage übernehmen](homepage.md#bisherige-homepage-übernehmen)
+  * [Einrichtung am Server](homepage.md#einrichtung-am-server)
+
 * **✉️ E-Mail**
   * [E-Mail-Programm](email.md)
   * [Kontakte](email.md#kontakte)

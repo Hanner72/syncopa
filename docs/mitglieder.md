@@ -91,6 +91,14 @@ Die Liste filtert sofort beim Tippen bzw. Auswählen. Suche, Filter, Sortierung 
 
 > 💡 **Tipp:** Das formationsspezifische Register erscheint nur beim **Bearbeiten** eines bestehenden Mitglieds und nur, wenn oben eine Formation ausgewählt ist. Mehr zum Formations-Konzept: → [Formationen](formationen.md)
 
+### Homepage
+
+Ist die [Vereins-Homepage](homepage.md) eingeschaltet, gibt es beim Bearbeiten rechts den Bereich **Homepage**:
+
+- **Auf der Homepage zeigen** – Name (und Homepage-Foto) auf der Musiker-Seite der Homepage. Nur mit Zustimmung; ausgeschaltet erscheint die Person nirgends.
+- **Homepage-Foto** – eigenes Foto für die Homepage; das Foto aus dem BMV wird dort nie gezeigt.
+- **Register auf der Musiker-Seite** – *Automatisch* (nach Instrument bzw. Funktion; die derzeitigen Register stehen darunter) oder *Selbst wählen*: dann erscheint die Person genau in den angehakten Homepage-Registern. Kein Häkchen = in keinem Register.
+
 ### Zwischen Mitgliedern blättern
 
 Beim **Bearbeiten** stehen oben rechts Pfeile zum **vorigen** und **nächsten** Mitglied, dazwischen die Position (z. B. „3 / 54“). Tastenkürzel: **Alt+←** und **Alt+→**.

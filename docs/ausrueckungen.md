@@ -66,6 +66,7 @@ Auf dem Handy ist der Filter eingeklappt und lässt sich über die Zeile „Filt
 | Notizen | – | Interne Anmerkungen, nicht öffentlich sichtbar |
 | BMV-Anlass | – | In welcher Zeile die Ausrückung im [BMV-Jahresbericht](bmv-jahresbericht.md) zählt. Leer = aus dem Typ |
 | Probenart | – | Nur bei Proben: Vollprobe oder Teilprobe (für den Jahresbericht) |
+| Auf der Homepage zeigen | – | Nur mit eingeschalteter [Homepage](homepage.md). Der Termin erscheint öffentlich auf der Vereins-Homepage (ohne Notizen). Neue Konzerte, Feste, Ausrückungen und Wertungen haben das Häkchen von selbst, Proben nicht |
 
 > 💡 **Tipp:** Ist oben in der Kopfzeile eine Formation aktiv, wird sie beim Anlegen automatisch als Formation der neuen Ausrückung vorausgewählt.
 

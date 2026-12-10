@@ -38,6 +38,7 @@ $module = [
     'formationen'   => 'Formationen',
     'fest'          => 'Festverwaltung',
     'bmv'           => 'BMV Online',
+    'homepage'      => 'Homepage',
     'benutzer'      => 'Benutzer',
     'einstellungen' => 'Einstellungen',
 ];

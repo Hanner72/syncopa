@@ -1,5 +1,20 @@
 # Changelog
 
+## [2.30.0]
+
+### Hinzugefügt
+
+- **Vereins-Homepage als Modul** (Einstellungen → Homepage, bei der Installation wählbar): öffentliche Homepage im Ordner über Syncopa (Syncopa in `/app`), Starter-Dateien werden angelegt oder zum Herunterladen angeboten; Link „Verwaltung“ führt zu Syncopa
+- Homepage-Design: Farben automatisch aus dem Vereinslogo, jederzeit änderbar, mit Live-Vorschau und Kontrastprüfung; Partner-Logo, Texte, Kontakt, Social-Media- und Radio-Links in den Einstellungen
+- Termine aus Syncopa: Häkchen „Auf der Homepage zeigen“ bei Ausrückungen (je nach Typ vorbelegt) und Kalender-Terminen; Terminliste, Terminseiten, Jahresübersicht und öffentlicher Kalender (.ics) auf der Homepage
+- Homepage-Inhalte: Seiten, Chronik, Videos (YouTube), Aufnahmen (MP3), Galerien mit Mehrfach-Upload, Titelbild, Bildunterschriften, Fokuspunkt und Sortierung
+- Musiker-Seite: Funktionäre einzeln (Funktionen aus dem BMV, Auswahl und Reihenfolge wählbar) und Register mit Foto und den Namen der aktiven Musiker – oder jede Person einzeln mit Foto
+- Mitglied bearbeiten: Bereich „Homepage“ mit Zustimmung „Auf der Homepage zeigen“, eigenem Homepage-Foto und Register-Wahl (automatisch nach Instrument/Funktion oder selbst gewählt)
+- Homepage als App (PWA) mit App-Symbolen aus dem Logo und Offline-Seite
+- Übernahme einer bisherigen Homepage (PHP/SQLite) mit Einstellungen, Seiten, Galerien, Chronik, Videos, Aufnahmen, Terminen und Musiker-Seite (nur Administratoren)
+- Neue Berechtigung „Homepage“; Änderungen erscheinen im Protokoll
+- SAST: neue Prüfregel gegen PHP-Variablen direkt vor Sonderzeichen in Zeichenketten
+
 ## [2.29.2]
 
 ### Geändert

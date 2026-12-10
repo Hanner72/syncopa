@@ -22,7 +22,7 @@ RewriteRule ^ https://%{HTTP_HOST}%{REQUEST_URI} [R=301,L]
 RewriteRule (^|/)\.(?!well-known(/|$)) - [F,L]
 
 # Programmteile, die nur von Syncopa selbst eingebunden werden
-RewriteRule ^(classes|includes|cron|vendor)(/|$) - [F,L]
+RewriteRule ^(classes|includes|cron|vendor|homepage)(/|$) - [F,L]
 
 # Hilfs-, Entwickler- und Installationsdateien
 RewriteRule ^(database\.sql|version_sync\.php|install\.lock|config\.example\.php|config\.app\.php|config\.mailkey\.php|CHANGELOG\.md|README\.md|ENTWICKLUNG\.md)$ - [F,L]

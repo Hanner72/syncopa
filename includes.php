@@ -1392,6 +1392,124 @@ require_once __DIR__ . '/classes/FestAbrechnung.php';
     }
 })();
 
+// Homepage (Modul): Häkchen „auf der Homepage zeigen“ bei Terminen, Inhalte der Homepage (hp_*), Berechtigung
+(function() {
+    $db = Database::getInstance();
+    $spalte = fn(string $t, string $s) => (bool)$db->fetchOne(
+        "SELECT 1 FROM information_schema.COLUMNS WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = ? AND COLUMN_NAME = ?", [$t, $s]);
+    if (!$spalte('ausrueckungen', 'homepage')) {
+        $db->execute("ALTER TABLE ausrueckungen ADD COLUMN homepage TINYINT(1) NOT NULL DEFAULT 0");
+        // Vorbelegung: öffentliche Auftritte ja, Proben und Sonstiges nein
+        $db->execute("UPDATE ausrueckungen SET homepage = 1 WHERE typ IN ('Konzert', 'Fest', 'Ausrückung', 'Wertung')");
+    }
+    if (!$spalte('kalender_termine', 'homepage')) {
+        $db->execute("ALTER TABLE kalender_termine ADD COLUMN homepage TINYINT(1) NOT NULL DEFAULT 0");
+    }
+    $db->execute("CREATE TABLE IF NOT EXISTS hp_seiten (
+        id INT AUTO_INCREMENT PRIMARY KEY,
+        slug VARCHAR(120) NOT NULL,
+        titel VARCHAR(200) NOT NULL,
+        inhalt MEDIUMTEXT NULL,
+        bild VARCHAR(255) NULL,
+        im_menue TINYINT(1) NOT NULL DEFAULT 0,
+        sortierung INT NOT NULL DEFAULT 100,
+        veroeffentlicht TINYINT(1) NOT NULL DEFAULT 1,
+        aktualisiert_am DATETIME NULL,
+        UNIQUE KEY uk_hp_seiten_slug (slug)
+    ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci");
+    $db->execute("CREATE TABLE IF NOT EXISTS hp_galerien (
+        id INT AUTO_INCREMENT PRIMARY KEY,
+        slug VARCHAR(160) NOT NULL,
+        titel VARCHAR(200) NOT NULL,
+        jahr INT NULL,
+        datum DATE NULL,
+        beschreibung MEDIUMTEXT NULL,
+        titelbild_id INT NULL,
+        veroeffentlicht TINYINT(1) NOT NULL DEFAULT 1,
+        sortierung INT NOT NULL DEFAULT 0,
+        erstellt_am DATETIME NULL,
+        UNIQUE KEY uk_hp_galerien_slug (slug),
+        KEY idx_hp_galerien_jahr (jahr)
+    ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci");
+    $db->execute("CREATE TABLE IF NOT EXISTS hp_galerie_bilder (
+        id INT AUTO_INCREMENT PRIMARY KEY,
+        galerie_id INT NOT NULL,
+        datei VARCHAR(255) NOT NULL,
+        vorschau VARCHAR(255) NOT NULL,
+        breite INT NULL,
+        hoehe INT NULL,
+        beschriftung VARCHAR(500) NULL,
+        sortierung INT NOT NULL DEFAULT 0,
+        fokus_x INT NULL,
+        fokus_y INT NULL,
+        fokus_quelle VARCHAR(20) NULL,
+        KEY idx_hp_bilder_galerie (galerie_id, sortierung),
+        CONSTRAINT fk_hp_bilder_galerie FOREIGN KEY (galerie_id) REFERENCES hp_galerien(id) ON DELETE CASCADE
+    ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci");
+    $db->execute("CREATE TABLE IF NOT EXISTS hp_chronik (
+        id INT AUTO_INCREMENT PRIMARY KEY,
+        jahr VARCHAR(40) NOT NULL,
+        inhalt MEDIUMTEXT NULL,
+        bild VARCHAR(255) NULL,
+        sortierung INT NOT NULL DEFAULT 0
+    ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci");
+    $db->execute("CREATE TABLE IF NOT EXISTS hp_videos (
+        id INT AUTO_INCREMENT PRIMARY KEY,
+        titel VARCHAR(200) NOT NULL,
+        youtube_id VARCHAR(20) NOT NULL,
+        beschreibung TEXT NULL,
+        sortierung INT NOT NULL DEFAULT 0,
+        erstellt_am DATETIME NULL
+    ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci");
+    $db->execute("CREATE TABLE IF NOT EXISTS hp_aufnahmen (
+        id INT AUTO_INCREMENT PRIMARY KEY,
+        titel VARCHAR(200) NOT NULL,
+        album VARCHAR(200) NULL,
+        datei VARCHAR(255) NOT NULL,
+        sortierung INT NOT NULL DEFAULT 0
+    ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci");
+    // Musiker-Seite: Homepage-Register (Gruppen mit Foto) und was hineingehört (Instrumententypen, BMV-Funktionen)
+    $db->execute("CREATE TABLE IF NOT EXISTS hp_register (
+        id INT AUTO_INCREMENT PRIMARY KEY,
+        name VARCHAR(200) NOT NULL,
+        bild VARCHAR(255) NULL,
+        sortierung INT NOT NULL DEFAULT 0
+    ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci");
+    $db->execute("CREATE TABLE IF NOT EXISTS hp_register_inhalt (
+        hp_register_id INT NOT NULL,
+        art VARCHAR(12) NOT NULL,
+        code INT NOT NULL,
+        PRIMARY KEY (hp_register_id, art, code),
+        CONSTRAINT fk_hp_register_inhalt FOREIGN KEY (hp_register_id) REFERENCES hp_register(id) ON DELETE CASCADE
+    ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci");
+    // Beim Mitglied: auf der Homepage zeigen (Zustimmung), eigenes Homepage-Foto, Reihenfolge im Register
+    if (!$spalte('mitglieder', 'homepage')) {
+        $db->execute("ALTER TABLE mitglieder ADD COLUMN homepage TINYINT(1) NOT NULL DEFAULT 1, ADD COLUMN homepage_foto VARCHAR(255) NULL, ADD COLUMN homepage_sortierung INT NULL");
+    }
+    // Register fest gewählt statt automatisch (nach Instrument/Funktion)
+    if (!$spalte('mitglieder', 'homepage_register_fest')) {
+        $db->execute("ALTER TABLE mitglieder ADD COLUMN homepage_register_fest TINYINT(1) NOT NULL DEFAULT 0");
+    }
+    $db->execute("CREATE TABLE IF NOT EXISTS hp_register_mitglied (
+        hp_register_id INT NOT NULL,
+        mitglied_id INT NOT NULL,
+        PRIMARY KEY (hp_register_id, mitglied_id),
+        KEY idx_hp_register_mitglied (mitglied_id),
+        CONSTRAINT fk_hp_register_mitglied_r FOREIGN KEY (hp_register_id) REFERENCES hp_register(id) ON DELETE CASCADE,
+        CONSTRAINT fk_hp_register_mitglied_m FOREIGN KEY (mitglied_id) REFERENCES mitglieder(id) ON DELETE CASCADE
+    ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci");
+    // Startseiten-Text und Impressum als feste Seiten
+    $db->execute("INSERT IGNORE INTO hp_seiten (slug, titel, inhalt, sortierung, aktualisiert_am) VALUES
+        ('willkommen', 'Willkommen', '<p>Herzlich willkommen auf unserer Homepage!</p>', 1, NOW()),
+        ('impressum', 'Impressum & Datenschutz', '<p>Bitte unter Homepage → Seiten ergänzen.</p>', 2, NOW())");
+    // Berechtigung „homepage“: Admin alles, Obmann und Schriftführer schreiben, sonst nichts
+    if (!(int)($db->fetchOne("SELECT COUNT(*) AS n FROM berechtigungen WHERE modul = 'homepage'")['n'] ?? 0)) {
+        foreach (['admin' => [1, 1, 1], 'obmann' => [1, 1, 0], 'schriftfuehrer' => [1, 1, 0]] as $rolle => [$l, $s, $d]) {
+            $db->execute("INSERT IGNORE INTO berechtigungen (rolle, modul, lesen, schreiben, loeschen) VALUES (?, 'homepage', ?, ?, ?)", [$rolle, $l, $s, $d]);
+        }
+    }
+})();
+
 // Schutz-Kopfzeilen senden und POST-Anfragen angemeldeter Benutzer auf das Prüfzeichen prüfen
 Sicherheit::anfrageSchuetzen();
 
