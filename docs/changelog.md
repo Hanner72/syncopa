@@ -1,5 +1,13 @@
 # Changelog
 
+## [2.29.0]
+
+### Hinzugefügt
+
+- BMV-Jahresbericht: „Sonstige nicht musizierende Mitglieder“ und „In Ausbildung, bereits aktiv / noch nicht aktiv“ werden jetzt automatisch aus dem Mitgliederstand zum 31.12. eingetragen (von Hand überschreibbar); aktive Musikschüler/innen zählen auch bei den aktiven Mitgliedern
+- Stammdaten → Mitgliedsarten: neue Spalte „Jahresbericht“ – wo die Art im Bericht zählt (aktiv, sonstige nicht musizierende, in Ausbildung bereits aktiv / noch nicht aktiv, unterstützend, zählt nicht); leer = automatische Regel
+- BMV-Jahresbericht: Hinweis auf Mitglieder ohne Geschlecht (werden als „divers“ gezählt)
+
 ## [2.28.0]
 
 ### Hinzugefügt

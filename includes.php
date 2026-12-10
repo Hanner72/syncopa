@@ -748,6 +748,10 @@ require_once __DIR__ . '/classes/FestAbrechnung.php';
     if (!$spalte('mitgliedsarten', 'gast')) {
         $db->execute("ALTER TABLE mitgliedsarten ADD COLUMN gast TINYINT(1) NOT NULL DEFAULT 0");
     }
+    // Wo die Art im BMV-Jahresbericht zählt (leer = automatisch, siehe Mitgliedsart::jahresberichtGruppe)
+    if (!$spalte('mitgliedsarten', 'jahresbericht')) {
+        $db->execute("ALTER TABLE mitgliedsarten ADD COLUMN jahresbericht VARCHAR(20) NULL");
+    }
     Mitgliedsart::einmaligUebernehmen();
     Mitgliedsart::gastArtAnlegen();
     Mitgliedsart::aktualisierenFallsNoetig(); // einmal am Tag: laufende Zeiträume ändern sich mit dem Datum

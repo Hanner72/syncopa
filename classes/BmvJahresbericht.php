@@ -59,7 +59,8 @@ class BmvJahresbericht {
     ];
 
     /** Mitgliedsarten laut BMV */
-    private const ART_AKTIV = 1, ART_UNTERSTUETZEND = 3, ART_SCHUELER = 5, FUNKTION_JUGENDREFERENT = 17;
+    /** Funktion „Jugendreferent“ laut BMV (Mitgliedsarten: siehe Mitgliedsart::jahresberichtGruppe) */
+    private const FUNKTION_JUGENDREFERENT = 17;
 
     private static function db(): Database { return Database::getInstance(); }
 
@@ -84,7 +85,7 @@ class BmvJahresbericht {
         $f['jugendkapelle_statut']  = ['vorjahr', 'Ist die MK/MV eine Jugendkapelle (mit eigenem Statut)?'];
         $f['jugendkapellen_anzahl'] = ['vorjahr', 'Anzahl von vereinseigenen Jugendkapellen (ohne eigenem Statut)'];
         $f['jugendreferenten']      = ['auto', 'Anzahl Jugendfunktionäre (Jugendreferenten)'];
-        foreach (['akt' => 'auto', 'son' => 'hand', 'ausb_akt' => 'hand', 'ausb_neu' => 'auto'] as $gruppe => $art) {
+        foreach (['akt' => 'auto', 'son' => 'auto', 'ausb_akt' => 'auto', 'ausb_neu' => 'auto'] as $gruppe => $art) {
             foreach (['j', 'a'] as $alter) {
                 foreach (['m', 'w', 'd'] as $g) $f["{$gruppe}_{$alter}_{$g}"] = [$art, self::gruppenText($gruppe, $alter, $g)];
             }
@@ -157,25 +158,40 @@ class BmvJahresbericht {
         // Mitglieder zum Stichtag 31.12.
         $stichtag = "$jahr-12-31";
         $arten = self::mitgliedsartenZumStichtag($stichtag);
-        foreach (['akt', 'ausb_neu'] as $gr) foreach (['j', 'a'] as $al) foreach (['m', 'w', 'd'] as $g) $w["{$gr}_{$al}_{$g}"] = 0;
+        // Zuordnung je Mitgliedsart: Stammdaten → Mitgliedsarten, Spalte „Jahresbericht“ (sonst automatisch)
+        foreach (['akt', 'son', 'ausb_akt', 'ausb_neu'] as $gr) foreach (['j', 'a'] as $al) foreach (['m', 'w', 'd'] as $g) $w["{$gr}_{$al}_{$g}"] = 0;
         $w['unterstuetzend'] = 0;
         $ohneGeburt = [];
+        $ohneGeschlecht = [];
         if ($arten) {
             $ids = implode(',', array_map('intval', array_keys($arten)));
             foreach ($db->fetchAll("SELECT id, vorname, nachname, geschlecht, geburtsdatum FROM mitglieder WHERE id IN ($ids)") as $m) {
                 $art = $arten[(int)$m['id']];
-                if ($art === self::ART_UNTERSTUETZEND) { $w['unterstuetzend']++; continue; }
-                $gruppe = $art === self::ART_AKTIV ? 'akt' : ($art === self::ART_SCHUELER ? 'ausb_neu' : null);
-                if (!$gruppe) continue;
+                $zuordnung = Mitgliedsart::jahresberichtGruppe($art);
+                if ($zuordnung === 'unterstuetzend') { $w['unterstuetzend']++; continue; }
+                if ($zuordnung === 'keine') continue;
+                // In Ausbildung, bereits aktiv: zählt auch bei den aktiven Mitgliedern
+                $gruppen = match ($zuordnung) {
+                    'aktiv'            => ['akt'],
+                    'sonstig'          => ['son'],
+                    'ausbildung_aktiv' => ['akt', 'ausb_akt'],
+                    'ausbildung_neu'   => ['ausb_neu'],
+                    default            => [],
+                };
+                if (!$gruppen) continue;
                 if (empty($m['geburtsdatum'])) $ohneGeburt[] = trim($m['vorname'] . ' ' . $m['nachname']);
                 $alter = !empty($m['geburtsdatum']) ? $jahr - (int)substr($m['geburtsdatum'], 0, 4) : 99;
-                $g = in_array($m['geschlecht'], ['m', 'w'], true) ? $m['geschlecht'] : 'd';
-                $w["{$gruppe}_" . ($alter <= 30 ? 'j' : 'a') . "_{$g}"]++;
+                $g = in_array($m['geschlecht'], ['m', 'w', 'd'], true) ? $m['geschlecht'] : 'd';
+                if (!in_array($m['geschlecht'], ['m', 'w', 'd'], true)) $ohneGeschlecht[] = trim($m['vorname'] . ' ' . $m['nachname']);
+                foreach ($gruppen as $gruppe) $w["{$gruppe}_" . ($alter <= 30 ? 'j' : 'a') . "_{$g}"]++;
             }
         } else {
-            foreach ($w as $k => $v) if (str_starts_with($k, 'akt_') || str_starts_with($k, 'ausb_neu_')) $w[$k] = null;
+            foreach ($w as $k => $v) if (preg_match('/^(akt|son|ausb_akt|ausb_neu)_/', $k)) $w[$k] = null;
             $w['unterstuetzend'] = null;
             $hinweise[] = 'Zum 31.12.' . $jahr . ' ist kein Mitglied mit einer Mitgliedsart erfasst.';
+        }
+        if ($ohneGeschlecht) {
+            $hinweise[] = count($ohneGeschlecht) . ' Mitglieder ohne Geschlecht werden als „divers“ gezählt: ' . implode(', ', array_slice($ohneGeschlecht, 0, 12)) . (count($ohneGeschlecht) > 12 ? ' …' : '');
         }
         if ($ohneGeburt) {
             $hinweise[] = count($ohneGeburt) . ' Mitglieder ohne Geburtsdatum werden als „über 30 Jahre“ gezählt: ' . implode(', ', array_slice($ohneGeburt, 0, 12)) . (count($ohneGeburt) > 12 ? ' …' : '');

@@ -61,6 +61,34 @@ class Mitgliedsart {
         return "{$alias}.mitgliedsart_code IN (SELECT code FROM mitgliedsarten WHERE gast = 0)";
     }
 
+    /** Gruppen im BMV-Jahresbericht */
+    public const JAHRESBERICHT = [
+        'aktiv'          => 'Aktive Mitglieder',
+        'sonstig'        => 'Sonstige nicht musizierende',
+        'ausbildung_aktiv' => 'In Ausbildung – bereits aktiv',
+        'ausbildung_neu'   => 'In Ausbildung – noch nicht aktiv',
+        'unterstuetzend' => 'Unterstützende Mitglieder',
+        'keine'          => 'zählt nicht',
+    ];
+
+    /**
+     * Wo eine Mitgliedsart im BMV-Jahresbericht zählt: Einstellung in den Stammdaten, sonst automatisch –
+     * Gast und „Person ohne Mitgliedschaft“ (9) zählen nicht, unterstützende (3) extra, Musikschüler/innen in Ausbildung
+     * (je nach „zählt als aktiv“ bereits aktiv / noch nicht aktiv), sonst „zählt als aktiv“ → aktiv, alle übrigen → sonstige.
+     * Liefert einen Schlüssel aus JAHRESBERICHT.
+     */
+    public static function jahresberichtGruppe(int $code, bool $nurAutomatisch = false): string {
+        $a = self::alle()[$code] ?? null;
+        if (!$a) return 'keine';
+        if (!$nurAutomatisch && isset(self::JAHRESBERICHT[$a['jahresbericht'] ?? ''])) return $a['jahresbericht'];
+        if (!empty($a['gast']) || $code === 9) return 'keine';
+        if ($code === 3) return 'unterstuetzend';
+        if ($code === 5 || preg_match('/sch(ü|ue)ler|ausbildung/iu', (string)$a['name'])) {
+            return !empty($a['aktiv']) ? 'ausbildung_aktiv' : 'ausbildung_neu';
+        }
+        return !empty($a['aktiv']) ? 'aktiv' : 'sonstig';
+    }
+
     /** Ob die Mitgliedsart ein Gast ist (kein Vereinsmitglied) */
     public static function istGast($code): bool {
         return $code !== null && $code !== '' && !empty(self::alle()[(int)$code]['gast']);
@@ -237,14 +265,15 @@ class Mitgliedsart {
             isset(self::FARBEN[$e['farbe'] ?? '']) ? $e['farbe'] : 'secondary',
             (int)($e['sortierung'] ?? 100),
             !empty($e['gast']) ? 1 : 0,
+            isset(self::JAHRESBERICHT[$e['jahresbericht'] ?? '']) ? $e['jahresbericht'] : null,
         ];
         $db->beginTransaction();
         try {
             if ($alterCode === null) {
-                $db->execute("INSERT INTO mitgliedsarten (code, name, aktiv, beitragspflichtig, beitrag, farbe, sortierung, gast) VALUES (?, ?, ?, ?, ?, ?, ?, ?)", $werte);
+                $db->execute("INSERT INTO mitgliedsarten (code, name, aktiv, beitragspflichtig, beitrag, farbe, sortierung, gast, jahresbericht) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)", $werte);
             } else {
                 $db->execute(
-                    "UPDATE mitgliedsarten SET code = ?, name = ?, aktiv = ?, beitragspflichtig = ?, beitrag = ?, farbe = ?, sortierung = ?, gast = ? WHERE code = ?",
+                    "UPDATE mitgliedsarten SET code = ?, name = ?, aktiv = ?, beitragspflichtig = ?, beitrag = ?, farbe = ?, sortierung = ?, gast = ?, jahresbericht = ? WHERE code = ?",
                     array_merge($werte, [$alterCode])
                 );
                 if ($code !== $alterCode) {
