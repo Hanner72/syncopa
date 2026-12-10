@@ -249,12 +249,72 @@ function de_date(?string $date, string $format = 'long'): string
     };
 }
 
+/** Letzter Tag eines mehrtägigen Termins (Y-m-d), sonst null */
+function event_last_day(array $ev): ?string
+{
+    return TerminZeitraum::letzterTag($ev['starts_at'], $ev['ends_at'] ?? null, $ev['all_day']);
+}
+
+/** Tag im Kalenderblatt: „8“ bzw. „8–10“ (mehrtägig im selben Monat) */
+function event_badge_day(array $ev): string
+{
+    $bis = event_last_day($ev);
+    if ($bis && substr($bis, 0, 7) === substr($ev['starts_at'], 0, 7)) {
+        return de_date($ev['starts_at'], 'day') . '–' . de_date($bis, 'day');
+    }
+    return de_date($ev['starts_at'], 'day');
+}
+
+/** Monat im Kalenderblatt: „Aug“ bzw. „Jul–Aug“ (über einen Monatswechsel) */
+function event_badge_month(array $ev): string
+{
+    $bis = event_last_day($ev);
+    if ($bis && substr($bis, 0, 7) !== substr($ev['starts_at'], 0, 7)) {
+        return de_date($ev['starts_at'], 'month') . '–' . de_date($bis, 'month');
+    }
+    return de_date($ev['starts_at'], 'month');
+}
+
+/** Wochentag: „Samstag“ bzw. „Samstag – Montag“ */
+function event_weekday(array $ev): string
+{
+    $bis = event_last_day($ev);
+    return de_date($ev['starts_at'], 'weekday') . ($bis ? ' – ' . de_date($bis, 'weekday') : '');
+}
+
+/** Datum ausgeschrieben: „8. August 2026“, „8.–10. August 2026“, „30. Juli – 2. August 2026“ */
+function event_date_long(array $ev): string
+{
+    $s = $ev['starts_at'];
+    $bis = event_last_day($ev);
+    if (!$bis) {
+        return de_date($s, 'j') . '. ' . de_date($s, 'monthyear');
+    }
+    if (substr($bis, 0, 7) === substr($s, 0, 7)) {
+        return de_date($s, 'j') . '.–' . de_date($bis, 'j') . '. ' . de_date($bis, 'monthyear');
+    }
+    if (substr($bis, 0, 4) === substr($s, 0, 4)) {
+        return de_date($s, 'j') . '. ' . MONATE[(int)de_date($s, 'n')] . ' – ' . de_date($bis, 'j') . '. ' . de_date($bis, 'monthyear');
+    }
+    return de_date($s, 'j') . '. ' . de_date($s, 'monthyear') . ' – ' . de_date($bis, 'j') . '. ' . de_date($bis, 'monthyear');
+}
+
+/** Ist der Termin vorbei (auch der letzte Tag eines mehrtägigen)? */
+function event_past(array $ev): bool
+{
+    return (event_last_day($ev) ?? substr($ev['starts_at'], 0, 10)) < date('Y-m-d');
+}
+
 /** Uhrzeit nur anzeigen, wenn sie gesetzt ist (00:00 = ganztägig) */
 function event_time(array $ev): string
 {
     $t = de_date($ev['starts_at'], 'time');
     if ($ev['all_day'] || $t === '00:00') {
         return '';
+    }
+    if (event_last_day($ev)) {
+        // Mehrtägig mit Uhrzeit: „Sa 10:00 – Mo 18:00 Uhr“
+        return TerminZeitraum::zeit($ev['starts_at'], $ev['ends_at'], false);
     }
     $end = $ev['ends_at'] ? de_date($ev['ends_at'], 'time') : '';
     return $t . ($end && $end !== $t && $end !== '00:00' ? ' – ' . $end : '') . ' Uhr';

@@ -22,17 +22,17 @@
             <h2 class="month-title"><?= e($month) ?></h2>
             <ul class="event-list">
                 <?php foreach ($events as $ev):
-                    $past = strtotime($ev['starts_at']) < strtotime('today'); ?>
+                    $past = event_past($ev); ?>
                     <li class="<?= $past ? 'past' : '' ?>">
                         <a href="<?= url('termin/' . $ev['slug']) ?>">
                             <div class="date-badge small">
-                                <span class="d"><?= de_date($ev['starts_at'], 'day') ?></span>
-                                <span class="m"><?= de_date($ev['starts_at'], 'month') ?></span>
+                                <span class="d<?= event_last_day($ev) ? ' lang' : '' ?>"><?= e(event_badge_day($ev)) ?></span>
+                                <span class="m<?= str_contains(event_badge_month($ev), '–') ? ' lang' : '' ?>"><?= e(event_badge_month($ev)) ?></span>
                             </div>
                             <div class="event-list-main">
                                 <h3><?= e($ev['title']) ?></h3>
                                 <p class="muted small">
-                                    <?= de_date($ev['starts_at'], 'weekday') ?><?= ($t = event_time($ev)) ? ' · ' . e($t) : '' ?>
+                                    <?= e(event_weekday($ev)) ?><?= ($t = event_time($ev)) ? ' · ' . e($t) : '' ?>
                                     <?= $ev['location'] ? ' · ' . e($ev['location']) : '' ?>
                                 </p>
                             </div>

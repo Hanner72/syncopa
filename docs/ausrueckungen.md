@@ -24,6 +24,8 @@ Die Übersicht zeigt alle Ausrückungen mit:
 | Anwesenheit | Anzahl zugesagt (✓) / ungewiss (?) / abgesagt (✗) / keine Antwort (– grau), direkt daneben eigene An-/Abmelde-Buttons |
 | Aktionen | Detail · Bearbeiten · Löschen |
 
+Mehrtägige Termine (Ende an einem späteren Tag) erscheinen überall mit dem ganzen Zeitraum, z. B. „08.–10.08.2026“ – auch im Kalender, im Kalender-Abo und auf der Homepage. Für ein Fest über mehrere Tage „Ganztägig“ anhaken und Start- und Ende-Datum wählen.
+
 ### Filter
 
 - **Jahr:** Beim Öffnen ist das **aktuelle Jahr** gewählt; Knöpfe für das kommende Jahr und „Alle“. Ein eigenes Von/Bis-Datum hat Vorrang

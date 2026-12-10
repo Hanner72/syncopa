@@ -26,7 +26,7 @@ class HomepageTermine {
 
     /** Termine ab einem Datum (für das Kalender-Abo) */
     public static function seit(string $datum): array {
-        return self::holen("WHERE t.start_datum >= ? ORDER BY t.start_datum", [$datum]);
+        return self::holen("WHERE COALESCE(t.ende_datum, t.start_datum) >= ? ORDER BY t.start_datum", [$datum]);
     }
 
     /** Jahre mit Terminen, neueste zuerst */

@@ -1,5 +1,5 @@
 <?php defined('APP') or exit;
-$past = strtotime($ev['ends_at'] ?: $ev['starts_at']) < strtotime('today');
+$past = event_past($ev);
 $time = event_time($ev);
 $hasInfo = trim(strip_tags($ev['description'])) !== '';
 $icon = fn($path) => '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' . $path . '</svg>';
@@ -18,12 +18,12 @@ $icon = fn($path) => '<svg width="20" height="20" viewBox="0 0 24 24" fill="none
 
             <header class="ev-when">
                 <div class="date-badge large">
-                    <span class="d"><?= de_date($ev['starts_at'], 'day') ?></span>
-                    <span class="m"><?= de_date($ev['starts_at'], 'month') ?></span>
+                    <span class="d<?= event_last_day($ev) ? ' lang' : '' ?>"><?= e(event_badge_day($ev)) ?></span>
+                    <span class="m<?= str_contains(event_badge_month($ev), '–') ? ' lang' : '' ?>"><?= e(event_badge_month($ev)) ?></span>
                 </div>
                 <div>
-                    <p class="ev-weekday"><?= de_date($ev['starts_at'], 'weekday') ?></p>
-                    <p class="ev-date"><?= de_date($ev['starts_at'], 'j') ?>. <?= de_date($ev['starts_at'], 'monthyear') ?></p>
+                    <p class="ev-weekday"><?= e(event_weekday($ev)) ?></p>
+                    <p class="ev-date"><?= e(event_date_long($ev)) ?></p>
                     <?php if ($time): ?><p class="ev-time"><?= e($time) ?></p><?php endif ?>
                 </div>
             </header>

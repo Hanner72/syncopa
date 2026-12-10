@@ -29,7 +29,7 @@ class ICalendar {
      * @param DateTime $lastModified Letzte Änderung
      * @param string $status Status (CONFIRMED, TENTATIVE, CANCELLED)
      */
-    public function addEvent($id, $summary, $start, $end = null, $description = '', $location = '', $lastModified = null, $status = 'CONFIRMED') {
+    public function addEvent($id, $summary, $start, $end = null, $description = '', $location = '', $lastModified = null, $status = 'CONFIRMED', $ganztaegig = false) {
         if (!$end) {
             // Wenn keine Endzeit, 2 Stunden Standarddauer
             $end = clone $start;
@@ -49,7 +49,8 @@ class ICalendar {
             'location' => $location,
             'lastModified' => $lastModified,
             'status' => $status,
-            'created' => $lastModified
+            'created' => $lastModified,
+            'ganztaegig' => (bool)$ganztaegig
         ];
     }
     
@@ -117,8 +118,14 @@ class ICalendar {
             $output .= "BEGIN:VEVENT\r\n";
             $output .= "UID:{$this->generateUID($event['id'])}\r\n";
             $output .= "DTSTAMP:{$this->formatDateTime(new DateTime())}\r\n";
-            $output .= "DTSTART;TZID={$this->timezone}:{$event['start']->format('Ymd\THis')}\r\n";
-            $output .= "DTEND;TZID={$this->timezone}:{$event['end']->format('Ymd\THis')}\r\n";
+            if ($event['ganztaegig']) {
+                // Ganztägig: nur Datum, Ende exklusiv (Tag nach dem letzten Tag)
+                $output .= "DTSTART;VALUE=DATE:{$event['start']->format('Ymd')}\r\n";
+                $output .= "DTEND;VALUE=DATE:{$event['end']->format('Ymd')}\r\n";
+            } else {
+                $output .= "DTSTART;TZID={$this->timezone}:{$event['start']->format('Ymd\THis')}\r\n";
+                $output .= "DTEND;TZID={$this->timezone}:{$event['end']->format('Ymd\THis')}\r\n";
+            }
             $output .= "SUMMARY:{$this->escapeString($event['summary'])}\r\n";
             
             if (!empty($event['description'])) {
