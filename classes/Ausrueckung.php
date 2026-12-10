@@ -35,6 +35,11 @@ class Ausrueckung {
             $params[] = strlen((string)$filter['bis_datum']) === 10 ? $filter['bis_datum'] . ' 23:59:59' : $filter['bis_datum'];
         }
 
+        // Nur öffentliche Termine (Häkchen „Auf der Homepage zeigen“) – interne wie Proben ausblenden
+        if (!empty($filter['nur_oeffentlich'])) {
+            $where[] = "a.homepage = 1";
+        }
+
         if (!empty($filter['status'])) {
             $where[] = "a.status = ?";
             $params[] = $filter['status'];
@@ -237,6 +242,151 @@ class Ausrueckung {
         return $result;
     }
     
+    /* ------------------------------------------------------------------ */
+    /*  Wiederkehrende Ausrückungen (Serien)                               */
+    /* ------------------------------------------------------------------ */
+
+    public const RHYTHMEN = [
+        'woechentlich'        => 'jede Woche',
+        '14taegig'            => 'alle 2 Wochen',
+        'monatlich'           => 'jeden Monat (gleicher Tag, z. B. am 15.)',
+        'monatlich_wochentag' => 'jeden Monat (gleicher Wochentag, z. B. 2. Freitag)',
+    ];
+    public const SERIE_MAX = 120;
+
+    /**
+     * Startzeitpunkte einer Serie ab dem ersten Termin (inklusive) bis zum Bis-Datum.
+     * Monatlich am 31. bzw. am 5. Freitag: Monate ohne diesen Tag werden übersprungen.
+     */
+    public static function serienTermine(string $start, string $rhythmus, string $bis): array {
+        if (!isset(self::RHYTHMEN[$rhythmus])) throw new InvalidArgumentException('Unbekannter Rhythmus.');
+        $erster = new DateTimeImmutable($start);
+        $ende = (new DateTimeImmutable($bis))->setTime(23, 59, 59);
+        if ($ende < $erster) throw new InvalidArgumentException('Das Bis-Datum der Wiederholung liegt vor dem ersten Termin.');
+        $zeit = $erster->format('H:i:s');
+        $tag = (int)$erster->format('j');
+        $n = intdiv($tag - 1, 7) + 1;                 // n-ter Wochentag im Monat
+        $wochentag = (int)$erster->format('N');
+        $termine = [];
+        for ($i = 0; ; $i++) {
+            $t = null;
+            if ($rhythmus === 'woechentlich' || $rhythmus === '14taegig') {
+                $t = $erster->modify('+' . ($rhythmus === '14taegig' ? 2 * $i : $i) . ' week');
+                $grenze = $t;
+            } else {
+                $monat = $erster->modify('first day of this month')->setTime(0, 0)->modify('+' . $i . ' month');
+                $grenze = $monat;
+                $j = (int)$monat->format('Y'); $m = (int)$monat->format('n');
+                if ($rhythmus === 'monatlich') {
+                    if (checkdate($m, $tag, $j)) $t = $monat->setDate($j, $m, $tag);
+                } else {
+                    $kandidat = $monat->modify('+' . ((($wochentag - (int)$monat->format('N') + 7) % 7) + 7 * ($n - 1)) . ' day');
+                    if ((int)$kandidat->format('n') === $m) $t = $kandidat;
+                }
+                if ($t) $t = new DateTimeImmutable($t->format('Y-m-d') . ' ' . $zeit);
+            }
+            if ($grenze > $ende) break;
+            if ($t && $t <= $ende) $termine[] = $t;
+            if (count($termine) > self::SERIE_MAX) {
+                throw new InvalidArgumentException('Zu viele Termine – höchstens ' . self::SERIE_MAX . ' auf einmal. Bitte ein früheres Bis-Datum wählen.');
+            }
+        }
+        return $termine;
+    }
+
+    /** Serie anlegen: jede Wiederholung wird eine eigene Ausrückung (mit eigener Anmeldeliste). Liefert alle IDs. */
+    public function serieAnlegen(array $data, string $rhythmus, string $bis): array {
+        $termine = self::serienTermine($data['start_datum'], $rhythmus, $bis);
+        $start = new DateTimeImmutable($data['start_datum']);
+        $dauer = self::leerZuNull($data['ende_datum'] ?? null) !== null ? (new DateTimeImmutable($data['ende_datum']))->getTimestamp() - $start->getTimestamp() : null;
+        $ids = [];
+        $this->db->beginTransaction();
+        try {
+            $this->db->execute("INSERT INTO ausrueckung_serien (rhythmus, bis_datum, erstellt_von) VALUES (?, ?, ?)",
+                [$rhythmus, (new DateTimeImmutable($bis))->format('Y-m-d'), Session::getUserId()]);
+            $serieId = (int)$this->db->lastInsertId();
+            foreach ($termine as $t) {
+                $d = $data;
+                $d['start_datum'] = $t->format('Y-m-d H:i:s');
+                $d['ende_datum'] = $dauer !== null ? $t->modify(($dauer >= 0 ? '+' : '') . $dauer . ' seconds')->format('Y-m-d H:i:s') : null;
+                $id = (int)$this->create($d);
+                $this->db->execute("UPDATE ausrueckungen SET serie_id = ? WHERE id = ?", [$serieId, $id]);
+                $ids[] = $id;
+            }
+            $this->db->commit();
+        } catch (\Throwable $e) {
+            $this->db->rollback();
+            throw $e;
+        }
+        return $ids;
+    }
+
+    /** Serie einer Ausrückung (Rhythmus, bis) – oder null */
+    public function serie(?int $serieId): ?array {
+        return $serieId ? $this->db->fetchOne("SELECT * FROM ausrueckung_serien WHERE id = ?", [$serieId]) : null;
+    }
+
+    /** Diese und alle folgenden Ausrückungen derselben Serie (nach Beginn) */
+    public function serieFolgende(int $id): array {
+        $a = $this->db->fetchOne("SELECT id, serie_id, start_datum FROM ausrueckungen WHERE id = ?", [$id]);
+        if (!$a || !$a['serie_id']) return $a ? [$a] : [];
+        return $this->db->fetchAll("SELECT id, start_datum, ende_datum FROM ausrueckungen WHERE serie_id = ? AND (start_datum > ? OR id = ?) ORDER BY start_datum",
+            [$a['serie_id'], $a['start_datum'], $id]);
+    }
+
+    /**
+     * Änderungen auf diese und alle folgenden Ausrückungen der Serie übernehmen.
+     * Die Termine behalten ihren Tag; verschoben wird um dieselbe Anzahl Tage wie dieser, Uhrzeit und Dauer werden übernommen.
+     * Liefert die geänderten IDs.
+     */
+    public function serieBearbeiten(int $id, array $data): array {
+        $alt = $this->db->fetchOne("SELECT start_datum FROM ausrueckungen WHERE id = ?", [$id]);
+        if (!$alt) throw new InvalidArgumentException('Ausrückung nicht gefunden.');
+        $neuStart = new DateTimeImmutable($data['start_datum']);
+        $tageVersatz = (int)(new DateTimeImmutable(substr($alt['start_datum'], 0, 10)))->diff(new DateTimeImmutable($neuStart->format('Y-m-d')))->format('%r%a');
+        $dauer = self::leerZuNull($data['ende_datum'] ?? null) !== null ? (new DateTimeImmutable($data['ende_datum']))->getTimestamp() - $neuStart->getTimestamp() : null;
+        $ids = [];
+        $this->db->beginTransaction();
+        try {
+            foreach ($this->serieFolgende($id) as $f) {
+                $d = $data;
+                if ((int)$f['id'] !== $id) {
+                    $tag = (new DateTimeImmutable(substr($f['start_datum'], 0, 10)))->modify(($tageVersatz >= 0 ? '+' : '') . $tageVersatz . ' day');
+                    $s = new DateTimeImmutable($tag->format('Y-m-d') . ' ' . $neuStart->format('H:i:s'));
+                    $d['start_datum'] = $s->format('Y-m-d H:i:s');
+                    $d['ende_datum'] = $dauer !== null ? $s->modify(($dauer >= 0 ? '+' : '') . $dauer . ' seconds')->format('Y-m-d H:i:s') : null;
+                }
+                $this->update((int)$f['id'], $d);
+                $ids[] = (int)$f['id'];
+            }
+            $this->serieBisAktualisieren($id);
+            $this->db->commit();
+        } catch (\Throwable $e) {
+            $this->db->rollback();
+            throw $e;
+        }
+        return $ids;
+    }
+
+    /** Diese und alle folgenden Ausrückungen der Serie löschen. Liefert die Anzahl. */
+    public function serieLoeschen(int $id): int {
+        $serieId = (int)($this->db->fetchOne("SELECT serie_id FROM ausrueckungen WHERE id = ?", [$id])['serie_id'] ?? 0);
+        $folgende = $this->serieFolgende($id);
+        foreach ($folgende as $f) $this->delete((int)$f['id']);
+        if ($serieId) {
+            // Bis-Datum auf den letzten verbliebenen Termin setzen; leere Serie entfernen
+            $this->db->execute("UPDATE ausrueckung_serien s SET bis_datum = COALESCE((SELECT MAX(DATE(start_datum)) FROM ausrueckungen WHERE serie_id = s.id), bis_datum) WHERE s.id = ?", [$serieId]);
+            $this->db->execute("DELETE FROM ausrueckung_serien WHERE id = ? AND NOT EXISTS (SELECT 1 FROM ausrueckungen WHERE serie_id = ?)", [$serieId, $serieId]);
+        }
+        return count($folgende);
+    }
+
+    /** Bis-Datum der Serie an den letzten Termin anpassen (nach dem Verschieben) */
+    private function serieBisAktualisieren(int $id): void {
+        $this->db->execute("UPDATE ausrueckung_serien s JOIN ausrueckungen a ON a.serie_id = s.id AND a.id = ?
+            SET s.bis_datum = (SELECT MAX(DATE(x.start_datum)) FROM ausrueckungen x WHERE x.serie_id = s.id)", [$id]);
+    }
+
     public function delete($id) {
         // Google Calendar Event löschen
         if (GOOGLE_CALENDAR_ENABLED) {

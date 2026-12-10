@@ -86,6 +86,15 @@ CREATE TABLE IF NOT EXISTS `formationen` (
 --
 
 DROP TABLE IF EXISTS `ausrueckungen`;
+CREATE TABLE IF NOT EXISTS `ausrueckung_serien` (
+  `id` int NOT NULL AUTO_INCREMENT,
+  `rhythmus` varchar(30) NOT NULL COMMENT 'woechentlich, 14taegig, monatlich, monatlich_wochentag',
+  `bis_datum` date NOT NULL,
+  `erstellt_von` int DEFAULT NULL,
+  `erstellt_am` datetime NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  PRIMARY KEY (`id`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
 CREATE TABLE IF NOT EXISTS `ausrueckungen` (
   `id` int(11) NOT NULL AUTO_INCREMENT,
   `formation_id` int(11) DEFAULT NULL,
@@ -109,8 +118,10 @@ CREATE TABLE IF NOT EXISTS `ausrueckungen` (
   `bmv_anlass` varchar(20) DEFAULT NULL,
   `probenart` varchar(10) DEFAULT NULL,
   `homepage` tinyint(1) NOT NULL DEFAULT 0 COMMENT 'auf der Vereins-Homepage zeigen',
+  `serie_id` int DEFAULT NULL COMMENT 'wiederkehrende Ausrückung (ausrueckung_serien)',
   PRIMARY KEY (`id`),
-  KEY `erstellt_von` (`erstellt_von`)
+  KEY `erstellt_von` (`erstellt_von`),
+  KEY `idx_ausrueckungen_serie` (`serie_id`)
 ) ENGINE=InnoDB AUTO_INCREMENT=21 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 --
@@ -1086,7 +1097,8 @@ ALTER TABLE `anwesenheit`
 --
 ALTER TABLE `ausrueckungen`
   ADD CONSTRAINT `ausrueckungen_ibfk_1` FOREIGN KEY (`erstellt_von`) REFERENCES `benutzer` (`id`) ON DELETE SET NULL,
-  ADD CONSTRAINT `ausrueckungen_ibfk_formation` FOREIGN KEY (`formation_id`) REFERENCES `formationen` (`id`) ON DELETE SET NULL;
+  ADD CONSTRAINT `ausrueckungen_ibfk_formation` FOREIGN KEY (`formation_id`) REFERENCES `formationen` (`id`) ON DELETE SET NULL,
+  ADD CONSTRAINT `fk_ausrueckungen_serie` FOREIGN KEY (`serie_id`) REFERENCES `ausrueckung_serien` (`id`) ON DELETE SET NULL;
 
 --
 -- Constraints der Tabelle `ausrueckung_noten`

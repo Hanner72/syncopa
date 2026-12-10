@@ -27,8 +27,14 @@ if (!$id) {
 $ausrueckung = new Ausrueckung();
 
 try {
-    $ausrueckung->delete($id);
-    Session::setFlashMessage('success', 'Ausrückung erfolgreich gelöscht');
+    if (($_GET['serie'] ?? '') === 'folgende') {
+        // Serie: diese und alle folgenden
+        $anzahl = $ausrueckung->serieLoeschen($id);
+        Session::setFlashMessage('success', $anzahl . ' Ausrückungen der Serie gelöscht');
+    } else {
+        $ausrueckung->delete($id);
+        Session::setFlashMessage('success', 'Ausrückung erfolgreich gelöscht');
+    }
 } catch (Exception $e) {
     Session::setFlashMessage('danger', 'Fehler beim Löschen: ' . $e->getMessage());
 }

@@ -1510,6 +1510,25 @@ require_once __DIR__ . '/classes/FestAbrechnung.php';
     }
 })();
 
+// Wiederkehrende Ausrückungen: Serie (Rhythmus, bis wann) – jede Ausrückung bleibt ein eigener Datensatz mit serie_id
+(function() {
+    $db = Database::getInstance();
+    $db->execute("CREATE TABLE IF NOT EXISTS ausrueckung_serien (
+        id INT AUTO_INCREMENT PRIMARY KEY,
+        rhythmus VARCHAR(30) NOT NULL,
+        bis_datum DATE NOT NULL,
+        erstellt_von INT NULL,
+        erstellt_am DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP
+    ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci");
+    $hat = (bool)$db->fetchOne("SELECT 1 FROM information_schema.COLUMNS WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = 'ausrueckungen' AND COLUMN_NAME = 'serie_id'");
+    if (!$hat) {
+        try {
+            $db->execute("ALTER TABLE ausrueckungen ADD COLUMN serie_id INT NULL, ADD KEY idx_ausrueckungen_serie (serie_id),
+                ADD CONSTRAINT fk_ausrueckungen_serie FOREIGN KEY (serie_id) REFERENCES ausrueckung_serien(id) ON DELETE SET NULL");
+        } catch (\Throwable $e) { /* schon vorhanden */ }
+    }
+})();
+
 // Schutz-Kopfzeilen senden und POST-Anfragen angemeldeter Benutzer auf das Prüfzeichen prüfen
 Sicherheit::anfrageSchuetzen();
 
