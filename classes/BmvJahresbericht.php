@@ -131,28 +131,61 @@ class BmvJahresbericht {
     public static function berechnen(int $jahr, ?int $benutzerId = null): array {
         $w = [];
         $hinweise = [];
+        $erklaerung = [];
         $db = self::db();
 
-        // Finanzen aus dem Kassabuch
+        // Finanzen aus dem Kassabuch. Ein Posten bekommt nur dann einen Wert, wenn es dazu wirklich Buchungen gibt –
+        // oder wenn das Kassabuch-Jahr abgeschlossen ist und dem Posten eine Kategorie zugeordnet ist (dann ist 0 sicher).
+        // Sonst bleibt er leer (rot) und muss eingetragen werden, auch wenn es 0 ist.
         $buchungen = (int)$db->fetchOne("SELECT COUNT(*) c FROM finanzen WHERE YEAR(datum) = ? AND typ IN ('einnahme','ausgabe')", [$jahr])['c'];
-        foreach (array_keys(self::POSTEN) as $k) $w[$k] = $buchungen ? 0 : null;
-        if ($buchungen) {
-            foreach ($db->fetchAll(
-                "SELECT k.bmv_posten posten, f.typ, SUM(f.betrag) summe FROM finanzen f
-                 LEFT JOIN finanz_kategorien k ON k.id = f.kategorie_id
-                 WHERE YEAR(f.datum) = ? AND f.typ IN ('einnahme','ausgabe') GROUP BY k.bmv_posten, f.typ", [$jahr]) as $r) {
-                $p = (string)$r['posten'];
-                if ($p === 'keine') continue;
-                if ($r['typ'] === 'einnahme') {
-                    if (in_array($p, self::SUBVENTIONEN, true)) $w[$p] += (float)$r['summe'];
+        $abgeschlossen = (bool)$db->fetchOne("SELECT jahr FROM finanz_abschluesse WHERE jahr = ? AND abgeschlossen = 1", [$jahr]);
+        $zugeordnet = array_flip(array_column($db->fetchAll("SELECT DISTINCT bmv_posten FROM finanz_kategorien WHERE bmv_posten IS NOT NULL AND bmv_posten <> ''"), 'bmv_posten'));
+        $zugeordnet['aus_uebrige'] = true; // alle Ausgaben ohne eigene Zuordnung
+        $summe = array_fill_keys(array_keys(self::POSTEN), 0.0);
+        $anzahl = array_fill_keys(array_keys(self::POSTEN), 0);
+        foreach ($db->fetchAll(
+            "SELECT k.bmv_posten posten, f.typ, SUM(f.betrag) summe, COUNT(*) n FROM finanzen f
+             LEFT JOIN finanz_kategorien k ON k.id = f.kategorie_id
+             WHERE YEAR(f.datum) = ? AND f.typ IN ('einnahme','ausgabe') GROUP BY k.bmv_posten, f.typ", [$jahr]) as $r) {
+            $p = (string)$r['posten'];
+            if ($p === 'keine') continue;
+            if ($r['typ'] === 'einnahme') {
+                if (!in_array($p, self::SUBVENTIONEN, true)) continue;
+                $ziel = $p;
+            } else {
+                $ziel = in_array($p, self::AUSGABEN, true) ? $p : 'aus_uebrige';
+            }
+            $summe[$ziel] += (float)$r['summe'];
+            $anzahl[$ziel] += (int)$r['n'];
+        }
+        $ohneZuordnung = []; $ohneBuchung = [];
+        foreach (self::POSTEN as $k => $name) {
+            if ($anzahl[$k] > 0) {
+                $w[$k] = (int)round($summe[$k]);
+                $erklaerung[$k] = 'aus dem Kassabuch: ' . $anzahl[$k] . ($anzahl[$k] === 1 ? ' Buchung' : ' Buchungen');
+            } elseif ($abgeschlossen && isset($zugeordnet[$k])) {
+                $w[$k] = 0;
+                $erklaerung[$k] = "Kassabuch $jahr abgeschlossen – keine Buchungen in den zugeordneten Kategorien";
+            } else {
+                $w[$k] = null;
+                if (isset($zugeordnet[$k])) {
+                    $ohneBuchung[] = $name;
+                    $erklaerung[$k] = "keine Buchungen im Kassabuch $jahr – bitte eintragen (auch 0)";
                 } else {
-                    $ziel = in_array($p, self::AUSGABEN, true) ? $p : 'aus_uebrige';
-                    $w[$ziel] += (float)$r['summe'];
+                    $ohneZuordnung[] = $name;
+                    $erklaerung[$k] = 'keine Kassabuch-Kategorie zugeordnet – bitte eintragen (auch 0)';
                 }
             }
-            foreach (array_keys(self::POSTEN) as $k) $w[$k] = (int)round($w[$k]);
-        } else {
-            $hinweise[] = "Im Kassabuch gibt es für $jahr keine Buchungen.";
+        }
+        if (!$buchungen) {
+            $hinweise[] = "Im Kassabuch gibt es für $jahr keine Buchungen – die Finanzen bitte von Hand eintragen.";
+        } elseif ($ohneBuchung && !$abgeschlossen) {
+            $hinweise[] = count($ohneBuchung) . ' Finanzposten ohne Buchungen bleiben leer, solange das Kassabuch ' . $jahr
+                . ' nicht abgeschlossen ist (Kassabuch → Jahresabschluss) – danach wird dort automatisch 0 eingetragen. Oder von Hand eintragen.';
+        }
+        if ($ohneZuordnung) {
+            $hinweise[] = 'Keine Kassabuch-Kategorie zugeordnet: ' . implode(', ', $ohneZuordnung)
+                . ' (Kassabuch → Konten & Kategorien, Spalte „Im BMV-Jahresbericht“).';
         }
 
         // Mitglieder zum Stichtag 31.12.
@@ -251,7 +284,7 @@ class BmvJahresbericht {
             }
         }
 
-        return ['werte' => $w, 'hinweise' => $hinweise];
+        return ['werte' => $w, 'hinweise' => $hinweise, 'erklaerung' => $erklaerung];
     }
 
     /** Mitgliedsart je Mitglied zum Stichtag: [mitglied_id => code]. Verlauf aus dem BMV hat Vorrang. */
@@ -285,7 +318,7 @@ class BmvJahresbericht {
         $bericht = self::laden($jahr);
         if ($bericht && $bericht['abgeschlossen_am']) {
             $werte = $bericht['werte'];
-            return ['werte' => $werte, 'auto' => [], 'quelle' => array_map(fn() => 'abgeschlossen', $werte), 'fehlend' => [], 'hinweise' => [], 'bericht' => $bericht];
+            return ['werte' => $werte, 'auto' => [], 'quelle' => array_map(fn() => 'abgeschlossen', $werte), 'fehlend' => [], 'hinweise' => [], 'erklaerung' => [], 'bericht' => $bericht];
         }
         $calc = self::berechnen($jahr, $benutzerId);
         $eingaben = $bericht['eingaben'] ?? [];
@@ -297,7 +330,8 @@ class BmvJahresbericht {
             $auto = $calc['werte'][$k] ?? null;
             if (array_key_exists($k, $eingaben) && $eingaben[$k] !== '' && $eingaben[$k] !== null) {
                 $werte[$k] = $eingaben[$k];
-                $quelle[$k] = $art === 'auto' ? ((string)$auto === (string)$eingaben[$k] ? 'auto' : 'geaendert') : 'hand';
+                // Ohne Wert aus Syncopa ist es einfach eine Eingabe (z. B. 0 bei Finanzen ohne Buchungen)
+                $quelle[$k] = ($art === 'auto' && $auto !== null) ? ((string)$auto === (string)$eingaben[$k] ? 'auto' : 'geaendert') : 'hand';
             } elseif ($art === 'auto' && $auto !== null) {
                 $werte[$k] = $auto; $quelle[$k] = 'auto';
             } elseif ($art === 'vorjahr' && isset($vorjahrWerte[$k]) && $vorjahrWerte[$k] !== '') {
@@ -307,7 +341,8 @@ class BmvJahresbericht {
             }
         }
         $werte['abschlussdatum'] = date('d.m.Y');
-        return ['werte' => $werte, 'auto' => $calc['werte'], 'quelle' => $quelle, 'fehlend' => $fehlend, 'hinweise' => $calc['hinweise'], 'bericht' => $bericht];
+        return ['werte' => $werte, 'auto' => $calc['werte'], 'quelle' => $quelle, 'fehlend' => $fehlend, 'hinweise' => $calc['hinweise'],
+                'erklaerung' => $calc['erklaerung'] ?? [], 'bericht' => $bericht];
     }
 
     /** Handeingaben speichern. Gespeichert wird nur, was vom berechneten Wert abweicht (oder kein berechneter Wert ist). */

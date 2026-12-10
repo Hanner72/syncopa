@@ -48,7 +48,7 @@ Ein Feld leeren und speichern holt wieder den Wert aus Syncopa.
 
 | Bereich | Quelle |
 |---|---|
-| Subventionen und Ausgaben | Kassabuch: Summe der Buchungen des Jahres nach Kategorie. Welche Kategorie in welche Zeile zählt, steht bei **Kassabuch → Konten & Kategorien** in der Spalte „Im BMV-Jahresbericht“. Ausgaben ohne Zuordnung zählen als „alle übrigen Ausgaben“. Beträge werden auf ganze Euro gerundet. |
+| Subventionen und Ausgaben | Kassabuch: Summe der Buchungen des Jahres nach Kategorie. Welche Kategorie in welche Zeile zählt, steht bei **Kassabuch → Konten & Kategorien** in der Spalte „Im BMV-Jahresbericht“. Ausgaben ohne Zuordnung zählen als „alle übrigen Ausgaben“. Beträge werden auf ganze Euro gerundet. **Ein Posten ohne Buchungen bleibt leer (rot)** – außer das Kassabuch-Jahr ist abgeschlossen (Kassabuch → Jahresabschluss) und dem Posten ist eine Kategorie zugeordnet, dann wird 0 eingetragen. Sonst den Betrag von Hand eintragen, auch 0. Mit der Maus über dem Feld steht, woher der Wert kommt. |
 | Jugendreferenten | Mitglieder mit der BMV-Funktion „Jugendreferent“ am 31.12. |
 | Aktive Mitglieder | Mitgliedsarten mit „zählt als aktiv“ am 31.12. (aus dem BMV-Verlauf, sonst die aktuelle Mitgliedsart) – auch aktive Musikschüler/innen –, aufgeteilt nach Geschlecht und Alter am 31.12. |
 | Sonstige nicht musizierende Mitglieder | alle übrigen Mitglieder, die nicht als aktiv zählen (z. B. Ehrenmitglied, sonstige Mitgliedschaft) – ohne unterstützende, Gäste und „Person ohne Mitgliedschaft“ |
