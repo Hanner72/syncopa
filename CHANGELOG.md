@@ -1,5 +1,15 @@
 # Changelog
 
+## [2.29.2]
+
+### Geändert
+
+- System → BMV-API testen: neue Liste „Schreibende Zugriffspunkte“ (POST/PUT/DELETE, z. B. AKMUebertrag und AKMUebertragV2) mit Parametern, gesendeten Daten und Antwort-Format – nur zur Information, sie werden nie aufgerufen; AKM-Einträge hervorgehoben
+
+### Bugs
+
+- BMV-API testen: Anzahl der schreibenden Zugriffspunkte in der Kopfzeile fehlte („× POST“)
+
 ## [2.29.1]
 
 ### Geändert
