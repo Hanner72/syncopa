@@ -26,6 +26,7 @@ Die Übersicht zeigt alle Ausrückungen mit:
 
 ### Filter
 
+- **Jahr:** Beim Öffnen ist das **aktuelle Jahr** gewählt; Knöpfe für das kommende Jahr und „Alle“. Ein eigenes Von/Bis-Datum hat Vorrang
 - **Typen:** Filter nach den Typen der Ausrückung (Probe, Konzert, Ausrückung, Fest, Wertung, Sonstiges)
 - **Zeitraum:** Von/Bis-Datum eingrenzen
 - **Status:** Nach Planungsstatus filtern

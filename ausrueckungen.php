@@ -22,6 +22,14 @@ if (!empty($_GET['bis_datum'])) {
 if (!empty($_GET['status'])) {
     $filter['status'] = $_GET['status'];
 }
+// Jahr-Knöpfe (aktuelles und kommendes Jahr) – Standard ist das aktuelle Jahr, „Alle“ = jahr=alle.
+// Gilt nur, wenn kein eigenes Von/Bis gewählt ist.
+$jahrParam = (string)($_GET['jahr'] ?? '');
+$jahrFilter = preg_match('/^\d{4}$/', $jahrParam) ? (int)$jahrParam : ($jahrParam === 'alle' ? null : (int)date('Y'));
+if ($jahrFilter && empty($filter['von_datum']) && empty($filter['bis_datum'])) {
+    $filter['von_datum'] = "{$jahrFilter}-01-01";
+    $filter['bis_datum'] = "{$jahrFilter}-12-31";
+}
 
 // Anmeldelisten kommender Ausrückungen mit den aktuellen Mitgliedern abgleichen (neue Mitglieder, Formationen)
 $ausrueckung->anwesenheitErgaenzen();
@@ -76,6 +84,21 @@ include 'includes/header.php';
     </button>
     <div class="card-body collapse d-md-block" id="filterBereich">
         <form method="GET" class="row g-3">
+            <div class="col-12 d-flex flex-wrap align-items-center gap-2">
+                <span class="text-muted small me-1"><i class="bi bi-calendar3"></i> Jahr:</span>
+                <?php
+                $jahrLink = function (?int $j) {
+                    $q = array_filter(['typ' => $_GET['typ'] ?? '', 'status' => $_GET['status'] ?? '', 'jahr' => $j ? (string)$j : 'alle'], fn($v) => $v !== '');
+                    return 'ausrueckungen.php' . ($q ? '?' . http_build_query($q) : '');
+                };
+                $eigenesDatum = !empty($_GET['von_datum']) || !empty($_GET['bis_datum']);
+                ?>
+                <a href="<?php echo htmlspecialchars($jahrLink(null)); ?>" class="btn btn-sm <?php echo !$jahrFilter && !$eigenesDatum ? 'btn-primary' : 'btn-outline-primary'; ?>">Alle</a>
+                <?php foreach ([(int)date('Y'), (int)date('Y') + 1] as $j): ?>
+                <a href="<?php echo htmlspecialchars($jahrLink($j)); ?>" class="btn btn-sm <?php echo $jahrFilter === $j && !$eigenesDatum ? 'btn-primary' : 'btn-outline-primary'; ?>"><?php echo $j; ?></a>
+                <?php endforeach; ?>
+                <input type="hidden" name="jahr" value="<?php echo $jahrFilter ? (int)$jahrFilter : 'alle'; ?>">
+            </div>
             <div class="col-md-3">
                 <label for="typ" class="form-label">Typ</label>
                 <select class="form-select" id="typ" name="typ">
