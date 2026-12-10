@@ -22,8 +22,8 @@ $tab = in_array($_GET['tab'] ?? '', ['allgemein', 'texte', 'design'], true) ? $_
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     $aktion = $_POST['aktion'] ?? '';
     try {
-        if (in_array($aktion, ['modul', 'starter'], true) && !$istAdmin) throw new RuntimeException('Das darf nur ein Administrator.');
-        if (!in_array($aktion, ['modul', 'starter'], true) && !$darfSchreiben) throw new RuntimeException('Keine Berechtigung zum Ändern der Homepage.');
+        if (in_array($aktion, ['modul', 'starter', 'aufbau'], true) && !$istAdmin) throw new RuntimeException('Das darf nur ein Administrator.');
+        if (!in_array($aktion, ['modul', 'starter', 'aufbau'], true) && !$darfSchreiben) throw new RuntimeException('Keine Berechtigung zum Ändern der Homepage.');
         switch ($aktion) {
             case 'modul':
                 $an = !empty($_POST['an']);
@@ -32,6 +32,19 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                     try { HomepageStarter::anlegen(); } catch (\Throwable $e) { /* Hinweis erscheint auf der Seite */ }
                 }
                 Session::setFlashMessage('success', $an ? 'Die Homepage ist eingeschaltet.' : 'Die Homepage ist ausgeschaltet – Besucher werden zur Verwaltung weitergeleitet.');
+                break;
+            case 'aufbau':
+                // Wo liegt die Homepage? Ordner am Server und Adressen (nur bei eigenem Ordner bzw. eigener Domain nötig)
+                $ordner = HomepageStarter::ordnerPruefen((string)($_POST['hp_ordner'] ?? ''));
+                $werte = ['hp_ordner' => $ordner];
+                foreach (['hp_url' => 'Adresse der Homepage', 'hp_syncopa_url' => 'Adresse von Syncopa'] as $k => $name) {
+                    $v = trim((string)($_POST[$k] ?? ''));
+                    if ($v !== '' && !preg_match('#^https?://[^\s"<>]+$#i', $v)) throw new RuntimeException("$name bitte vollständig angeben, z. B. https://www.verein.at/");
+                    $werte[$k] = $v;
+                }
+                if ($ordner !== '' && $werte['hp_syncopa_url'] === '') $werte['hp_syncopa_url'] = HomepageStarter::syncopaUrl();
+                Homepage::speichern($werte);
+                Session::setFlashMessage('success', 'Gespeichert. ' . ($ordner !== '' ? 'Bitte jetzt die Startdateien im Ordner der Homepage anlegen.' : ''));
                 break;
             case 'starter':
                 $sicherung = HomepageStarter::anlegen(!empty($_POST['sichern']));
@@ -136,14 +149,14 @@ $stufenNamen = [
 ];
 $kontrastText = Farben::kontrast('#ffffff', $farben['akzent']);
 $kontrastLink = Farben::kontrast($farben['papier'], $farben['haupt-700']);
-$homepageUrl = '../';
+$homepageUrl = Homepage::ansehenUrl();
 
 include 'includes/header.php';
 ?>
 <div class="d-flex justify-content-between align-items-center flex-wrap gap-2 mb-3">
     <h1 class="h2 mb-0"><i class="bi bi-globe"></i> Homepage</h1>
-    <?php if ($aktiv && $starter['status'] === 'ok'): ?>
-    <a href="<?php echo $homepageUrl; ?>" target="_blank" class="btn btn-outline-primary"><i class="bi bi-box-arrow-up-right"></i> Homepage ansehen</a>
+    <?php if ($aktiv && ($starter['status'] === 'ok' || Homepage::wert('hp_url') !== '')): ?>
+    <a href="<?php echo htmlspecialchars($homepageUrl); ?>" target="_blank" class="btn btn-outline-primary"><i class="bi bi-box-arrow-up-right"></i> Homepage ansehen</a>
     <?php endif; ?>
 </div>
 
@@ -176,8 +189,13 @@ include 'includes/header.php';
             <div class="card-header"><h5 class="mb-0">Startdateien im Hauptordner</h5></div>
             <div class="card-body">
                 <p class="small text-muted mb-2">
+                    <?php if (HomepageStarter::imUnterordner()): ?>
                     Die Homepage erscheint im Ordner über Syncopa (<code><?php echo htmlspecialchars($starter['ordner']); ?></code>),
                     Syncopa bleibt im Unterordner <code>/<?php echo htmlspecialchars(HomepageStarter::appOrdner()); ?></code>.
+                    <?php else: ?>
+                    Die Homepage erscheint im Ordner <code><?php echo htmlspecialchars($starter['ordner']); ?></code>,
+                    Syncopa bleibt unter <code><?php echo htmlspecialchars(HomepageStarter::syncopaUrl()); ?></code>.
+                    <?php endif; ?>
                     Dafür liegen dort zwei kleine Dateien (<code>index.php</code>, <code>.htaccess</code>); der Programmcode kommt mit jedem Syncopa-Update mit.
                 </p>
                 <?php
@@ -199,6 +217,24 @@ include 'includes/header.php';
                     <a class="btn btn-outline-secondary btn-sm" href="?starter=index"><i class="bi bi-download"></i> index.php</a>
                     <a class="btn btn-outline-secondary btn-sm" href="?starter=htaccess"><i class="bi bi-download"></i> .htaccess</a>
                     <?php endif; ?>
+                <?php endif; ?>
+                <?php if ($istAdmin): $eigenerOrdner = Homepage::wert('hp_ordner') !== ''; ?>
+                <details class="mt-3 small" <?php echo $eigenerOrdner || Homepage::wert('hp_url') !== '' ? 'open' : ''; ?>>
+                    <summary>Homepage auf eigener Domain bzw. in einem anderen Ordner</summary>
+                    <form method="POST" class="mt-2">
+                        <input type="hidden" name="aktion" value="aufbau"><input type="hidden" name="tab" value="allgemein">
+                        <p class="text-muted mb-2">Z. B. Homepage unter <em>www.verein.at</em> und Syncopa unter <em>app.verein.at</em> – jeweils mit eigenem Ordner am Server.
+                            Leer lassen, wenn die Homepage im Ordner über Syncopa liegt.</p>
+                        <label class="form-label mb-1" for="hp_ordner">Ordner der Homepage am Server</label>
+                        <input class="form-control form-control-sm mb-2" id="hp_ordner" name="hp_ordner" value="<?php echo $w('hp_ordner'); ?>" placeholder="z. B. /home/verein/domains/verein.at/public_html">
+                        <label class="form-label mb-1" for="hp_url">Adresse der Homepage</label>
+                        <input class="form-control form-control-sm mb-2" id="hp_url" name="hp_url" value="<?php echo $w('hp_url'); ?>" placeholder="z. B. https://www.verein.at/">
+                        <label class="form-label mb-1" for="hp_syncopa_url">Adresse von Syncopa</label>
+                        <input class="form-control form-control-sm mb-2" id="hp_syncopa_url" name="hp_syncopa_url" value="<?php echo $w('hp_syncopa_url'); ?>" placeholder="<?php echo htmlspecialchars(HomepageStarter::syncopaUrl()); ?>">
+                        <div class="form-text mb-2">Syncopa-Ordner am Server: <code><?php echo htmlspecialchars(HomepageStarter::syncopaOrdner()); ?></code></div>
+                        <button class="btn btn-outline-primary btn-sm"><i class="bi bi-check-lg"></i> Speichern</button>
+                    </form>
+                </details>
                 <?php endif; ?>
             </div>
         </div>

@@ -125,4 +125,26 @@ public_html/            ← Homepage (www.verein.at)
 - Syncopa wird in den Unterordner `app` installiert; die Homepage wird unter **Homepage → Allgemein** eingeschaltet.
 - **Schöne Adressen** (`/termine`) brauchen einen Webserver, der `.htaccess` beachtet (Apache: `AllowOverride All`, mod_rewrite; LiteSpeed/Plesk: Standard). Sonst lauten die Adressen `/index.php/termine` – das funktioniert genauso.
 - Optional: eine **Subdomain** (z. B. `app.verein.at`) auf den Ordner `app` legen und unter „Texte & Kontakt“ als Link „Verwaltung“ eintragen.
+### Homepage auf eigener Domain (z. B. DirectAdmin, Plesk)
+
+Hat jede Domain ihren eigenen Ordner, z. B.
+
+```
+/home/verein/domains/verein.at/public_html       ← Homepage (www.verein.at)
+/home/verein/domains/app.verein.at/public_html   ← Syncopa (app.verein.at)
+```
+
+dann unter **Homepage → Allgemein → Homepage auf eigener Domain bzw. in einem anderen Ordner** eintragen:
+
+| Feld | Beispiel |
+|---|---|
+| Ordner der Homepage am Server | `/home/verein/domains/verein.at/public_html` |
+| Adresse der Homepage | `https://www.verein.at/` (für „Homepage ansehen“ in Syncopa) |
+| Adresse von Syncopa | `https://app.verein.at` (wird beim Speichern vorgeschlagen) |
+
+Danach **Startdateien anlegen**. Eine bisherige Startseite wird dabei in einen Ordner `_alt_<Datum>` verschoben (nicht gelöscht). Die Homepage lädt Bilder, Schriften und Stile direkt von der Syncopa-Adresse; „Verwaltung“ führt automatisch dorthin.
+
+- Syncopa muss den Ordner der Homepage lesen und beschreiben dürfen. Beim gleichen Webspace-Benutzer ist das so; sonst die beiden Dateien herunterladen und hochladen.
+- Liegen dort noch Dateien einer alten Homepage (Ordner, Datenbank), diese am besten in einen Sicherungsordner außerhalb von `public_html` verschieben. Gleichnamige Ordner (z. B. `app`) würden sonst Adressen der neuen Homepage überdecken.
+
 - E-Mail (MX-Einträge) bleibt davon unberührt – beim Umstellen einer Domain nur die Einträge für `www` bzw. die Hauptdomain ändern.

@@ -96,6 +96,8 @@ function base_path(): string
 /** Adresse des Syncopa-Ordners, z.B. "/app" */
 function syncopa_path(): string
 {
+    // Syncopa auf eigener Domain bzw. in einem anderen Ordner: feste Adresse aus dem Starter
+    if (defined('HP_SYNCOPA_URL')) return rtrim(HP_SYNCOPA_URL, '/');
     return base_path() . '/' . trim(HP_APP_ORDNER, '/');
 }
 
@@ -146,6 +148,7 @@ function app_url(): string
 {
     $ziel = trim(Homepage::wert('hp_app_url'));
     if (preg_match('#^https?://#i', $ziel)) return $ziel;
+    if (defined('HP_SYNCOPA_URL')) return syncopa_path() . '/';
     return base_path() . '/' . ltrim($ziel !== '' ? $ziel : HP_APP_ORDNER . '/', '/');
 }
 

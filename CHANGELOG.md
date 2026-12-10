@@ -1,5 +1,15 @@
 # Changelog
 
+## [2.30.1]
+
+### Hinzugefügt
+
+- Homepage auf eigener Domain: Unter Homepage → Allgemein lassen sich der Ordner der Homepage am Server, die Adresse der Homepage und die Adresse von Syncopa eintragen (z. B. www.verein.at und app.verein.at mit getrennten Ordnern). Die Startdateien werden dann dort angelegt und binden Syncopa mit festem Pfad ein; Bilder, Schriften und Stile kommen von der Syncopa-Adresse
+
+### Bugs
+
+- „Homepage ansehen“ führte bei eigener Domain für Syncopa wieder zu Syncopa – nutzt jetzt die eingetragene Adresse der Homepage
+
 ## [2.30.0]
 
 ### Hinzugefügt

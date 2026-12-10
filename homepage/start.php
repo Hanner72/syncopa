@@ -6,10 +6,12 @@
  *     define('HP_APP_ORDNER', 'app');
  *     require __DIR__ . '/app/homepage/start.php';
  * Die Homepage liegt damit im Hauptordner (z. B. public_html), Syncopa im Unterordner (z. B. /app).
+ * Liegt Syncopa woanders (eigene Domain, z. B. app.verein.at), bindet der Starter start.php mit festem Pfad ein
+ * und nennt die Adresse von Syncopa: define('HP_SYNCOPA_URL', 'https://app.verein.at');
  * Alle Adressen (Routen) stehen unten auf einen Blick; die Seiten selbst in seiten.php, Vorlagen in views/.
  */
 // Nur über den Starter erreichbar (direkter Aufruf von app/homepage/start.php → 404)
-if (!defined('HP_APP_ORDNER')) {
+if (!defined('HP_APP_ORDNER') && !defined('HP_SYNCOPA_URL')) {
     http_response_code(404);
     exit;
 }
