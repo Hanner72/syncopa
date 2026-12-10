@@ -50,6 +50,9 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             $data['ganztaegig'], $data['ort'], $data['beschreibung'], $data['farbe'], $id
         ]);
         
+        if (isset($_POST['homepage_feld'])) {
+            $db->execute("UPDATE kalender_termine SET homepage = ? WHERE id = ?", [isset($_POST['homepage']) ? 1 : 0, $id]);
+        }
         Session::setFlashMessage('success', 'Termin aktualisiert');
         header('Location: kalender.php');
         exit;
@@ -118,6 +121,13 @@ include 'includes/header.php';
                                <?php echo $termin['ganztaegig'] ? 'checked' : ''; ?>>
                         <label class="form-check-label" for="ganztaegig">Ganztägig</label>
                     </div>
+                    <?php if (Homepage::aktiv()): ?>
+                    <div class="form-check ms-3">
+                        <input type="hidden" name="homepage_feld" value="1">
+                        <input type="checkbox" class="form-check-input" id="homepage" name="homepage" value="1" <?php echo !empty($termin['homepage']) ? 'checked' : ''; ?>>
+                        <label class="form-check-label" for="homepage" title="Erscheint öffentlich auf der Vereins-Homepage"><i class="bi bi-globe"></i> Auf der Homepage</label>
+                    </div>
+                    <?php endif; ?>
                 </div>
             </div>
             

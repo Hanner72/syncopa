@@ -174,6 +174,16 @@ function runInstallation($p) {
         $pdo->prepare("UPDATE `einstellungen` SET `wert`=? WHERE `schluessel`='installation_id'")->execute(array($installId));
         $pdo->prepare("UPDATE `einstellungen` SET `wert`=? WHERE `schluessel`='telemetry_enabled'")->execute(array($telemetryEnabled));
 
+        // Vereins-Homepage: Modul einschalten und Startdateien im übergeordneten Ordner anlegen (wenn dort nichts Fremdes liegt)
+        if (($p['homepage_modul'] ?? '') === '1') {
+            $pdo->prepare("INSERT INTO `einstellungen` (`schluessel`,`wert`) VALUES ('modul_homepage','1') ON DUPLICATE KEY UPDATE `wert`='1'")->execute();
+            if (!defined('BASE_PATH')) define('BASE_PATH', __DIR__);
+            require_once __DIR__ . '/classes/HomepageStarter.php';
+            try {
+                if (HomepageStarter::zustand()['status'] === 'fehlt') HomepageStarter::anlegen();
+            } catch (\Throwable $e) { /* Hinweis erscheint unter Homepage → Allgemein */ }
+        }
+
         if (!empty($p['beispieldaten']) && $p['beispieldaten'] === '1') {
             insertSampleData($pdo);
         }
@@ -758,6 +768,15 @@ $stepNames = array('Willkommen', 'Datenbank', 'Anwendung', 'Integrationen', 'Ins
                 <label class="form-label">URL der Anwendung <span class="text-danger">*</span></label>
                 <input type="url" name="base_url" class="form-control" value="<?= val('base_url',$post,baseUrl()) ?>" required>
                 <div class="form-text">Vollständige URL ohne abschließenden Schrägstrich.</div>
+            </div>
+            <div class="col-12">
+                <input type="hidden" name="homepage_modul" value="0">
+                <div class="form-check">
+                    <input class="form-check-input" type="checkbox" name="homepage_modul" value="1" id="homepage_modul" <?= val('homepage_modul',$post) === '1' ? 'checked' : '' ?>>
+                    <label class="form-check-label" for="homepage_modul">Vereins-Homepage einschalten</label>
+                </div>
+                <div class="form-text">Die Homepage erscheint im Ordner über Syncopa (z.&nbsp;B. <code>public_html</code>, wenn Syncopa in <code>public_html/app</code> liegt).
+                    Termine, Texte, Logo und Farben werden in Syncopa gepflegt. Lässt sich auch später unter <em>Homepage</em> einschalten.</div>
             </div>
         </div>
         <p class="section-divider">Administrator-Konto</p>

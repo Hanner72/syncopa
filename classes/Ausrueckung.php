@@ -177,6 +177,9 @@ class Ausrueckung {
 
         $this->db->execute($sql, $params);
         $id = $this->db->lastInsertId();
+        // Homepage: Vorbelegung nach Typ (Konzert, Fest … öffentlich; Probe nicht)
+        $this->db->execute("UPDATE ausrueckungen SET homepage = ? WHERE id = ?",
+            [array_key_exists('homepage', $data) ? (int)$data['homepage'] : Homepage::standardFuerTyp($data['typ'] ?? null), $id]);
 
         if (GOOGLE_CALENDAR_ENABLED && !empty($data['google_sync'])) {
             $this->syncToGoogleCalendar($id);

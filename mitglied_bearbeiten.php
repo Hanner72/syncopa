@@ -142,6 +142,17 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             }
             Session::setFlashMessage('success', 'Mitglied erfolgreich erstellt');
         }
+        // Homepage: Zustimmung und eigenes Homepage-Foto (nur wenn das Modul eingeschaltet ist)
+        if (isset($_POST['hp_feld']) && Homepage::aktiv()) {
+            $hpAlt = $db->fetchOne("SELECT homepage_foto FROM mitglieder WHERE id = ?", [$id])['homepage_foto'] ?? null;
+            $hpFoto = !empty($_POST['hp_foto_entfernen']) ? null : $hpAlt;
+            if (!empty($_FILES['hp_foto']['tmp_name']) && $_FILES['hp_foto']['error'] === UPLOAD_ERR_OK) {
+                $hpFoto = HomepageInhalte::einzelbildSpeichern($_FILES['hp_foto']['tmp_name'], 'musiker', 'musiker', 800);
+            }
+            $db->execute("UPDATE mitglieder SET homepage = ?, homepage_foto = ? WHERE id = ?", [isset($_POST['hp_zeigen']) ? 1 : 0, $hpFoto, $id]);
+            HomepageMusiker::registerSpeichern((int)$id, ($_POST['hp_register_modus'] ?? '') === 'fest', (array)($_POST['hp_register'] ?? []));
+            if ($hpAlt && $hpAlt !== $hpFoto) HomepageInhalte::dateiLoeschen($hpAlt);
+        }
         // „Speichern & weiter“: gleich das nächste Mitglied bearbeiten
         $weiterId = (int)($_POST['weiter_id'] ?? 0);
         if ($isEdit && ($_POST['danach'] ?? '') === 'weiter' && $weiterId > 0 && $mitgliedObj->getById($weiterId)) {
@@ -404,6 +415,71 @@ include 'includes/header.php';
                     <div class="form-text">Wird quadratisch auf 128×128 Pixel zugeschnitten (max. 5 MB).</div>
                 </div>
             </div>
+
+            <?php if (Homepage::aktiv()): ?>
+            <div class="card mb-3">
+                <div class="card-header"><h5 class="mb-0"><i class="bi bi-globe"></i> Homepage</h5></div>
+                <div class="card-body">
+                    <input type="hidden" name="hp_feld" value="1">
+                    <div class="form-check mb-2">
+                        <input class="form-check-input" type="checkbox" id="hp_zeigen" name="hp_zeigen" value="1" <?php echo ($mitglied['homepage'] ?? 1) ? 'checked' : ''; ?>>
+                        <label class="form-check-label" for="hp_zeigen">Auf der Homepage zeigen</label>
+                        <div class="form-text">Name (und Homepage-Foto) auf der Musiker-Seite – nur mit Zustimmung.</div>
+                    </div>
+                    <?php if (!empty($mitglied['homepage_foto']) && Homepage::datei($mitglied['homepage_foto'])): ?>
+                    <img src="uploads/<?php echo htmlspecialchars($mitglied['homepage_foto']); ?>" alt="" class="rounded border mb-2" style="width:96px;height:96px;object-fit:cover">
+                    <div class="form-check small"><input class="form-check-input" type="checkbox" id="hp_foto_entfernen" name="hp_foto_entfernen" value="1"><label class="form-check-label" for="hp_foto_entfernen">Homepage-Foto entfernen</label></div>
+                    <?php endif; ?>
+                    <label class="form-label small mt-1" for="hp_foto">Homepage-Foto</label>
+                    <input type="file" class="form-control form-control-sm" id="hp_foto" name="hp_foto" accept="image/png,image/jpeg,image/webp">
+                    <div class="form-text">Eigenes Foto für die Homepage – das Foto oben (BMV) wird dort nie gezeigt.</div>
+                    <?php
+                    $hpRegister = HomepageMusiker::register();
+                    if ($hpRegister):
+                        $hpMid = (int)($mitglied['id'] ?? 0);
+                        $hpFest = !empty($mitglied['homepage_register_fest']);
+                        $hpGewaehlt = $hpMid ? (HomepageMusiker::festeRegister($hpMid)[$hpMid] ?? []) : [];
+                        $hpAuto = $hpMid ? HomepageMusiker::automatischeRegister($hpMid) : [];
+                        $hpAutoNamen = array_column(array_filter($hpRegister, fn($r) => in_array((int)$r['id'], $hpAuto, true)), 'name');
+                    ?>
+                    <div class="mt-3 pt-2 border-top" id="hp_register_box">
+                        <label class="form-label small mb-1">Register auf der Musiker-Seite</label>
+                        <div class="form-check small">
+                            <input class="form-check-input" type="radio" name="hp_register_modus" id="hp_register_auto" value="auto" <?php echo $hpFest ? '' : 'checked'; ?>>
+                            <label class="form-check-label" for="hp_register_auto">Automatisch (nach Instrument bzw. Funktion)</label>
+                            <div class="form-text mt-0"><?php echo $hpAutoNamen ? 'Derzeit: ' . htmlspecialchars(implode(', ', $hpAutoNamen)) : ($hpMid ? 'Derzeit in keinem Register' : 'Nach dem Speichern'); ?></div>
+                        </div>
+                        <div class="form-check small">
+                            <input class="form-check-input" type="radio" name="hp_register_modus" id="hp_register_fest" value="fest" <?php echo $hpFest ? 'checked' : ''; ?>>
+                            <label class="form-check-label" for="hp_register_fest">Selbst wählen</label>
+                        </div>
+                        <div class="ms-4 mt-1" id="hp_register_liste">
+                            <?php foreach ($hpRegister as $r): $rid = (int)$r['id']; ?>
+                            <div class="form-check small">
+                                <input class="form-check-input" type="checkbox" name="hp_register[]" id="hp_register_<?php echo $rid; ?>" value="<?php echo $rid; ?>"
+                                    <?php echo in_array($rid, $hpFest ? $hpGewaehlt : $hpAuto, true) ? 'checked' : ''; ?>>
+                                <label class="form-check-label" for="hp_register_<?php echo $rid; ?>"><?php echo htmlspecialchars($r['name']); ?></label>
+                            </div>
+                            <?php endforeach; ?>
+                            <div class="form-text mt-0">Keines gewählt = in keinem Register (z. B. nur als Funktionär).</div>
+                        </div>
+                    </div>
+                    <script>
+                    (function () {
+                        var box = document.getElementById('hp_register_box');
+                        function umschalten() {
+                            var fest = document.getElementById('hp_register_fest').checked;
+                            box.querySelectorAll('#hp_register_liste input').forEach(function (c) { c.disabled = !fest; });
+                            document.getElementById('hp_register_liste').style.opacity = fest ? '' : '.55';
+                        }
+                        box.querySelectorAll('input[name="hp_register_modus"]').forEach(function (r) { r.addEventListener('change', umschalten); });
+                        umschalten();
+                    })();
+                    </script>
+                    <?php endif; ?>
+                </div>
+            </div>
+            <?php endif; ?>
 
             <div class="card mb-3">
                 <div class="card-header">

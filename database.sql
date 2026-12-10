@@ -108,6 +108,7 @@ CREATE TABLE IF NOT EXISTS `ausrueckungen` (
   `aktualisiert_am` datetime DEFAULT current_timestamp() ON UPDATE current_timestamp(),
   `bmv_anlass` varchar(20) DEFAULT NULL,
   `probenart` varchar(10) DEFAULT NULL,
+  `homepage` tinyint(1) NOT NULL DEFAULT 0 COMMENT 'auf der Vereins-Homepage zeigen',
   PRIMARY KEY (`id`),
   KEY `erstellt_von` (`erstellt_von`)
 ) ENGINE=InnoDB AUTO_INCREMENT=21 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
@@ -541,6 +542,7 @@ CREATE TABLE IF NOT EXISTS `kalender_termine` (
   `erstellt_von` int(11) DEFAULT NULL,
   `erstellt_am` datetime DEFAULT current_timestamp(),
   `aktualisiert_am` datetime DEFAULT current_timestamp() ON UPDATE current_timestamp(),
+  `homepage` tinyint(1) NOT NULL DEFAULT 0 COMMENT 'auf der Vereins-Homepage zeigen',
   PRIMARY KEY (`id`),
   KEY `erstellt_von` (`erstellt_von`)
 ) ENGINE=InnoDB AUTO_INCREMENT=11 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
@@ -561,6 +563,10 @@ CREATE TABLE IF NOT EXISTS `mitglieder` (
   `plz` varchar(10) DEFAULT NULL,
   `ort` varchar(100) DEFAULT NULL,
   `ortsteil` varchar(100) DEFAULT NULL,
+  `homepage` tinyint(1) NOT NULL DEFAULT 1 COMMENT 'auf der Vereins-Homepage zeigen (Zustimmung)',
+  `homepage_foto` varchar(255) DEFAULT NULL,
+  `homepage_sortierung` int DEFAULT NULL,
+  `homepage_register_fest` tinyint(1) NOT NULL DEFAULT 0,
   `land` varchar(50) DEFAULT 'Österreich',
   `telefon` varchar(30) DEFAULT NULL,
   `mobil` varchar(30) DEFAULT NULL,
@@ -1656,3 +1662,115 @@ COMMIT;
 /*!40101 SET CHARACTER_SET_CLIENT=@OLD_CHARACTER_SET_CLIENT */;
 /*!40101 SET CHARACTER_SET_RESULTS=@OLD_CHARACTER_SET_RESULTS */;
 /*!40101 SET COLLATION_CONNECTION=@OLD_COLLATION_CONNECTION */;
+
+-- --------------------------------------------------------
+-- Vereins-Homepage (Modul „Homepage“): Seiten, Galerien, Chronik, Videos, Aufnahmen
+-- Einstellungen stehen in `einstellungen` (Schlüssel hp_… und modul_homepage)
+-- --------------------------------------------------------
+
+CREATE TABLE IF NOT EXISTS `hp_seiten` (
+  `id` int NOT NULL AUTO_INCREMENT,
+  `slug` varchar(120) NOT NULL,
+  `titel` varchar(200) NOT NULL,
+  `inhalt` mediumtext DEFAULT NULL,
+  `bild` varchar(255) DEFAULT NULL,
+  `im_menue` tinyint(1) NOT NULL DEFAULT 0,
+  `sortierung` int NOT NULL DEFAULT 100,
+  `veroeffentlicht` tinyint(1) NOT NULL DEFAULT 1,
+  `aktualisiert_am` datetime DEFAULT NULL,
+  PRIMARY KEY (`id`),
+  UNIQUE KEY `uk_hp_seiten_slug` (`slug`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+INSERT IGNORE INTO `hp_seiten` (`slug`, `titel`, `inhalt`, `sortierung`, `aktualisiert_am`) VALUES
+('willkommen', 'Willkommen', '<p>Herzlich willkommen auf unserer Homepage!</p>', 1, NOW()),
+('impressum', 'Impressum & Datenschutz', '<p>Bitte unter Homepage → Seiten ergänzen.</p>', 2, NOW());
+
+CREATE TABLE IF NOT EXISTS `hp_galerien` (
+  `id` int NOT NULL AUTO_INCREMENT,
+  `slug` varchar(160) NOT NULL,
+  `titel` varchar(200) NOT NULL,
+  `jahr` int DEFAULT NULL,
+  `datum` date DEFAULT NULL,
+  `beschreibung` mediumtext DEFAULT NULL,
+  `titelbild_id` int DEFAULT NULL,
+  `veroeffentlicht` tinyint(1) NOT NULL DEFAULT 1,
+  `sortierung` int NOT NULL DEFAULT 0,
+  `erstellt_am` datetime DEFAULT NULL,
+  PRIMARY KEY (`id`),
+  UNIQUE KEY `uk_hp_galerien_slug` (`slug`),
+  KEY `idx_hp_galerien_jahr` (`jahr`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+CREATE TABLE IF NOT EXISTS `hp_galerie_bilder` (
+  `id` int NOT NULL AUTO_INCREMENT,
+  `galerie_id` int NOT NULL,
+  `datei` varchar(255) NOT NULL,
+  `vorschau` varchar(255) NOT NULL,
+  `breite` int DEFAULT NULL,
+  `hoehe` int DEFAULT NULL,
+  `beschriftung` varchar(500) DEFAULT NULL,
+  `sortierung` int NOT NULL DEFAULT 0,
+  `fokus_x` int DEFAULT NULL,
+  `fokus_y` int DEFAULT NULL,
+  `fokus_quelle` varchar(20) DEFAULT NULL,
+  PRIMARY KEY (`id`),
+  KEY `idx_hp_bilder_galerie` (`galerie_id`, `sortierung`),
+  CONSTRAINT `fk_hp_bilder_galerie` FOREIGN KEY (`galerie_id`) REFERENCES `hp_galerien` (`id`) ON DELETE CASCADE
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+CREATE TABLE IF NOT EXISTS `hp_chronik` (
+  `id` int NOT NULL AUTO_INCREMENT,
+  `jahr` varchar(40) NOT NULL,
+  `inhalt` mediumtext DEFAULT NULL,
+  `bild` varchar(255) DEFAULT NULL,
+  `sortierung` int NOT NULL DEFAULT 0,
+  PRIMARY KEY (`id`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+CREATE TABLE IF NOT EXISTS `hp_videos` (
+  `id` int NOT NULL AUTO_INCREMENT,
+  `titel` varchar(200) NOT NULL,
+  `youtube_id` varchar(20) NOT NULL,
+  `beschreibung` text DEFAULT NULL,
+  `sortierung` int NOT NULL DEFAULT 0,
+  `erstellt_am` datetime DEFAULT NULL,
+  PRIMARY KEY (`id`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+CREATE TABLE IF NOT EXISTS `hp_aufnahmen` (
+  `id` int NOT NULL AUTO_INCREMENT,
+  `titel` varchar(200) NOT NULL,
+  `album` varchar(200) DEFAULT NULL,
+  `datei` varchar(255) NOT NULL,
+  `sortierung` int NOT NULL DEFAULT 0,
+  PRIMARY KEY (`id`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+CREATE TABLE IF NOT EXISTS `hp_register` (
+  `id` int NOT NULL AUTO_INCREMENT,
+  `name` varchar(200) NOT NULL,
+  `bild` varchar(255) DEFAULT NULL,
+  `sortierung` int NOT NULL DEFAULT 0,
+  PRIMARY KEY (`id`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+CREATE TABLE IF NOT EXISTS `hp_register_inhalt` (
+  `hp_register_id` int NOT NULL,
+  `art` varchar(12) NOT NULL COMMENT 'instrument (instrument_typen.id) oder funktion (BMV-Funktionsnummer)',
+  `code` int NOT NULL,
+  PRIMARY KEY (`hp_register_id`, `art`, `code`),
+  CONSTRAINT `fk_hp_register_inhalt` FOREIGN KEY (`hp_register_id`) REFERENCES `hp_register` (`id`) ON DELETE CASCADE
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+CREATE TABLE IF NOT EXISTS `hp_register_mitglied` (
+  `hp_register_id` int NOT NULL,
+  `mitglied_id` int NOT NULL,
+  PRIMARY KEY (`hp_register_id`, `mitglied_id`),
+  KEY `idx_hp_register_mitglied` (`mitglied_id`),
+  CONSTRAINT `fk_hp_register_mitglied_r` FOREIGN KEY (`hp_register_id`) REFERENCES `hp_register` (`id`) ON DELETE CASCADE,
+  CONSTRAINT `fk_hp_register_mitglied_m` FOREIGN KEY (`mitglied_id`) REFERENCES `mitglieder` (`id`) ON DELETE CASCADE
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+INSERT IGNORE INTO `berechtigungen` (`rolle`, `modul`, `lesen`, `schreiben`, `loeschen`) VALUES
+('admin', 'homepage', 1, 1, 1), ('obmann', 'homepage', 1, 1, 0), ('schriftfuehrer', 'homepage', 1, 1, 0);

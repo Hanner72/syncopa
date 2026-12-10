@@ -269,3 +269,13 @@ rules:
               # bei 'Location: seite.php?id=' . $id ist das Ziel fest
               regex: '(?is)^.?\s*location\s*:\s*([''"]\s*\.|\{?\$)'
           - focus-metavariable: $KOPF
+
+  - id: syncopa-variable-vor-sonderzeichen
+    languages: [php]
+    severity: WARNING
+    message: >-
+      Eine Variable steht in einem Text in doppelten Anführungszeichen direkt vor einem Sonderzeichen („, “, ×, ä …).
+      PHP liest das Sonderzeichen als Teil des Variablennamens – die Variable bleibt leer. Schreibweise {$name} verwenden.
+    metadata:
+      category: correctness
+    pattern-regex: '"[^"\n]*(?<!\{)\$[A-Za-z_][A-Za-z0-9_]*[^\x00-\x7F]'
