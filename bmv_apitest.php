@@ -2,6 +2,7 @@
 // bmv_apitest.php – Test der Zugriffspunkte des BMV-Datenservice (nur Administratoren).
 // Liest die Liste der Zugriffspunkte live aus der API-Beschreibung (swagger.json), prüft sie mit den
 // Zugangsdaten aus den Einstellungen und zeigt die Antworten als Tabelle. Nur GET – es wird nichts geschrieben.
+// Schreibende Zugriffspunkte (POST/PUT/DELETE, z. B. AKMUebertrag) werden nur aufgelistet, nie aufgerufen.
 require_once 'config.php';
 require_once 'includes.php';
 
@@ -48,8 +49,10 @@ if ($aktion === 'abruf') {
 if ($aktion === 'merken' && $_SERVER['REQUEST_METHOD'] === 'POST') {
     header('Content-Type: application/json; charset=utf-8');
     $e = json_decode((string)file_get_contents('php://input'), true);
-    $stand = ['zeit' => date('Y-m-d H:i'), 'pfade' => [], 'ergebnisse' => []];
+    $stand = ['zeit' => date('Y-m-d H:i'), 'pfade' => [], 'ergebnisse' => [], 'schreibend' => []];
     foreach (array_slice((array)($e['pfade'] ?? []), 0, 1000) as $p) if (is_string($p)) $stand['pfade'][] = mb_substr($p, 0, 300);
+    // Schreibende getrennt merken („POST /api/…“), damit auch dort „neu“ markiert werden kann
+    foreach (array_slice((array)($e['schreibend'] ?? []), 0, 1000) as $p) if (is_string($p)) $stand['schreibend'][] = mb_substr($p, 0, 300);
     foreach (array_slice((array)($e['ergebnisse'] ?? []), 0, 1000, true) as $p => $x) {
         if (is_array($x)) $stand['ergebnisse'][mb_substr((string)$p, 0, 300)] = ['code' => (int)($x['code'] ?? 0), 'anzahl' => isset($x['anzahl']) ? (int)$x['anzahl'] : null, 'ms' => (int)($x['ms'] ?? 0)];
     }
@@ -90,12 +93,32 @@ $fehler = null;
 $swagger = null;
 $endpunkte = [];
 $andere = ['POST' => 0, 'PUT' => 0, 'DELETE' => 0, 'PATCH' => 0];
+$schreibend = []; // POST/PUT/DELETE/PATCH – nur zur Information, werden nie aufgerufen
 try {
     $swagger = $api->swagger();
     foreach ($swagger['paths'] as $pfad => $ops) {
         foreach ($ops as $methode => $op) {
             $methode = strtoupper($methode);
-            if ($methode !== 'GET') { if (isset($andere[$methode])) $andere[$methode]++; continue; }
+            if ($methode !== 'GET') {
+                if (!isset($andere[$methode])) continue;
+                $andere[$methode]++;
+                // Antwort-Format (Schema) und Parameter für die Übersicht
+                $schema = $op['responses']['200']['content']['application/json']['schema'] ?? ($op['responses']['200']['content']['text/plain']['schema'] ?? null);
+                $ref = $schema['$ref'] ?? ($schema['items']['$ref'] ?? null);
+                $schemaName = $ref ? basename($ref) . (isset($schema['items']) ? '[]' : '') : '';
+                $felder = $ref ? array_keys((array)($swagger['components']['schemas'][basename($ref)]['properties'] ?? [])) : [];
+                $body = $op['requestBody']['content'] ?? null;
+                $bodyRef = $body ? (current($body)['schema']['$ref'] ?? (current($body)['schema']['items']['$ref'] ?? '')) : '';
+                $schreibend[] = [
+                    'methode' => $methode, 'pfad' => (string)$pfad, 'bereich' => (string)(($op['tags'] ?? [''])[0] ?: 'Sonstige'),
+                    'info' => trim((string)($op['summary'] ?? $op['description'] ?? '')),
+                    'parameter' => array_values(array_filter(array_map(fn($par) => ($par['in'] ?? '') === 'header' ? null : ($par['name'] ?? '') . ' (' . ($par['in'] ?? '') . (!empty($par['required']) ? ', Pflicht' : '') . ')', (array)($op['parameters'] ?? [])))),
+                    'daten' => $body ? ($bodyRef ? basename($bodyRef) : implode(', ', array_keys($body))) : '',
+                    'antwort' => $schemaName, 'antwortFelder' => $felder,
+                    'neu' => isset($stand['schreibend']) && !in_array($methode . ' ' . $pfad, (array)$stand['schreibend'], true),
+                ];
+                continue;
+            }
             $pfadP = []; $queryP = [];
             foreach ((array)($op['parameters'] ?? []) as $par) {
                 if (($par['in'] ?? '') === 'path') $pfadP[] = (string)$par['name'];
@@ -111,6 +134,7 @@ try {
         }
     }
     usort($endpunkte, fn($a, $b) => [$a['bereich'], $a['pfad']] <=> [$b['bereich'], $b['pfad']]);
+    usort($schreibend, fn($a, $b) => [$a['bereich'], $a['pfad'], $a['methode']] <=> [$b['bereich'], $b['pfad'], $b['methode']]);
 } catch (\Throwable $e) {
     $fehler = $e->getMessage();
 }
@@ -160,7 +184,7 @@ include 'includes/header.php';
             <div class="col-md-4"><strong>API:</strong> <?php echo $swagger ? $h(($swagger['info']['title'] ?? 'BMV-Datenservice') . ' ' . ($swagger['info']['version'] ?? '')) : '–'; ?></div>
             <div class="col-12 text-muted">
                 <?php echo count($endpunkte); ?> Zugriffspunkte zum Lesen (GET), davon <?php echo count(array_filter($endpunkte, fn($e) => !$e['pfadParameter'])); ?> ohne Pfadangabe.
-                Daneben gibt es <?php echo array_sum($andere); ?> schreibende (<?php echo $h(implode(', ', array_map(fn($m, $n) => "$n× $m", array_keys(array_filter($andere)), array_filter($andere)))); ?>) – diese ruft Syncopa nie auf.
+                Daneben gibt es <?php echo array_sum($andere); ?> schreibende (<?php echo $h(implode(', ', array_map(fn($m, $n) => "{$n}× {$m}", array_keys(array_filter($andere)), array_filter($andere)))); ?>) – sie stehen unten in einer eigenen Liste und werden nie aufgerufen.
                 <?php if ($stand): ?>Letzte Prüfung: <?php echo $h(date('d.m.Y H:i', strtotime($stand['zeit']))); ?> – „neu“ heißt: seitdem dazugekommen.<?php else: ?>„Neu“ heißt: nicht in der früheren Testseite (Oktober 2026). Nach „Alle prüfen“ wird ab dann mit dieser Prüfung verglichen.<?php endif; ?>
             </div>
             <?php if ($anzahlNeu || $weg): ?>
@@ -220,6 +244,34 @@ include 'includes/header.php';
     </table>
     </div>
 </div>
+
+<?php if ($schreibend): ?>
+<div class="card mt-3">
+    <div class="card-header">
+        <h5 class="mb-0"><i class="bi bi-pencil-square"></i> Schreibende Zugriffspunkte <span class="badge bg-secondary"><?php echo count($schreibend); ?></span></h5>
+        <div class="small text-muted">Diese verändern Daten im BMV oder lösen dort etwas aus (z. B. die AKM-Übertragung). Sie werden hier nur angezeigt und <strong>nie</strong> aufgerufen.</div>
+    </div>
+    <div class="table-responsive">
+    <table class="table table-sm mb-0 at-tabelle">
+        <thead><tr><th>Bereich</th><th>Methode</th><th>Zugriffspunkt</th><th>Parameter</th><th>Sendet</th><th>Antwort</th></tr></thead>
+        <tbody>
+        <?php foreach ($schreibend as $e): ?>
+            <tr class="<?php echo stripos($e['pfad'], 'akm') !== false ? 'table-warning' : ''; ?>">
+                <td class="small text-muted"><?php echo $h($e['bereich']); ?></td>
+                <td><span class="badge bg-<?php echo ['POST' => 'warning text-dark', 'PUT' => 'info text-dark', 'PATCH' => 'info text-dark', 'DELETE' => 'danger'][$e['methode']] ?? 'secondary'; ?>"><?php echo $h($e['methode']); ?></span></td>
+                <td><code><?php echo $h($e['pfad']); ?></code>
+                    <?php if ($e['neu']): ?><span class="badge bg-info text-dark ms-1">neu</span><?php endif; ?>
+                    <?php if ($e['info']): ?><div class="small text-muted"><?php echo $h($e['info']); ?></div><?php endif; ?></td>
+                <td class="small"><?php echo $e['parameter'] ? $h(implode(', ', $e['parameter'])) : '<span class="text-muted">–</span>'; ?></td>
+                <td class="small"><?php echo $e['daten'] !== '' ? '<code>' . $h($e['daten']) . '</code>' : '<span class="text-muted">nichts</span>'; ?></td>
+                <td class="small"><?php if ($e['antwort'] !== ''): ?><code><?php echo $h($e['antwort']); ?></code><?php if ($e['antwortFelder']): ?><div class="text-muted"><?php echo $h(implode(', ', array_slice($e['antwortFelder'], 0, 12))) . (count($e['antwortFelder']) > 12 ? ' …' : ''); ?></div><?php endif; ?><?php else: ?><span class="text-muted">–</span><?php endif; ?></td>
+            </tr>
+        <?php endforeach; ?>
+        </tbody>
+    </table>
+    </div>
+</div>
+<?php endif; ?>
 
 <div class="modal fade" id="atViewer" tabindex="-1">
     <div class="modal-dialog modal-fullscreen">
@@ -322,7 +374,8 @@ include 'includes/header.php';
             if (d && d.success && d.code >= 200 && d.code < 300) ok++;
         }
         const r = await fetch('bmv_apitest.php?aktion=merken', { method: 'POST', headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({ pfade: zeilen.map(tr => tr.dataset.pfad), ergebnisse }) }).then(r => r.json()).catch(() => ({}));
+            body: JSON.stringify({ pfade: zeilen.map(tr => tr.dataset.pfad), ergebnisse,
+                                   schreibend: <?php echo json_encode(array_map(fn($e) => $e['methode'] . ' ' . $e['pfad'], $schreibend), JSON_UNESCAPED_SLASHES); ?> }) }).then(r => r.json()).catch(() => ({}));
         fortschritt.textContent = `${ok} von ${auto.length} funktionieren` + (r.success ? ' · Stand gespeichert' : '') + '. Zugriffspunkte mit {Angaben} einzeln prüfen.';
         knopf.disabled = false;
     });
