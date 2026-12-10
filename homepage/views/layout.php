@@ -43,7 +43,7 @@ $partnerLogo = Homepage::wert('hp_partner_logo');
     <meta name="sw" content="<?= e(url('sw.js', ['app' => syncopa_path()])) ?>">
     <meta name="sw-scope" content="<?= base_path() ?>/">
     <link rel="stylesheet" href="<?= asset('assets/homepage/css/site.css') ?>">
-    <style><?= Homepage::cssVariablen() ?></style>
+    <style><?= schriften_css() ?><?= Homepage::cssVariablen() ?></style>
     <link rel="alternate" type="text/calendar" title="Termine" href="<?= url('termine.ics') ?>">
 </head>
 <body>

@@ -136,6 +136,30 @@ function asset(string $file): string
     return syncopa_path() . '/' . implode('/', array_map('rawurlencode', explode('/', $file))) . $v;
 }
 
+/** Schriften der Homepage: Dateiname => [Familie, Stärke] */
+const HP_SCHRIFTEN = [
+    'barlow-condensed-600.woff2' => ['Barlow Condensed', '600'],
+    'barlow-condensed-700.woff2' => ['Barlow Condensed', '700'],
+    'inter.woff2'                => ['Inter', '100 900'],
+];
+
+/**
+ * @font-face für die Schriften. Liegt Syncopa auf einer anderen Domain, kommen sie über /schrift/… von der
+ * Homepage selbst – Browser laden Schriften von fremden Domains nur mit CORS-Freigabe, die nicht jeder Server sendet.
+ */
+function schriften_css(): string
+{
+    $css = '';
+    foreach (HP_SCHRIFTEN as $datei => [$familie, $staerke]) {
+        $pfad = HP_SYNCOPA . '/assets/homepage/fonts/' . $datei;
+        $adresse = defined('HP_SYNCOPA_URL')
+            ? url('schrift/' . $datei) . (is_file($pfad) ? '?v=' . filemtime($pfad) : '')
+            : asset('assets/homepage/fonts/' . $datei);
+        $css .= '@font-face{font-family:"' . $familie . '";src:url("' . $adresse . '") format("woff2");font-weight:' . $staerke . ';font-display:swap}';
+    }
+    return $css;
+}
+
 /** Adresse einer hochgeladenen Datei (Pfad unter uploads/, z.B. "homepage/galerien/3/x.jpg") */
 function upload_url(?string $file): string
 {

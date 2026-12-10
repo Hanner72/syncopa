@@ -39,6 +39,20 @@ function seite_manifest(): void
  * App-Symbol aus dem Vereinslogo (einmal erzeugt, dann zwischengespeichert in uploads/homepage/app-icons).
  * 192/512: Logo groß auf Weiß · maskable-512: mit Rand (Android schneidet zu) · apple-180: iPhone/iPad
  */
+/** Schrift von der Domain der Homepage ausliefern (nur die bekannten Dateien) */
+function seite_schrift(string $name): void
+{
+    $pfad = HP_SYNCOPA . '/assets/homepage/fonts/' . $name;
+    if (!isset(HP_SCHRIFTEN[$name]) || !is_file($pfad)) {
+        not_found();
+    }
+    header('Content-Type: font/woff2');
+    header('Cache-Control: public, max-age=31536000, immutable');
+    header('Content-Length: ' . filesize($pfad));
+    readfile($pfad);
+    exit;
+}
+
 function seite_app_icon(string $name): void
 {
     $varianten = ['192.png' => [192, .86], '512.png' => [512, .86], 'maskable-512.png' => [512, .66], 'apple-180.png' => [180, .82]];

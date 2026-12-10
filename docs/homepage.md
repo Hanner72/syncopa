@@ -142,7 +142,7 @@ dann unter **Homepage → Allgemein → Homepage auf eigener Domain bzw. in eine
 | Adresse der Homepage | `https://www.verein.at/` (für „Homepage ansehen“ in Syncopa) |
 | Adresse von Syncopa | `https://app.verein.at` (wird beim Speichern vorgeschlagen) |
 
-Danach **Startdateien anlegen**. Eine bisherige Startseite wird dabei in einen Ordner `_alt_<Datum>` verschoben (nicht gelöscht). Die Homepage lädt Bilder, Schriften und Stile direkt von der Syncopa-Adresse; „Verwaltung“ führt automatisch dorthin.
+Danach **Startdateien anlegen**. Eine bisherige Startseite wird dabei in einen Ordner `_alt_<Datum>` verschoben (nicht gelöscht). Die Homepage lädt Bilder und Stile direkt von der Syncopa-Adresse, die Schriften über die eigene Domain (`/schrift/…`); „Verwaltung“ führt automatisch dorthin.
 
 - Syncopa muss den Ordner der Homepage lesen und beschreiben dürfen. Beim gleichen Webspace-Benutzer ist das so; sonst die beiden Dateien herunterladen und hochladen.
 - Liegen dort noch Dateien einer alten Homepage (Ordner, Datenbank), diese am besten in einen Sicherungsordner außerhalb von `public_html` verschieben. Gleichnamige Ordner (z. B. `app`) würden sonst Adressen der neuen Homepage überdecken.
