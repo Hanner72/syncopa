@@ -233,7 +233,7 @@ include 'includes/header.php';
                                 ?>
                                 <!-- <strong style="font-size: 13px;"><?php echo htmlspecialchars($termin['titel']); ?></strong> -->
                                 <div class="text-muted" style="font-size: 11px;">
-                                    <i class="bi bi-clock"></i> <?php echo date('d.m.Y H:i', strtotime($termin['start_datum'])); ?>
+                                    <i class="bi bi-clock"></i> <?php echo TerminZeitraum::text($termin['start_datum'], $termin['ende_datum'] ?? null, $termin['ganztaegig'] ?? 0); ?>
                                     <?php if ($termin['ort']): ?>
                                     · <i class="bi bi-geo-alt"></i> 
                                     <?php

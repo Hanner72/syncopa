@@ -34,12 +34,12 @@
                 <?php foreach ($events as $ev): ?>
                     <a class="event-card" href="<?= url('termin/' . $ev['slug']) ?>">
                         <div class="date-badge">
-                            <span class="d"><?= de_date($ev['starts_at'], 'day') ?></span>
-                            <span class="m"><?= de_date($ev['starts_at'], 'month') ?></span>
+                            <span class="d<?= event_last_day($ev) ? ' lang' : '' ?>"><?= e(event_badge_day($ev)) ?></span>
+                            <span class="m<?= str_contains(event_badge_month($ev), '–') ? ' lang' : '' ?>"><?= e(event_badge_month($ev)) ?></span>
                         </div>
                         <div>
                             <h3><?= e($ev['title']) ?><?php if ($ev['abgesagt']): ?> <span class="tag tag-internal">Abgesagt</span><?php endif ?></h3>
-                            <p class="muted"><?= de_date($ev['starts_at'], 'weekday') ?><?= ($t = event_time($ev)) ? ' · ' . e($t) : '' ?></p>
+                            <p class="muted"><?= e(event_weekday($ev)) ?><?= ($t = event_time($ev)) ? ' · ' . e($t) : '' ?></p>
                             <?php if ($ev['location']): ?><p class="muted small"><?= e($ev['location']) ?></p><?php endif ?>
                         </div>
                     </a>

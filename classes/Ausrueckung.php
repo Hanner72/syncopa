@@ -79,7 +79,8 @@ class Ausrueckung {
     }
     
     public function getKalenderEvents($start, $end) {
-        $params = [$start, $end];
+        // Alle Termine, die den Zeitraum berühren (auch mehrtägige, die vorher beginnen)
+        $params = [$end, $start];
         $andFormation = '';
         $formFilter = Formation::getFilterCondition(Session::getFormationId());
         if ($formFilter['condition']) {
@@ -87,7 +88,7 @@ class Ausrueckung {
             $params = array_merge([$formFilter['params'][0]], $params, array_slice($formFilter['params'], 1));
             // Reorder: formation params must come before positional ? placeholders
             // Simpler: append at end
-            $params = [$start, $end, $formFilter['params'][0]];
+            $params = [$end, $start, $formFilter['params'][0]];
             $andFormation = ' AND ' . $formFilter['condition'];
         }
 
@@ -95,7 +96,7 @@ class Ausrueckung {
                 typ, status, ganztaegig, ort, beschreibung, treffpunkt,
                 treffpunkt_zeit, uniform, notizen, adresse
                 FROM ausrueckungen
-                WHERE start_datum BETWEEN ? AND ?{$andFormation}
+                WHERE start_datum <= ? AND COALESCE(ende_datum, start_datum) >= ?{$andFormation}
                 ORDER BY start_datum";
 
         $ausrueckungen = $this->db->fetchAll($sql, $params);
@@ -111,8 +112,10 @@ class Ausrueckung {
             ];
             
             // Endzeit wenn vorhanden
-            if ($ausrueckung['ende_datum']) {
-                $event['end'] = $ausrueckung['ende_datum'];
+            // Ganztägig: FullCalendar erwartet das Ende exklusiv (Tag nach dem letzten Tag)
+            $kalenderEnde = TerminZeitraum::kalenderEnde($ausrueckung['start_datum'], $ausrueckung['ende_datum'], $ausrueckung['ganztaegig']);
+            if ($kalenderEnde) {
+                $event['end'] = $kalenderEnde;
             }
             
             // Farbe je nach Typ
@@ -451,7 +454,7 @@ class Ausrueckung {
         }
         $params[] = $limit;
         $sql = "SELECT * FROM ausrueckungen
-                WHERE start_datum >= CURDATE() AND status != 'abgesagt'{$andFormation}
+                WHERE COALESCE(ende_datum, start_datum) >= CURDATE() AND status != 'abgesagt'{$andFormation}
                 ORDER BY start_datum
                 LIMIT ?";
         return $this->db->fetchAll($sql, $params);

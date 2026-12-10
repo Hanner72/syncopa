@@ -168,9 +168,9 @@ include 'includes/header.php';
                     <?php foreach ($ausrueckungen as $a): ?>
                     <tr>
                         <td data-order="<?php echo date('Y-m-d H:i', strtotime($a['start_datum'])); ?>">
-                            <strong><?php echo date('d.m.Y', strtotime($a['start_datum'])); ?></strong><br>
+                            <strong><?php echo TerminZeitraum::datum($a['start_datum'], $a['ende_datum'], $a['ganztaegig']); ?></strong><br>
                             <small class="text-muted">
-                                <?php echo date('H:i', strtotime($a['start_datum'])); ?> Uhr
+                                <?php echo TerminZeitraum::zeit($a['start_datum'], $a['ende_datum'], $a['ganztaegig']); ?>
                             </small>
                         </td>
                         <td>
@@ -325,8 +325,8 @@ include 'includes/header.php';
                     </div>
                     <small class="text-muted">
                         <i class="bi bi-calendar3"></i>
-                        <?php echo date('d.m.Y', strtotime($a['start_datum'])); ?>
-                        &nbsp;<?php echo date('H:i', strtotime($a['start_datum'])); ?> Uhr
+                        <?php echo TerminZeitraum::datum($a['start_datum'], $a['ende_datum'], $a['ganztaegig']); ?>
+                        &nbsp;<?php echo TerminZeitraum::zeit($a['start_datum'], $a['ende_datum'], $a['ganztaegig']); ?>
                     </small>
                     <?php if (!empty($a['formation_name'])): ?>
                     <div class="mt-1">

@@ -164,6 +164,11 @@ button { font: inherit; cursor: pointer; }
 .date-badge.large { width: 96px; height: 106px; border-radius: 12px; }
 .date-badge.large .d { font-size: 3.2rem; }
 .date-badge.large .m { font-size: .82rem; padding: 7px 0 6px; }
+/* Mehrtägig: „8–10“ im Kalenderblatt etwas kleiner */
+.date-badge .d.lang { font-size: 1.35rem; letter-spacing: -.02em; }
+.date-badge.small .d.lang { font-size: 1.1rem; }
+.date-badge.large .d.lang { font-size: 2.1rem; }
+.date-badge .m.lang { letter-spacing: 0; }
 
 /* ---------- Termine ---------- */
 .event-cards { display: grid; grid-template-columns: repeat(auto-fill, minmax(250px, 1fr)); gap: 16px; }

@@ -1,5 +1,15 @@
 # Changelog
 
+## [2.30.4]
+
+### Bugs
+
+- Mehrtägige Termine: Liste, Detailseite und Startseite zeigten nur den ersten Tag – jetzt „08.–10.08.2026“ bzw. „Sa 10:00 – Mo 18:00 Uhr“; ganztägige Termine als „ganztägig“
+- Kalender: ganztägige mehrtägige Termine endeten einen Tag zu früh; Termine, die vor dem sichtbaren Zeitraum beginnen, fehlten
+- Kalender-Abo: ganztägige Termine werden als ganze Tage übertragen (bisher 00:00–00:00, dadurch fehlte der letzte Tag); laufende mehrtägige Termine bleiben bis zum letzten Tag im Abo
+- Homepage: mehrtägige Termine mit „18–20 Dez“ im Kalenderblatt, „Freitag – Sonntag“ und ausgeschriebenem Zeitraum; gelten erst nach dem letzten Tag als vergangen
+- Ausrückung/Termin bearbeiten: Beim Umschalten auf „Ganztägig“ ging das Ende-Datum verloren; gespeicherte ganztägige Termine zeigen gleich reine Datumsfelder
+
 ## [2.30.3]
 
 ### Hinzugefügt

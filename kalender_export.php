@@ -70,7 +70,7 @@ $sql = "SELECT
             aktualisiert_am,
             erstellt_am
         FROM ausrueckungen
-        WHERE DATE(start_datum) >= CURDATE(){$whereFormation}
+        WHERE COALESCE(DATE(ende_datum), DATE(start_datum)) >= CURDATE(){$whereFormation}
         ORDER BY start_datum";
 
 $ausrueckungen = $db->fetchAll($sql, $ausrParams);
@@ -78,7 +78,9 @@ $ausrueckungen = $db->fetchAll($sql, $ausrParams);
 foreach ($ausrueckungen as $ausrueckung) {
     $start = new DateTime($ausrueckung['start_datum']);
 
-    if ($ausrueckung['ende_datum']) {
+    if ($ausrueckung['ganztaegig']) {
+        $end = new DateTime(TerminZeitraum::kalenderEnde($ausrueckung['start_datum'], $ausrueckung['ende_datum'], true));
+    } elseif ($ausrueckung['ende_datum']) {
         $end = new DateTime($ausrueckung['ende_datum']);
     } else {
         $end = clone $start;
@@ -103,7 +105,8 @@ foreach ($ausrueckungen as $ausrueckung) {
         $description,
         $ausrueckung['ort'] ?: '',
         $lastModified,
-        'CONFIRMED'
+        'CONFIRMED',
+        (bool)$ausrueckung['ganztaegig']
     );
 }
 
@@ -123,7 +126,7 @@ if ($includeTermine) {
                 aktualisiert_am,
                 erstellt_am
             FROM kalender_termine
-            WHERE DATE(start_datum) >= CURDATE()
+            WHERE COALESCE(DATE(ende_datum), DATE(start_datum)) >= CURDATE()
             ORDER BY start_datum";
 
     $termine = $db->fetchAll($sqlTermine);
@@ -131,7 +134,9 @@ if ($includeTermine) {
     foreach ($termine as $termin) {
         $start = new DateTime($termin['start_datum']);
 
-        if ($termin['ende_datum']) {
+        if ($termin['ganztaegig']) {
+            $end = new DateTime(TerminZeitraum::kalenderEnde($termin['start_datum'], $termin['ende_datum'], true));
+        } elseif ($termin['ende_datum']) {
             $end = new DateTime($termin['ende_datum']);
         } else {
             $end = clone $start;
@@ -159,7 +164,8 @@ if ($includeTermine) {
             $description,
             $termin['ort'] ?: '',
             $lastModified,
-            'CONFIRMED'
+            'CONFIRMED',
+            (bool)$termin['ganztaegig']
         );
     }
 }

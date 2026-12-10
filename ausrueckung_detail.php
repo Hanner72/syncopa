@@ -126,15 +126,12 @@ include 'includes/header.php';
                     
                     <dt class="col-sm-4">Datum:</dt>
                     <dd class="col-sm-8">
-                        <?php echo date('d.m.Y', strtotime($ausrueckung['start_datum'])); ?>
+                        <?php echo TerminZeitraum::datum($ausrueckung['start_datum'], $ausrueckung['ende_datum'], $ausrueckung['ganztaegig']); ?>
                     </dd>
                     
                     <dt class="col-sm-4">Zeit:</dt>
                     <dd class="col-sm-8">
-                        <?php echo date('H:i', strtotime($ausrueckung['start_datum'])); ?> Uhr
-                        <?php if ($ausrueckung['ende_datum']): ?>
-                        - <?php echo date('H:i', strtotime($ausrueckung['ende_datum'])); ?> Uhr
-                        <?php endif; ?>
+                        <?php echo TerminZeitraum::zeit($ausrueckung['start_datum'], $ausrueckung['ende_datum'], $ausrueckung['ganztaegig']); ?>
                     </dd>
                     
                     <?php if ($ausrueckung['ort']): ?>

@@ -189,19 +189,19 @@ include 'includes/header.php';
 document.getElementById('ganztaegig').addEventListener('change', function() {
     const startInput = document.getElementById('start_datum');
     const endeInput = document.getElementById('ende_datum');
-    
+    // Werte VOR dem Typwechsel merken – sonst leert der Browser sie (z. B. „2026-08-08T10:00“ ist kein gültiges Datum)
+    const s = startInput.value, e = endeInput.value;
+    const mitZeit = v => v ? (v.includes('T') ? v : v + 'T00:00') : '';
     if (this.checked) {
         startInput.type = 'date';
         endeInput.type = 'date';
-        // Nur Datum behalten
-        if (startInput.value.includes('T')) startInput.value = startInput.value.split('T')[0];
-        if (endeInput.value.includes('T')) endeInput.value = endeInput.value.split('T')[0];
+        startInput.value = s.split('T')[0];
+        endeInput.value = e.split('T')[0];
     } else {
         startInput.type = 'datetime-local';
         endeInput.type = 'datetime-local';
-        // Zeit hinzufügen wenn nur Datum
-        if (startInput.value && !startInput.value.includes('T')) startInput.value += 'T00:00';
-        if (endeInput.value && !endeInput.value.includes('T')) endeInput.value += 'T00:00';
+        startInput.value = mitZeit(s);
+        endeInput.value = mitZeit(e);
     }
 });
 </script>
