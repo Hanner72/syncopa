@@ -1,6 +1,6 @@
 # BMV Daten holen
 
-**Datei:** `bmv_daten.php` · **Menü:** Verband → BMV Online → BMV Daten holen · **Berechtigung:** Modul „BMV Online“ in der Rechte-Matrix (Administratoren immer)
+**Datei:** `bmv_daten.php` · **Menü:** Verwaltung → BMV Online · **Berechtigung:** Modul „BMV Online“ in der Rechte-Matrix (Administratoren immer)
 
 Syncopa holt Vereinsdaten, Mitglieder (mit Ehrungen, Funktionen, Instrumenten, Prüfungen und Mitgliedsarten), Noten und das Inventar aus dem Blasmusikverband (BMV). **Im BMV wird dabei nichts geändert** – Syncopa liest nur.
 

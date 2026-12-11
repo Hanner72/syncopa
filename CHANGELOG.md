@@ -1,5 +1,12 @@
 # Changelog
 
+## [2.32.0]
+
+### Geändert
+
+- Seitenmenü übersichtlicher: Gruppen lassen sich per Klick auf die Überschrift ein- und ausklappen; offen ist die Gruppe der aktuellen Seite und was man selbst geöffnet hat (wird im Browser gemerkt), beim ersten Besuch „Organisation“
+- Kassabuch und Feste unter „Organisation“, Formationen und BMV in der Gruppe „Verwaltung“ zusammengefasst; doppelter Link „BMV Daten holen“ entfernt; „Dokumentation“ ganz unten ohne eigene Überschrift
+
 ## [2.31.1]
 
 ### Geändert
