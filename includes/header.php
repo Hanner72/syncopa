@@ -194,7 +194,14 @@ function isActive($page, $pages, $current) {
         .sidebar-nav { flex: 1; padding: 8px; overflow-y: auto; }
         .sidebar-nav::-webkit-scrollbar { width: 3px; }
         .sidebar-nav::-webkit-scrollbar-thumb { background: rgba(255,255,255,0.15); border-radius: 3px; }
-        .nav-group { margin-bottom: 16px; }
+        .nav-group { margin-bottom: 6px; }
+        .nav-group.nav-fuss { margin-top: 10px; border-top: 1px solid rgba(255,255,255,0.08); padding-top: 6px; }
+        /* Einklappbare Menügruppen */
+        .nav-group.einklappbar > .nav-label { cursor: pointer; display: flex; align-items: center; border-radius: var(--radius); user-select: none; }
+        .nav-group.einklappbar > .nav-label:hover { color: #a9b6c4; background: rgba(255,255,255,0.03); }
+        .nav-group.einklappbar > .nav-label::after { content: "\F282"; font-family: "bootstrap-icons"; margin-left: auto; font-size: 10px; transition: transform .2s; }
+        .nav-group.einklappbar.zu > .nav-label::after { transform: rotate(-90deg); }
+        .nav-group.einklappbar.zu > ul { display: none; }
         .nav-label {
             font-size: 10px; font-weight: 600;
             text-transform: uppercase; letter-spacing: 0.8px;
@@ -630,7 +637,10 @@ function isActive($page, $pages, $current) {
                 </ul>
             </div>
             
-            <?php if (Session::checkPermission('mitglieder', 'lesen') || Session::checkPermission('ausrueckungen', 'lesen')): ?>
+            <?php
+            $navFinanzen = Session::checkPermission('finanzen', 'lesen');
+            $navFest = Session::checkPermission('fest', 'lesen');
+            if (Session::checkPermission('mitglieder', 'lesen') || Session::checkPermission('ausrueckungen', 'lesen') || $navFinanzen || $navFest): ?>
             <div class="nav-group">
                 <div class="nav-label">Organisation</div>
                 <ul class="nav flex-column">
@@ -659,6 +669,16 @@ function isActive($page, $pages, $current) {
                         <i class="bi bi-sliders"></i> Notenpult leiten
                     </a></li>
                     <?php endif; ?>
+                    <?php endif; ?>
+                    <?php if ($navFinanzen): ?>
+                    <li><a class="nav-link <?php echo isActive('finanzen', $pages, $currentPage); ?>" href="finanzen.php">
+                        <i class="bi bi-wallet2"></i> Kassabuch
+                    </a></li>
+                    <?php endif; ?>
+                    <?php if ($navFest): ?>
+                    <li><a class="nav-link <?php echo isActive('fest', $pages, $currentPage); ?>" href="feste.php">
+                        <i class="bi bi-stars"></i> Feste
+                    </a></li>
                     <?php endif; ?>
                 </ul>
             </div>
@@ -690,61 +710,34 @@ function isActive($page, $pages, $current) {
             </div>
             <?php endif; ?>
             
-            <?php if (Session::checkPermission('finanzen', 'lesen')): ?>
-            <div class="nav-group">
-                <div class="nav-label">Finanzen</div>
-                <ul class="nav flex-column">
-                    <li><a class="nav-link <?php echo isActive('finanzen', $pages, $currentPage); ?>" href="finanzen.php">
-                        <i class="bi bi-wallet2"></i> Kassabuch
-                    </a></li>
-                </ul>
-            </div>
-            <?php endif; ?>
-
-            <?php if (Session::checkPermission('fest', 'lesen')): ?>
-            <div class="nav-group">
-                <div class="nav-label">Festverwaltung</div>
-                <ul class="nav flex-column">
-                    <li><a class="nav-link <?php echo isActive('fest', $pages, $currentPage); ?>" href="feste.php">
-                        <i class="bi bi-stars"></i> Feste
-                    </a></li>
-                </ul>
-            </div>
-            <?php endif; ?>
-
-            <?php if (Session::checkPermission('formationen', 'schreiben')): ?>
-            <div class="nav-group">
-                <div class="nav-label">Formationen</div>
-                <ul class="nav flex-column">
-                    <li><a class="nav-link <?php echo isActive('formationen', $pages, $currentPage); ?>" href="formationen.php">
-                        <i class="bi bi-collection"></i> Formationen
-                    </a></li>
-                </ul>
-            </div>
-            <?php endif; ?>
-
-            <?php if (Session::checkPermission('bmv', 'lesen')):
+            <?php
+            // Verwaltung: Formationen und Verband (BMV)
+            $navFormationen = Session::checkPermission('formationen', 'schreiben');
+            $navBmv = Session::checkPermission('bmv', 'lesen');
+            if ($navBmv) {
                 // Der Jahresbericht ist immer erreichbar – auch ohne BMV-Anbindung oder Vereinskennung
                 $bmvApiNav = new BmvApi();
                 $bmvOnlineNav = $bmvApiNav->istKonfiguriert();
-                $bmvNavNeu = $bmvOnlineNav ? BmvDaten::anzahlNeuigkeiten(BmvDaten::letztePruefung()) : 0; ?>
+                $bmvNavNeu = $bmvOnlineNav ? BmvDaten::anzahlNeuigkeiten(BmvDaten::letztePruefung()) : 0;
+            }
+            if ($navFormationen || $navBmv): ?>
             <div class="nav-group">
-                <div class="nav-label">Verband</div>
+                <div class="nav-label">Verwaltung</div>
                 <ul class="nav flex-column">
-                    <?php if ($bmvOnlineNav): ?>
-                    <li><a class="nav-link <?php echo in_array($currentPage, ['bmv_daten', 'bmv_jahresbericht']) ? 'active' : ''; ?>" href="bmv_daten.php">
+                    <?php if ($navFormationen): ?>
+                    <li><a class="nav-link <?php echo isActive('formationen', $pages, $currentPage); ?>" href="formationen.php">
+                        <i class="bi bi-collection"></i> Formationen
+                    </a></li>
+                    <?php endif; ?>
+                    <?php if ($navBmv && $bmvOnlineNav): ?>
+                    <li><a class="nav-link <?php echo $currentPage === 'bmv_daten' ? 'active' : ''; ?>" href="bmv_daten.php">
                         <i class="bi bi-cloud"></i> BMV Online
                         <?php if ($bmvNavNeu > 0): ?>
                         <span class="badge bg-warning text-dark ms-1" title="Neue Daten im BMV"><?php echo $bmvNavNeu; ?></span>
                         <?php endif; ?>
                     </a></li>
-                    <li><a class="nav-link <?php echo $currentPage === 'bmv_daten' ? 'active' : ''; ?>" href="bmv_daten.php" style="padding-left:28px;font-size:12px">
-                        <i class="bi bi-cloud-download"></i> BMV Daten holen
-                    </a></li>
-                    <li><a class="nav-link <?php echo $currentPage === 'bmv_jahresbericht' ? 'active' : ''; ?>" href="bmv_jahresbericht.php" style="padding-left:28px;font-size:12px">
-                        <i class="bi bi-file-earmark-text"></i> Jahresbericht
-                    </a></li>
-                    <?php else: ?>
+                    <?php endif; ?>
+                    <?php if ($navBmv): ?>
                     <li><a class="nav-link <?php echo $currentPage === 'bmv_jahresbericht' ? 'active' : ''; ?>" href="bmv_jahresbericht.php">
                         <i class="bi bi-file-earmark-text"></i> BMV-Jahresbericht
                     </a></li>
@@ -840,15 +833,43 @@ function isActive($page, $pages, $current) {
             </div>
             <?php endif; ?>
 
-            <div class="nav-group">
-                <div class="nav-label">Hilfe</div>
+            <div class="nav-group nav-fuss">
                 <ul class="nav flex-column">
                     <li><a class="nav-link" href="docs/">
-                        <i class="bi bi-person-gear"></i> Dokumentation
+                        <i class="bi bi-question-circle"></i> Dokumentation
                     </a></li>
                 </ul>
             </div>
         </nav>
+        <script>
+        // Menügruppen ein-/ausklappen: offen ist die Gruppe der aktuellen Seite und was man selbst geöffnet hat (bleibt gespeichert)
+        (function () {
+            var SCHLUESSEL = 'syncopa_menue_offen', offen;
+            try { offen = JSON.parse(localStorage.getItem(SCHLUESSEL) || 'null'); } catch (e) { offen = null; }
+            if (!Array.isArray(offen)) offen = ['Organisation']; // erster Besuch: die meistgenutzte Gruppe offen
+            document.querySelectorAll('#sidebar .nav-group').forEach(function (g) {
+                var label = g.querySelector('.nav-label');
+                if (!label) return;
+                var name = label.textContent.trim();
+                g.classList.add('einklappbar');
+                label.setAttribute('role', 'button');
+                label.setAttribute('tabindex', '0');
+                var aktiv = !!g.querySelector('.nav-link.active');
+                var auf = aktiv || (offen ? offen.indexOf(name) !== -1 : false);
+                g.classList.toggle('zu', !auf);
+                label.setAttribute('aria-expanded', auf ? 'true' : 'false');
+                function umschalten() {
+                    var zu = g.classList.toggle('zu');
+                    label.setAttribute('aria-expanded', zu ? 'false' : 'true');
+                    var liste = [];
+                    document.querySelectorAll('#sidebar .nav-group.einklappbar:not(.zu) .nav-label').forEach(function (l) { liste.push(l.textContent.trim()); });
+                    try { localStorage.setItem(SCHLUESSEL, JSON.stringify(liste)); } catch (e) {}
+                }
+                label.addEventListener('click', umschalten);
+                label.addEventListener('keydown', function (e) { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); umschalten(); } });
+            });
+        })();
+        </script>
     </aside>
     
     <header class="topbar">
