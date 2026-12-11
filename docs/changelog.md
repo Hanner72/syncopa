@@ -1,5 +1,12 @@
 # Changelog
 
+## [2.31.1]
+
+### Geändert
+
+- Homepage, Musiker-Seite: Musiker stehen nur noch im Register ihres Hauptinstruments (Stern in der Laufbahn; ohne Stern das zuletzt begonnene, das gerade gespielt wird), nicht mehr bei jedem eingetragenen Instrument. Funktionen und „Register selbst wählen“ beim Mitglied gelten wie bisher
+- Homepage → Musiker: Liste der Personen mit mehreren Instrumenten, aber ohne markiertes Hauptinstrument (mit Link zum Mitglied)
+
 ## [2.31.0]
 
 ### Hinzugefügt

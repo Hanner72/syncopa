@@ -2,7 +2,7 @@
 // classes/HomepageMusiker.php
 // Musiker-Seite der Homepage:
 // - Funktionäre: laufende BMV-Funktionen, Auswahl und Reihenfolge in der Einstellung hp_funktionen (Nummern, mit Komma)
-// - Register: Homepage-Register (hp_register) mit Foto; hinein kommt, wer eines der zugeordneten Instrumente spielt
+// - Register: Homepage-Register (hp_register) mit Foto; hinein kommt, wer eines der zugeordneten Instrumente als Hauptinstrument spielt
 //   oder eine der zugeordneten Funktionen hat (hp_register_inhalt) – auch in mehrere Register.
 //   Beim Mitglied lassen sich die Register auch fest wählen (homepage_register_fest + hp_register_mitglied).
 // Gezeigt werden nur aktive Mitglieder (Mitgliedsart zählt als aktiv, kein Gast) mit „auf der Homepage zeigen“.
@@ -58,11 +58,33 @@ class HomepageMusiker {
         return array_values(array_filter(array_map('intval', explode(',', Homepage::wert('hp_funktionen')))));
     }
 
-    /** Instrumententypen je Mitglied: [mitglied_id => [instrument_typ_id]] */
+    /** Mitglieder, bei denen mehrere Instrumente, aber keines als Hauptinstrument markiert ist (Hinweis in der Verwaltung) */
+    private static array $ohneHaupt = [];
+
+    /**
+     * Hauptinstrument je Mitglied: [mitglied_id => [instrument_typ_id]] – für die Register auf der Homepage.
+     * Zählt das als Hauptinstrument markierte (Stern in der Laufbahn), sonst das zuletzt begonnene, das gerade gespielt wird.
+     * Beendete Instrumente (bis-Datum vorbei) zählen nur, wenn es kein laufendes gibt – dann das zuletzt beendete.
+     */
     public static function instrumente(): array {
+        $zeilen = self::db()->fetchAll(
+            "SELECT mitglied_id, instrument_typ_id, hauptinstrument FROM mitglied_instrumente
+             WHERE instrument_typ_id IS NOT NULL
+             ORDER BY mitglied_id, (bis_datum IS NULL OR bis_datum >= CURDATE()) DESC, hauptinstrument DESC,
+                      COALESCE(bis_datum, '9999-12-31') DESC, seit_datum IS NULL, seit_datum DESC, id DESC");
         $i = [];
-        foreach (self::db()->fetchAll("SELECT DISTINCT mitglied_id, instrument_typ_id FROM mitglied_instrumente WHERE instrument_typ_id IS NOT NULL") as $r) {
-            $i[(int)$r['mitglied_id']][] = (int)$r['instrument_typ_id'];
+        $anzahl = [];
+        self::$ohneHaupt = [];
+        foreach ($zeilen as $r) {
+            $mid = (int)$r['mitglied_id'];
+            $anzahl[$mid][(int)$r['instrument_typ_id']] = true;
+            if (isset($i[$mid])) continue;
+            $i[$mid] = [(int)$r['instrument_typ_id']];
+            if (!(int)$r['hauptinstrument']) self::$ohneHaupt[$mid] = true;
+        }
+        // Nur ein Instrument: eindeutig, auch ohne Markierung
+        foreach (array_keys(self::$ohneHaupt) as $mid) {
+            if (count($anzahl[$mid]) < 2) unset(self::$ohneHaupt[$mid]);
         }
         return $i;
     }
@@ -156,7 +178,13 @@ class HomepageMusiker {
         }
         $ohne = array_values(array_diff_key($mitglieder, $zugeordnet));
         $sortiere($ohne);
-        return ['vorstand' => array_values($vorstand), 'register' => $register, 'ohne_register' => $ohne, 'anzahl' => count($mitglieder)];
+        // Mehrere Instrumente ohne markiertes Hauptinstrument (nur automatisch zugeordnete)
+        $ohneHaupt = [];
+        foreach (array_keys(self::$ohneHaupt) as $mid) {
+            if (isset($mitglieder[$mid]) && empty($mitglieder[$mid]['homepage_register_fest'])) $ohneHaupt[] = $mitglieder[$mid];
+        }
+        $sortiere($ohneHaupt);
+        return ['vorstand' => array_values($vorstand), 'register' => $register, 'ohne_register' => $ohne, 'ohne_hauptinstrument' => $ohneHaupt, 'anzahl' => count($mitglieder)];
     }
 
     /**

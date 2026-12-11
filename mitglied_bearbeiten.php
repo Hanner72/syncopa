@@ -446,7 +446,7 @@ include 'includes/header.php';
                         <label class="form-label small mb-1">Register auf der Musiker-Seite</label>
                         <div class="form-check small">
                             <input class="form-check-input" type="radio" name="hp_register_modus" id="hp_register_auto" value="auto" <?php echo $hpFest ? '' : 'checked'; ?>>
-                            <label class="form-check-label" for="hp_register_auto">Automatisch (nach Instrument bzw. Funktion)</label>
+                            <label class="form-check-label" for="hp_register_auto">Automatisch (nach Hauptinstrument bzw. Funktion)</label>
                             <div class="form-text mt-0"><?php echo $hpAutoNamen ? 'Derzeit: ' . htmlspecialchars(implode(', ', $hpAutoNamen)) : ($hpMid ? 'Derzeit in keinem Register' : 'Nach dem Speichern'); ?></div>
                         </div>
                         <div class="form-check small">

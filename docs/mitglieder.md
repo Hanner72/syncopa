@@ -97,7 +97,7 @@ Ist die [Vereins-Homepage](homepage.md) eingeschaltet, gibt es beim Bearbeiten r
 
 - **Auf der Homepage zeigen** – Name (und Homepage-Foto) auf der Musiker-Seite der Homepage. Nur mit Zustimmung; ausgeschaltet erscheint die Person nirgends.
 - **Homepage-Foto** – eigenes Foto für die Homepage; das Foto aus dem BMV wird dort nie gezeigt.
-- **Register auf der Musiker-Seite** – *Automatisch* (nach Instrument bzw. Funktion; die derzeitigen Register stehen darunter) oder *Selbst wählen*: dann erscheint die Person genau in den angehakten Homepage-Registern. Kein Häkchen = in keinem Register.
+- **Register auf der Musiker-Seite** – *Automatisch* (nach Hauptinstrument bzw. Funktion; die derzeitigen Register stehen darunter) oder *Selbst wählen*: dann erscheint die Person genau in den angehakten Homepage-Registern. Kein Häkchen = in keinem Register.
 
 ### Zwischen Mitgliedern blättern
 
