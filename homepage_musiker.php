@@ -130,6 +130,14 @@ include 'includes/header.php';
             </fieldset>
         </form>
 
+        <?php if (!empty($d['ohne_hauptinstrument'])): ?>
+        <div class="card mb-3"><div class="card-header"><h5 class="mb-0 text-warning-emphasis"><i class="bi bi-star"></i> Kein Hauptinstrument markiert (<?php echo count($d['ohne_hauptinstrument']); ?>)</h5></div>
+            <div class="card-body small">
+                <?php foreach ($d['ohne_hauptinstrument'] as $i => $m): ?><?php echo $i ? ', ' : ''; ?><a href="mitglied_detail.php?id=<?php echo (int)$m['id']; ?>#laufbahn"><?php echo $h(HomepageMusiker::vollerName($m)); ?></a><?php endforeach; ?>
+                <div class="text-muted mt-1">Diese Personen haben mehrere Instrumente, aber keines mit Stern. Auf der Homepage stehen sie beim zuletzt begonnenen Instrument, das sie gerade spielen. Name anklicken und in der Laufbahn beim Instrument „Hauptinstrument“ anhaken.</div>
+            </div></div>
+        <?php endif; ?>
+
         <?php if ($d['ohne_register']): ?>
         <div class="card"><div class="card-header"><h5 class="mb-0 text-warning-emphasis"><i class="bi bi-exclamation-triangle"></i> In keinem Register (<?php echo count($d['ohne_register']); ?>)</h5></div>
             <div class="card-body small">
@@ -148,7 +156,7 @@ include 'includes/header.php';
                 <?php endif; ?>
             </div>
             <div class="card-body">
-                <p class="small text-muted">Ein Register auf der Homepage kann mehrere Instrumente und Funktionen zusammenfassen (z. B. „Kapellmeister, Stabführer, Marketenderin“). Wer eines davon hat, steht darin – auch in mehreren Registern.</p>
+                <p class="small text-muted">Ein Register auf der Homepage kann mehrere Instrumente und Funktionen zusammenfassen (z. B. „Kapellmeister, Stabführer, Marketenderin“). Musiker stehen im Register ihres <strong>Hauptinstruments</strong>; Funktionen gelten zusätzlich (dadurch auch in mehreren Registern). Beim Mitglied lässt sich das Register auch selbst wählen.</p>
                 <div id="registerListe">
                 <?php foreach ($register as $r): ?>
                     <details class="border rounded mb-2" data-id="<?php echo (int)$r['id']; ?>">
