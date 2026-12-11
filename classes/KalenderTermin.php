@@ -18,10 +18,10 @@ class KalenderTermin {
         $sql = "SELECT kt.*, b.benutzername as erstellt_von_name
                 FROM kalender_termine kt
                 LEFT JOIN benutzer b ON kt.erstellt_von = b.id
-                WHERE start_datum BETWEEN ? AND ?
+                WHERE start_datum <= ? AND COALESCE(ende_datum, start_datum) >= ?
                 ORDER BY start_datum";
-        
-        return $this->db->fetchAll($sql, [$start, $end]);
+        // Alle Termine, die den Zeitraum berühren (auch mehrtägige, die vorher beginnen)
+        return $this->db->fetchAll($sql, [$end, $start]);
     }
     
     /**
@@ -112,8 +112,10 @@ class KalenderTermin {
                 'textColor' => '#ffffff'
             ];
             
-            if ($termin['ende_datum']) {
-                $event['end'] = $termin['ende_datum'];
+            // Ganztägig: FullCalendar erwartet das Ende exklusiv (Tag nach dem letzten Tag)
+            $kalenderEnde = TerminZeitraum::kalenderEnde($termin['start_datum'], $termin['ende_datum'], $termin['ganztaegig']);
+            if ($kalenderEnde) {
+                $event['end'] = $kalenderEnde;
             }
             
             // Extended Props für Modal

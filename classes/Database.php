@@ -16,7 +16,11 @@ class Database {
             
             $this->conn = new PDO($dsn, DB_USER, DB_PASS, $options);
         } catch (PDOException $e) {
-            die("Datenbankverbindung fehlgeschlagen: " . $e->getMessage());
+            // Technische Details nur ins Fehlerprotokoll, nicht an den Besucher
+            error_log("Syncopa: Datenbankverbindung fehlgeschlagen: " . $e->getMessage());
+            if (PHP_SAPI === 'cli') die("Datenbankverbindung fehlgeschlagen: " . $e->getMessage() . "\n");
+            http_response_code(503);
+            die("Die Datenbank ist gerade nicht erreichbar. Bitte später noch einmal versuchen.");
         }
     }
     
@@ -33,8 +37,11 @@ class Database {
     
     public function query($sql, $params = []) {
         try {
+            // Protokoll (wer hat was gemacht): Name eines zu löschenden Datensatzes vorher sichern, Änderung danach merken
+            $name = Protokoll::vorher($sql, $params);
             $stmt = $this->conn->prepare($sql);
             $stmt->execute($params);
+            Protokoll::merken($sql, $params, $stmt, $name);
             return $stmt;
         } catch (PDOException $e) {
             error_log("Datenbankfehler: " . $e->getMessage());
@@ -59,14 +66,17 @@ class Database {
     }
     
     public function beginTransaction() {
+        Protokoll::transaktionBeginnt();
         return $this->conn->beginTransaction();
     }
     
     public function commit() {
+        Protokoll::transaktionEndet(false);
         return $this->conn->commit();
     }
     
     public function rollback() {
+        Protokoll::transaktionEndet(true);
         return $this->conn->rollBack();
     }
 }
