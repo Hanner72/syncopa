@@ -102,7 +102,7 @@ class Ausrueckung {
 
         $sql = "SELECT id, titel, start_datum, ende_datum,
                 typ, status, ganztaegig, ort, beschreibung, treffpunkt,
-                treffpunkt_zeit, uniform, notizen, adresse, adresse_plz, adresse_ort, akm_gemeldet_am
+                treffpunkt_zeit, uniform, notizen, adresse, adresse_plz, adresse_ort, akm_gemeldet_am, bmv_proben_id
                 FROM ausrueckungen
                 WHERE start_datum <= ? AND COALESCE(ende_datum, start_datum) >= ?{$andFormation}
                 ORDER BY start_datum";
@@ -147,7 +147,8 @@ class Ausrueckung {
                 'uniform' => (bool)$ausrueckung['uniform'],
                 'notizen' => $ausrueckung['notizen'],
                 'status' => $ausrueckung['status'],
-                'akm_gemeldet' => !empty($ausrueckung['akm_gemeldet_am'])
+                'akm_gemeldet' => !empty($ausrueckung['akm_gemeldet_am']),
+                'im_bmv' => !empty($ausrueckung['bmv_proben_id']) && BmvAbgleich::aktiv()
             ];
             
             $events[] = $event;
@@ -190,6 +191,12 @@ class Ausrueckung {
         return ($wert === null || trim((string)$wert) === '') ? null : $wert;
     }
 
+    /** Haken „In den BMV übertragen“ speichern, falls er im Formular stand. Nach der AKM-Meldung unveränderlich. */
+    private function bmvSendenSetzen(int $id, array $data): void {
+        if (!array_key_exists('bmv_senden', $data)) return;
+        $this->db->execute("UPDATE ausrueckungen SET bmv_senden = ? WHERE id = ? AND akm_gemeldet_am IS NULL", [$data['bmv_senden'] ? 1 : 0, $id]);
+    }
+
     public function create($data) {
         $formationId = $data['formation_id'] ?? Session::getFormationId();
 
@@ -224,6 +231,8 @@ class Ausrueckung {
         // Homepage: Vorbelegung nach Typ (Konzert, Fest … öffentlich; Probe nicht)
         $this->db->execute("UPDATE ausrueckungen SET homepage = ? WHERE id = ?",
             [array_key_exists('homepage', $data) ? (int)$data['homepage'] : Homepage::standardFuerTyp($data['typ'] ?? null), $id]);
+
+        $this->bmvSendenSetzen((int)$id, $data);
 
         if (GOOGLE_CALENDAR_ENABLED && !empty($data['google_sync'])) {
             $this->syncToGoogleCalendar($id);
@@ -277,6 +286,7 @@ class Ausrueckung {
 
         // Anmeldeliste an die (evtl. geänderte) Formation anpassen
         $this->anwesenheitErgaenzen((int)$id);
+        $this->bmvSendenSetzen((int)$id, $data);
         BmvAbgleich::vormerken((int)$id);
         
         // Google Calendar Event aktualisieren

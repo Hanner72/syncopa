@@ -129,6 +129,7 @@ CREATE TABLE IF NOT EXISTS `ausrueckungen` (
   `veranstalter_strasse` varchar(150) DEFAULT NULL,
   `veranstalter_plz` varchar(15) DEFAULT NULL,
   `veranstalter_ort` varchar(150) DEFAULT NULL,
+  `bmv_senden` tinyint(1) NOT NULL DEFAULT 1 COMMENT 'Haken In den BMV übertragen',
   `bmv_offen` tinyint(1) NOT NULL DEFAULT 0 COMMENT 'zum Übertragen an den BMV vorgemerkt',
   `bmv_stand` mediumtext DEFAULT NULL COMMENT 'zuletzt abgeglichener BMV-Stand (JSON)',
   `bmv_versuch_am` datetime DEFAULT NULL,

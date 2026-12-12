@@ -346,6 +346,10 @@ class BmvAbgleich {
             $id = (int)$t['id'];
             $b  = $t['bmv_proben_id'] ? ($je[$t['bmv_proben_id']] ?? null) : null;
             try {
+                if (!$t['bmv_senden']) {
+                    self::zurueckziehen($api, $t, $b, $e);
+                    continue;
+                }
                 if ($t['akm_gemeldet_am'] || ($b && $b['akm_gemeldet']) || (!$b && $t['status'] === 'abgesagt')) {
                     $db->execute("UPDATE ausrueckungen SET bmv_offen = 0, bmv_fehler = NULL WHERE id = ?", [$id]);
                     continue;
@@ -372,6 +376,23 @@ class BmvAbgleich {
                 $e['fehler'][] = date('d.m.Y', strtotime($t['start_datum'])) . ' ' . $t['titel'] . ': ' . $f->getMessage();
             }
         }
+    }
+
+    /** Haken „In den BMV übertragen“ entfernt: den Eintrag im BMV löschen, die Ausrückung in Syncopa bleibt */
+    private static function zurueckziehen(BmvApi $api, array $t, ?array $b, array &$e): void {
+        $db = self::db();
+        $id = (int)$t['id'];
+        if ($b && $b['akm_gemeldet']) {
+            $db->execute("UPDATE ausrueckungen SET bmv_offen = 0, bmv_fehler = NULL, bmv_versuch_am = NULL, bmv_senden = 1 WHERE id = ?", [$id]);
+            $e['fehler'][] = date('d.m.Y', strtotime($t['start_datum'])) . ' ' . $t['titel'] . ': im BMV nicht gelöscht, weil schon an die AKM gemeldet';
+            return;
+        }
+        $db->execute("UPDATE ausrueckungen SET bmv_offen = 0, bmv_versuch_am = NOW() WHERE id = ?", [$id]);
+        if ($t['bmv_proben_id']) {
+            $api->probeLoeschen($t['bmv_proben_id']);
+            $e['geloescht']++;
+        }
+        $db->execute("UPDATE ausrueckungen SET bmv_proben_id = NULL, bmv_stand = NULL, bmv_uebertragen_am = NULL, bmv_fehler = NULL, bmv_versuch_am = NULL WHERE id = ?", [$id]);
     }
 
     /** In Syncopa gelöschte Ausrückungen auch im BMV löschen. Was inzwischen an die AKM gemeldet ist, bleibt stehen. */
@@ -641,6 +662,7 @@ class BmvAbgleich {
     public static function fehltFuerAkm(array $t): array {
         if (!$t['akm_pflichtig'] || $t['typ'] === 'Probe') return [];
         $f = [];
+        if (!$t['bmv_senden']) $f[] = 'Haken „In den BMV übertragen“';
         if (trim((string)$t['veranstalter']) === '') $f[] = 'Veranstalter';
         if (!$t['ende_datum'] || BmvProben::ohneUhrzeit($t)) $f[] = 'Beginn und Ende';
         if (trim((string)$t['ort']) === '') $f[] = 'Ort';

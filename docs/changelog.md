@@ -1,5 +1,19 @@
 # Changelog
 
+## [2.34.0]
+
+### Hinzugefügt
+
+- Ausrückungen: Haken „In den BMV übertragen“ (bei neuen gesetzt). Ohne Haken bleibt die Ausrückung nur in Syncopa; wird er später entfernt, wird der Eintrag im BMV gelöscht. Nach der AKM-Meldung nicht mehr änderbar
+
+### Geändert
+
+- Ausrückungen: In der Anwesenheitsliste hat jedes Mitglied die Knöpfe „Ja“, „Ungewiss“ und „Nein“ statt der Auswahlliste. „Nein“ fragt in einem Fenster nach dem Grund, ebenso bei „Meine Anmeldung“
+
+### Bugs
+
+- „Meine Anmeldung“ auf der Seite der Ausrückung: Eine Absage wurde ohne Grund gespeichert, ein vorhandener Grund ging dabei verloren
+
 ## [2.33.0]
 
 ### Hinzugefügt

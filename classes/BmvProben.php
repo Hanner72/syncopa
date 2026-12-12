@@ -142,6 +142,7 @@ class BmvProben {
             if (isset($zuTermin[$j])) continue;
             $t['grund'] = match (true) {
                 $t['status'] === 'abgesagt'                => 'abgesagt',
+                !$t['bmv_senden']                          => 'ohne_haken',
                 substr($t['start_datum'], 0, 10) > $heute  => 'kommt_noch',
                 default                                    => 'fehlt',
             };
@@ -224,7 +225,7 @@ class BmvProben {
         foreach (array_unique(array_map(fn($b) => (int)substr($b['datum'], 0, 4), $frei)) as $jahr) {
             foreach (self::zuordnen($frei, $jahr, true)['paare'] as [$b, $t]) {
                 if ($t['bmv_proben_id']) continue;
-                $db->execute("UPDATE ausrueckungen SET bmv_proben_id = ?, akm_gemeldet_am = ? WHERE id = ?", [$b['id'], $b['akm_gemeldet'], (int)$t['id']]);
+                $db->execute("UPDATE ausrueckungen SET bmv_proben_id = ?, akm_gemeldet_am = ?, bmv_senden = 1 WHERE id = ?", [$b['id'], $b['akm_gemeldet'], (int)$t['id']]); // steht im BMV, also Haken setzen
             }
         }
         self::standMerken();
@@ -282,7 +283,7 @@ class BmvProben {
     private static function termine(int $jahr, bool $alle = false): array {
         $filter = $alle ? ['condition' => '', 'params' => []] : Formation::getFilterCondition(Session::getFormationId(), 'a');
         return Database::getInstance()->fetchAll(
-            "SELECT a.id, a.titel, a.typ, a.start_datum, a.ende_datum, a.ganztaegig, a.ort, a.adresse, a.adresse_plz, a.adresse_ort, a.status, a.bmv_anlass, a.probenart, a.bmv_proben_id,
+            "SELECT a.id, a.titel, a.typ, a.start_datum, a.ende_datum, a.ganztaegig, a.ort, a.adresse, a.adresse_plz, a.adresse_ort, a.status, a.bmv_anlass, a.probenart, a.bmv_proben_id, a.bmv_senden,
                     a.akm_pflichtig, a.akm_kopfquote, a.veranstalter, a.veranstalter_strasse, a.veranstalter_plz, a.veranstalter_ort, a.akm_gemeldet_am
              FROM ausrueckungen a WHERE YEAR(a.start_datum) = ?" . ($filter['condition'] ? ' AND ' . $filter['condition'] : '') . "
              ORDER BY a.start_datum, a.id",

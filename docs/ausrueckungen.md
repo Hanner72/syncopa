@@ -128,10 +128,11 @@ Die Anmeldeliste, die Zähler und die Karten „Zusagen“ / „Absagen“ aktua
 
 ![Anmeldeliste am Handy](screenshots/ausrueckungen6.png)
 
-- Der Status jedes Mitglieds kann direkt in der Liste geändert werden – **die Änderung wird sofort gespeichert** („✓ Gespeichert“ unter der Zeile)
-- Ein dezenter Farbstreifen links am Status zeigt die Wahl: grün zugesagt, gelb ungewiss, rot abgesagt
-- Das Feld **Grund** erscheint nur bei einer Absage oder wenn schon ein Grund eingetragen ist; es wird kurz nach dem Tippen gespeichert
-- Am Handy stehen Status und Grund untereinander, „Gemeldet am“ steht unter dem Namen
+- Bei jedem Mitglied stehen die Knöpfe **Ja**, **Ungewiss** und **Nein**. Die Wahl wird **sofort gespeichert** („✓ Gespeichert“ unter der Zeile)
+- **Nein** öffnet ein Fenster für den Grund. Er ist freiwillig, ohne Grund gilt die Absage als unentschuldigt. Mit **Abbrechen** bleibt alles, wie es war
+- Der Grund steht unter den Knöpfen. Ein Klick darauf (oder noch einmal auf **Nein**) ändert ihn. Bei **Ja** und **Ungewiss** wird er entfernt
+- Der Pfeil neben den Knöpfen setzt auf „Keine Antwort“ zurück
+- Am Handy steht „Gemeldet am“ unter dem Namen
 
 ---
 
@@ -214,7 +215,7 @@ Fehlt für die Meldung noch etwas (Veranstalter, Zeiten, Ort oder Stücke), steh
 
 ## Abgleich mit dem BMV
 
-Ist der [automatische Abgleich](bmv-daten.md#automatischer-abgleich-der-ausrückungen) eingeschaltet, wird jede gespeicherte Ausrückung an den BMV übertragen. Einmal am Tag und nach jeder Anmeldung holt Syncopa die Einträge des laufenden Jahres. Oben auf der Seite steht der letzte Abgleich mit dem Knopf **Jetzt abgleichen**.
+Ist der [automatische Abgleich](bmv-daten.md#automatischer-abgleich-der-ausrückungen) eingeschaltet, wird jede gespeicherte Ausrückung mit dem Haken **In den BMV übertragen** an den BMV übertragen. Ohne Haken bleibt sie nur in Syncopa; entfernst du ihn später, wird der Eintrag im BMV gelöscht. Einmal am Tag und nach jeder Anmeldung holt Syncopa die Einträge des laufenden Jahres. Oben auf der Seite steht der letzte Abgleich mit dem Knopf **Jetzt abgleichen**.
 
 ## Sperre nach der AKM-Meldung
 
