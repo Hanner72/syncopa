@@ -78,7 +78,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && !isset($error)) {
         }
 
         // Checkboxen (die nicht in POST sind wenn nicht angeklickt)
-        $checkboxen = ['telemetry_enabled', 'bmv_aktiv'];
+        $checkboxen = ['telemetry_enabled', 'bmv_aktiv', 'bmv_ausrueckungen_abgleich'];
         foreach ($checkboxen as $checkbox) {
             $wert = isset($_POST[$checkbox]) ? '1' : '0';
             $db->execute(
@@ -358,8 +358,8 @@ include 'includes/header.php';
         </div>
         <div class="card-body">
             <p class="text-muted small mb-3">
-                Zugangsdaten für den Datenservice des Blasmusikverbands. Syncopa holt damit nur Daten aus dem BMV,
-                im BMV wird nichts geändert. Ohne Eingabe funktioniert Syncopa wie bisher.
+                Zugangsdaten für den Datenservice des Blasmusikverbands. Syncopa holt damit Daten aus dem BMV.
+                Geändert werden im BMV nur Proben und Ausrückungen, und nur wenn der automatische Abgleich eingeschaltet ist. Ohne Eingabe funktioniert Syncopa wie bisher.
             </p>
 
             <div class="p-3 border rounded mb-3">
@@ -371,6 +371,16 @@ include 'includes/header.php';
                 <div class="text-muted small mt-1">
                     Schaltet alle BMV-Funktionen auf einmal frei bzw. ab (Daten holen und Prüfung auf neue Daten).
                     Die Zugangsdaten bleiben dabei gespeichert.
+                </div>
+                <div class="form-check form-switch mt-3">
+                    <input class="form-check-input" type="checkbox" id="bmv_ausrueckungen_abgleich" name="bmv_ausrueckungen_abgleich" value="1"
+                           <?php echo ($settings['bmv_ausrueckungen_abgleich'] ?? '0') === '1' ? 'checked' : ''; ?>>
+                    <label class="form-check-label fw-semibold" for="bmv_ausrueckungen_abgleich">Ausrückungen automatisch mit dem BMV abgleichen</label>
+                </div>
+                <div class="text-muted small mt-1">
+                    Jede gespeicherte Ausrückung wird samt Anwesenheit und Stücken an den BMV übertragen. Einmal am Tag und nach jeder Anmeldung
+                    holt Syncopa die Einträge des laufenden Jahres und legt fehlende Ausrückungen an.
+                    <strong>Nur in einer Installation einschalten</strong>, nicht zusätzlich auf einem Testserver: beide würden in denselben BMV-Verein schreiben.
                 </div>
             </div>
 

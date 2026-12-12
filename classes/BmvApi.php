@@ -1,7 +1,7 @@
 <?php
 // classes/BmvApi.php
 // BMV-Datenservice (ÖBV): Zugriff per HTTP Basic Auth, Zugangsdaten aus den Einstellungen.
-// Nur lesend: Syncopa holt Daten aus dem BMV, schreibt aber nie etwas dorthin (nur GET-Anfragen).
+// Syncopa liest aus dem BMV; geschrieben werden nur Proben und Ausrückungen (/api/Proben), siehe probeSenden() und BmvAbgleich.
 
 class BmvApi {
     private bool $aktiv;
@@ -66,6 +66,38 @@ class BmvApi {
             throw new RuntimeException('Unerwartete Antwort vom BMV-Datenservice.');
         }
         return $data;
+    }
+
+    /**
+     * Probe/Ausrückung im BMV anlegen (POST) oder ändern (PUT). Andere Zugriffspunkte gibt es bewusst nicht.
+     * Achtung: PUT ersetzt den ganzen Eintrag – fehlende Felder werden im BMV geleert. Immer alle Felder senden.
+     */
+    public function probeSenden(array $eintrag, ?string $id = null): array {
+        if ($id !== null && !preg_match('/^[0-9a-f-]{36}$/i', $id)) throw new RuntimeException('Ungültige BMV-Nummer.');
+        $json = json_encode($eintrag, JSON_UNESCAPED_UNICODE);
+        if ($json === false) throw new RuntimeException('Die Daten konnten nicht für den BMV aufbereitet werden.');
+        [$code, $body, $err, $header] = $this->anfrage($this->baseUrl . '/api/Proben' . ($id !== null ? '/' . $id : ''),
+            array_merge($this->kopfzeilen(), ['Content-Type: application/json']), $id !== null ? 'PUT' : 'POST', $json);
+        $this->pruefeAntwort($code, $body, $err, $header);
+        $daten = json_decode($body, true);
+        if (!is_array($daten) || empty($daten['id'])) throw new RuntimeException('Unerwartete Antwort vom BMV-Datenservice.');
+        return $daten;
+    }
+
+    /** Probe/Ausrückung im BMV löschen. Gibt es sie dort nicht mehr, ist das kein Fehler. */
+    public function probeLoeschen(string $id): void {
+        if (!preg_match('/^[0-9a-f-]{36}$/i', $id)) throw new RuntimeException('Ungültige BMV-Nummer.');
+        [$code, $body, $err, $header] = $this->anfrage($this->baseUrl . '/api/Proben/' . $id, $this->kopfzeilen(), 'DELETE');
+        if ($code !== 404) $this->pruefeAntwort($code, $body, $err, $header);
+    }
+
+    /** Einen einzelnen Eintrag frisch aus dem BMV holen */
+    public function probe(string $id): array {
+        if (!preg_match('/^[0-9a-f-]{36}$/i', $id)) throw new RuntimeException('Ungültige BMV-Nummer.');
+        $d = $this->get('/api/Proben/' . $id);
+        $d = isset($d[0]) && is_array($d[0]) ? $d[0] : $d;
+        if (empty($d['id'])) throw new RuntimeException('Der Eintrag wurde im BMV nicht gefunden.');
+        return $d;
     }
 
     /**
@@ -153,11 +185,11 @@ class BmvApi {
     }
 
     /**
-     * Führt eine GET-Anfrage aus (andere Methoden gibt es bewusst nicht): cURL wenn vorhanden, sonst allow_url_fopen (wie bei den Updates).
+     * Führt eine Anfrage aus (normalerweise GET; POST/PUT nur über probeSenden): cURL wenn vorhanden, sonst allow_url_fopen (wie bei den Updates).
      * Liefert zusätzlich die Antwort-Header, da die eigentliche Fehlerursache (z.B. bei einem nackten
      * 403 ohne Antworttext) manchmal nur dort steht.
      */
-    private function anfrage(string $url, array $kopfzeilen): array {
+    private function anfrage(string $url, array $kopfzeilen, string $methode = 'GET', ?string $inhalt = null): array {
         if (function_exists('curl_init')) {
             $antwortHeader = [];
             $ch = curl_init($url);
@@ -172,6 +204,10 @@ class BmvApi {
                     return strlen($zeile);
                 },
             ];
+            if ($methode !== 'GET') {
+                unset($optionen[CURLOPT_HTTPGET]);
+                $optionen += [CURLOPT_CUSTOMREQUEST => $methode, CURLOPT_POSTFIELDS => (string)$inhalt];
+            }
             curl_setopt_array($ch, $optionen);
             $antwort = curl_exec($ch);
             $code    = (int)curl_getinfo($ch, CURLINFO_HTTP_CODE);
@@ -180,7 +216,8 @@ class BmvApi {
             return [$code, $antwort, $err, $antwortHeader];
         }
         if (ini_get('allow_url_fopen')) {
-            $http = ['method' => 'GET', 'header' => implode("\r\n", $kopfzeilen), 'timeout' => 30, 'ignore_errors' => true];
+            $http = ['method' => $methode, 'header' => implode("\r\n", $kopfzeilen), 'timeout' => 30, 'ignore_errors' => true];
+            if ($inhalt !== null) $http['content'] = $inhalt;
             $ctx      = stream_context_create(['http' => $http]);
             $antwort  = @file_get_contents($url, false, $ctx);
             $code     = 0;

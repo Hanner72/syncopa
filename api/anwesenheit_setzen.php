@@ -38,6 +38,12 @@ if (!$benutzer || !$benutzer['mitglied_id']) {
 $mitgliedId = $benutzer['mitglied_id'];
 
 $ausrueckungObj = new Ausrueckung();
-$ausrueckungObj->setAnwesenheit($ausrueckungId, $mitgliedId, $status, $grund);
+try {
+    $ausrueckungObj->setAnwesenheit($ausrueckungId, $mitgliedId, $status, $grund);
+} catch (AusrueckungGesperrt $e) {
+    http_response_code(409);
+    echo json_encode(['success' => false, 'message' => $e->getMessage()]);
+    exit;
+}
 
 echo json_encode(['success' => true, 'status' => $status]);

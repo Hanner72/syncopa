@@ -7,11 +7,11 @@ class HomepageTermine {
 
     private const SQL = "
         SELECT CONCAT('a', a.id) AS kennung, a.id, a.titel, a.beschreibung, a.typ, a.start_datum, a.ende_datum, a.ganztaegig,
-               a.ort, a.adresse, a.treffpunkt, a.treffpunkt_zeit, a.status, a.erstellt_am, a.aktualisiert_am
+               a.ort, a.adresse, a.adresse_plz, a.adresse_ort, a.treffpunkt, a.treffpunkt_zeit, a.status, a.erstellt_am, a.aktualisiert_am
         FROM ausrueckungen a WHERE a.homepage = 1
         UNION ALL
         SELECT CONCAT('k', k.id), k.id, k.titel, k.beschreibung, k.typ, k.start_datum, k.ende_datum, k.ganztaegig,
-               k.ort, NULL, NULL, NULL, NULL, k.erstellt_am, k.aktualisiert_am
+               k.ort, NULL, NULL, NULL, NULL, NULL, NULL, k.erstellt_am, k.aktualisiert_am
         FROM kalender_termine k WHERE k.homepage = 1";
 
     /** Kommende Termine (inkl. heute laufender) */
@@ -58,8 +58,9 @@ class HomepageTermine {
         $start = strtotime($t['start_datum']);
         $ende = $t['ende_datum'] ? strtotime($t['ende_datum']) : null;
         $ort = trim((string)$t['ort']);
-        if (!empty($t['adresse']) && stripos($ort, trim($t['adresse'])) === false) {
-            $ort = trim($ort . ($ort !== '' ? ', ' : '') . trim($t['adresse']));
+        $adresse = Ausrueckung::adresse($t);
+        if ($adresse !== '' && stripos($ort, $adresse) === false) {
+            $ort = trim($ort . ($ort !== '' ? ', ' : '') . $adresse);
         }
         $treffpunkt = trim((string)($t['treffpunkt'] ?? ''));
         if (!empty($t['treffpunkt_zeit'])) {

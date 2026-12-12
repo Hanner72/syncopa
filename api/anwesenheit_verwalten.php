@@ -48,6 +48,10 @@ if (!$db->fetchOne("SELECT id FROM mitglieder WHERE id = ?", [$mitgliedId])) {
 
 try {
     $ausrueckungObj->setAnwesenheit($ausrueckungId, $mitgliedId, $status, $grund);
+} catch (AusrueckungGesperrt $e) {
+    http_response_code(409);
+    echo json_encode(['success' => false, 'message' => $e->getMessage()]);
+    exit;
 } catch (\Throwable $e) {
     http_response_code(500);
     echo json_encode(['success' => false, 'message' => 'Speichern fehlgeschlagen']);

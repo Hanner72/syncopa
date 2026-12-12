@@ -270,6 +270,37 @@
         showToast(inhalt, typ);
     });
     
+    <?php if (BmvAbgleich::aktiv()): ?>
+    // Ausrückungen im Hintergrund mit dem BMV abgleichen: nach dem Speichern, nach der Anmeldung und einmal am Tag
+    window.bmvAbgleich = function (sofort, versuch) {
+        return fetch('api/bmv_abgleich.php', { method: 'POST', body: new URLSearchParams(sofort ? { sofort: 1 } : {}) })
+            .then(r => r.json())
+            .then(d => {
+                // Läuft gerade woanders oder ist noch nicht alles übertragen: gleich weitermachen
+                if ((d.laeuft || d.rest > 0) && (versuch || 0) < 10) {
+                    return new Promise(ok => setTimeout(ok, d.laeuft ? 5000 : 300)).then(() => window.bmvAbgleich(false, (versuch || 0) + 1))
+                        .then(n => ({ ...n, neu: (d.neu || 0) + (n.neu || 0), geholt: (d.geholt || 0) + (n.geholt || 0), gesendet: (d.gesendet || 0) + (n.gesendet || 0), geloescht: (d.geloescht || 0) + (n.geloescht || 0),
+                            fehler: [...(d.fehler || []), ...(n.fehler || [])] }));
+                }
+                return d;
+            });
+    };
+    (function () {
+        let warten = null;
+        const melden = d => {
+            (d.fehler || []).forEach(f => { const t = document.createElement('span'); t.textContent = 'BMV: ' + f; showToast(t, 'warning'); });
+            document.dispatchEvent(new CustomEvent('bmv-abgeglichen', { detail: d }));
+        };
+        // Nach dem Speichern ohne Seitenwechsel (Anwesenheit, Stücke): kurz sammeln, dann übertragen
+        window.bmvAbgleichBald = function (ms) {
+            clearTimeout(warten);
+            warten = setTimeout(() => window.bmvAbgleich().then(melden).catch(() => {}), ms ?? 8000);
+        };
+        <?php if (BmvAbgleich::faellig()): ?>window.addEventListener('load', () => window.bmvAbgleichBald(500));<?php endif; ?>
+
+    })();
+    <?php endif; ?>
+
     // Form validation
     document.querySelectorAll('.needs-validation').forEach(form => {
         form.addEventListener('submit', e => {

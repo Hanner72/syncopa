@@ -60,7 +60,8 @@ Auf dem Handy ist der Filter eingeklappt und lässt sich über die Zeile „Filt
 | Ende Datum | - | Enddatum der Veranstaltung |
 | Uhrzeit | – | Beginn der Ausrückung |
 | Treffpunkt-Uhrzeit | – | Vorankunft für Aufbau etc. |
-| Ort | – | Veranstaltungsort |
+| Veranstaltungsort | – | Bezeichnung, z. B. Musikheim oder Festzelt. Schon verwendete Orte werden vorgeschlagen; bei der Auswahl werden Straße, PLZ und Ort mit ausgefüllt |
+| Straße, PLZ, Ort | – | Adresse des Veranstaltungsorts, getrennt wie im BMV |
 | Adresse | – | Detaillierte Adresse |
 | Status | ✅ | geplant / bestätigt / abgesagt |
 | Formation | – | Nur sichtbar, wenn Formationen angelegt sind. Legt fest, welche Mitglieder zur Anwesenheit eingeladen werden (siehe unten). Leer = für alle Formationen |
@@ -195,3 +196,26 @@ Es kann zwischen 1. "Ausrückungen abonnieren" und 2. "Ausrückungen + Termine" 
 **Datei:** `kalender_vorschau.php`
 
 Die Vorschau zeigt eine Liste aller zukünftigen Ausrückungen, die im iCal-Export enthalten sind – praktisch, um vor dem Abonnieren zu prüfen, ob alle erwarteten Termine dabei sind.
+## Gespielte Stücke eintragen
+
+Bei der Ausrückung unter **Programm → Stücke eintragen** (auch am Handy): Stück suchen und antippen. Gespeichert wird sofort. Mit **+** und **−** stellst du ein, wie oft es gespielt wurde. **Gespielt** zeigt nur die gewählten Stücke.
+
+Mit BMV-Anbindung sind Stücke ohne [AKM-Zuweisung](noten.md#akm-zuweisung) mit einem Schloss gekennzeichnet und nicht wählbar.
+
+## Veranstalter und AKM
+
+Mit BMV-Anbindung gibt es beim Bearbeiten einer Ausrückung (nicht bei Proben) diese Angaben:
+
+- **AKM-Programmmeldepflicht:** Nur damit meldet der BMV die Veranstaltung an die AKM. Ob sie meldepflichtig ist, weiß der Veranstalter. Das Häkchen ist nie vorab gesetzt.
+- **AKM-Kopfquote:** nur zusammen mit „AKM-Programmmeldepflicht“ wählbar.
+- **Veranstalter** mit Adresse. **Wir sind der Veranstalter** trägt die eigenen Vereinsdaten ein, frühere Veranstalter werden vorgeschlagen.
+
+Fehlt für die Meldung noch etwas (Veranstalter, Zeiten, Ort oder Stücke), steht das bei der Ausrückung.
+
+## Abgleich mit dem BMV
+
+Ist der [automatische Abgleich](bmv-daten.md#automatischer-abgleich-der-ausrückungen) eingeschaltet, wird jede gespeicherte Ausrückung an den BMV übertragen. Einmal am Tag und nach jeder Anmeldung holt Syncopa die Einträge des laufenden Jahres. Oben auf der Seite steht der letzte Abgleich mit dem Knopf **Jetzt abgleichen**.
+
+## Sperre nach der AKM-Meldung
+
+Der BMV meldet Veranstaltungen zum Monatsende an die AKM. Sobald das geschehen ist, können **Anwesenheit, Stücke, Datum, Typ und AKM-Angaben nicht mehr geändert** und die Ausrückung nicht mehr gelöscht werden. Das Datum steht oben bei der Ausrückung. Syncopa fragt den Stand bei vergangenen Terminen höchstens alle 6 Stunden im BMV ab.

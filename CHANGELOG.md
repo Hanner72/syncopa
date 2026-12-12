@@ -1,5 +1,21 @@
 # Changelog
 
+## [2.33.0]
+
+### Hinzugefügt
+
+- Noten: AKM-Zuweisung. Beim Anlegen und Bearbeiten lässt sich das Werk aus dem AKM-Verzeichnis (über den BMV) wählen; die neue Seite „AKM-Zuweisung“ schlägt zu vorhandenen Stücken passende Werke vor und weist sichere Treffer auf einmal zu
+- Ausrückungen: Seite „Stücke eintragen“ für das Handy (suchen, antippen, Anzahl), sofort gespeichert
+- Ausrückungen: Sobald der BMV eine Ausrückung an die AKM gemeldet hat, sind Anwesenheit, Stücke, Datum, AKM-Angaben und das Löschen gesperrt
+- Ausrückungen: Felder „AKM-Programmmeldepflicht“, „AKM-Kopfquote“ und Veranstalter mit Adresse; vorhandene Angaben kommen aus dem BMV
+- Ausrückungen: automatischer Abgleich mit dem BMV (in den Einstellungen einzuschalten, standardmäßig aus). Jede gespeicherte Ausrückung wird samt Anwesenheit und Stücken übertragen; einmal am Tag und nach jeder Anmeldung werden die Einträge des laufenden Jahres geholt und fehlende Ausrückungen angelegt. Wird eine Ausrückung in Syncopa gelöscht, verschwindet sie auch im BMV. An die AKM gemeldete bleiben unberührt
+- BMV Daten holen: neuer Reiter „Proben & Ausrückungen“ vergleicht die Einträge im BMV mit den Ausrückungen in Syncopa (Art, Anlass, Zeit, Ort, Teilnehmer, Stücke, AKM-Meldung)
+
+### Geändert
+
+- Ausrückungen: Adresse des Veranstaltungsorts mit eigenen Feldern für Straße, PLZ und Ort (wie im BMV); vorhandene Adressen werden aufgeteilt. Schon verwendete Orte stehen zur Auswahl und füllen die Adresse mit aus
+- Mit BMV-Anbindung können bei Ausrückungen nur Stücke mit AKM-Zuweisung gewählt werden
+
 ## [2.32.0]
 
 ### Geändert

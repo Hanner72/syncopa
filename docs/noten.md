@@ -199,3 +199,16 @@ Notenstücke lassen sich zu Mappen zusammenfassen und während der Probe „live
 Das Feld **Genre** (z.B. Marsch, Polka, Konzertstück) ist ein Freitextfeld – es gibt keine feste Liste zum Pflegen. Beim Tippen schlägt Syncopa automatisch bereits verwendete Genres zur Auswahl vor, damit sich mit der Zeit einheitliche Bezeichnungen einspielen.
 
 > 💡 **Tipp:** Vergib konsequente Katalognummern (z.B. `MAR-001`, `POL-047`), so findest du Noten bei der Ausgabe schnell wieder.
+
+## AKM-Zuweisung
+
+Nur mit eingerichteter [BMV-Anbindung](einstellungen.md#bmv-anbindung). Jedes Stück bekommt sein Werk aus dem AKM-Verzeichnis (rund 14.500 Werke, vom BMV, wöchentlich erneuert). **Ohne Zuweisung kann ein Stück bei Ausrückungen nicht gewählt werden.**
+
+**Neues Stück:** Oben unter **AKM-Werk** suchen und das Werk antippen. Titel, Komponist und Arrangeur werden übernommen, wenn sie noch leer sind.
+
+**Vorhandene Stücke:** Unter **Noten → AKM-Zuweisung**:
+
+1. **Sichere Treffer** (Titel und Komponist stimmen überein) durchsehen, Unpassendes abhaken, **Angehakte zuweisen**
+2. Unter **Selbst auswählen** den passenden Vorschlag antippen oder über **Suchen** ein anderes Werk wählen
+
+Unter **Schon zugewiesen** lässt sich eine Zuweisung ändern. Entfernen geht beim Stück selbst: **Ändern**, kein Werk wählen und speichern.

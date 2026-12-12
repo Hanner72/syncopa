@@ -14,6 +14,8 @@ if (!empty($_GET['schwierigkeitsgrad'])) $filter['schwierigkeitsgrad'] = $_GET['
 
 $noten = $notenObj->getAll($filter);
 $genres = $notenObj->getGenres();
+$akmPflicht = AkmWerke::pflicht();
+$ohneAkm = $akmPflicht ? count(array_filter($noten, fn($n) => !$n['akm_adresse'])) : 0;
 
 include 'includes/header.php';
 ?>
@@ -21,9 +23,16 @@ include 'includes/header.php';
 <div class="d-flex justify-content-between align-items-center mb-4">
     <h1 class="h2"><i class="bi bi-music-note-list"></i> Noten</h1>
     <?php if (Session::checkPermission('noten', 'schreiben')): ?>
-    <a href="noten_bearbeiten.php" class="btn btn-primary">
-        <i class="bi bi-plus-circle"></i> Neue Noten
-    </a>
+    <div class="d-flex flex-wrap justify-content-end gap-2">
+        <?php if ($akmPflicht): ?>
+        <a href="noten_akm.php" class="btn btn-outline-primary">
+            <i class="bi bi-patch-check"></i> AKM-Zuweisung<?php if ($ohneAkm): ?> <span class="badge bg-warning text-dark"><?php echo (int)$ohneAkm; ?> offen</span><?php endif; ?>
+        </a>
+        <?php endif; ?>
+        <a href="noten_bearbeiten.php" class="btn btn-primary">
+            <i class="bi bi-plus-circle"></i> Neue Noten
+        </a>
+    </div>
     <?php endif; ?>
 </div>
 
@@ -88,6 +97,7 @@ include 'includes/header.php';
                     </td>
                     <td>
                         <strong><?php echo htmlspecialchars($note['titel']); ?></strong>
+                        <?php if ($akmPflicht && !$note['akm_adresse']): ?> <span class="badge bg-warning-subtle text-warning-emphasis" title="Bei Ausrückungen nicht wählbar">ohne AKM</span><?php endif; ?>
                         <?php if ($note['untertitel']): ?>
                         <br><small class="text-muted"><?php echo htmlspecialchars($note['untertitel']); ?></small>
                         <?php endif; ?>
