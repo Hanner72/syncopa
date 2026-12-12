@@ -108,7 +108,9 @@ include 'includes/header.php';
 <?php endif; ?>
 <p class="small text-muted mb-3" id="bmvStatus">
     <?php if ($ausrueckung['bmv_fehler']): ?>
-    <span class="text-danger"><i class="bi bi-cloud-slash"></i> Nicht an den BMV übertragen: <?php echo htmlspecialchars($ausrueckung['bmv_fehler']); ?></span>
+    <span class="text-danger"><i class="bi bi-cloud-slash"></i> <?php echo $ausrueckung['bmv_senden'] ? 'Nicht an den BMV übertragen' : 'Im BMV noch nicht gelöscht'; ?>: <?php echo htmlspecialchars($ausrueckung['bmv_fehler']); ?></span>
+    <?php elseif (!$ausrueckung['bmv_senden']): ?>
+    <i class="bi bi-cloud-slash"></i> <?php echo $ausrueckung['bmv_proben_id'] ? 'Wird im BMV gelöscht …' : 'Wird nicht in den BMV übertragen'; ?>
     <?php elseif ($ausrueckung['bmv_offen']): ?>
     <i class="bi bi-cloud-upload"></i> Wird an den BMV übertragen …
     <?php elseif ($ausrueckung['bmv_proben_id']): ?>
@@ -121,7 +123,9 @@ include 'includes/header.php';
 <script>
 document.addEventListener('bmv-abgeglichen', function (e) {
     const s = document.getElementById('bmvStatus');
-    if (e.detail.success && e.detail.gesendet && !(e.detail.fehler || []).length) s.innerHTML = '<i class="bi bi-cloud-check"></i> An den BMV übertragen';
+    if (e.detail.success && (e.detail.gesendet || e.detail.geloescht) && !(e.detail.fehler || []).length) {
+        s.innerHTML = <?php echo $ausrueckung['bmv_senden'] ? "'<i class=\"bi bi-cloud-check\"></i> An den BMV übertragen'" : "'<i class=\"bi bi-cloud-slash\"></i> Wird nicht in den BMV übertragen'"; ?>;
+    }
 });
 </script>
 <?php endif; ?>
@@ -285,7 +289,7 @@ document.addEventListener('bmv-abgeglichen', function (e) {
                     $abgestimmt = in_array($msStatus, ['zugesagt', 'abgesagt', 'ungewiss']);
                 ?>
                 <div class="d-flex align-items-center gap-3 flex-wrap">
-                    <div class="btn-group anwesenheit-buttons" data-ausrueckung-id="<?php echo $id; ?>" data-mein-status="<?php echo htmlspecialchars($msStatus ?? ''); ?>">
+                    <div class="btn-group anwesenheit-buttons" data-ausrueckung-id="<?php echo $id; ?>" data-mein-status="<?php echo htmlspecialchars($msStatus ?? ''); ?>" data-mitglied-id="<?php echo (int)$currentMitgliedId; ?>">
                         <button type="button"
                             class="btn btn-anwesenheit btn-lg <?php echo $abgestimmt && $msStatus !== 'zugesagt' ? 'btn-outline-success dimmed' : 'btn-success'; ?>"
                             data-status="zugesagt">
@@ -302,11 +306,7 @@ document.addEventListener('bmv-abgeglichen', function (e) {
                             <i class="bi bi-x-lg"></i> Nein
                         </button>
                     </div>
-                    <?php if (!empty($meinStatus['grund'])): ?>
-                    <div class="text-muted">
-                        <small><i class="bi bi-chat-left-text"></i> <?php echo htmlspecialchars($meinStatus['grund']); ?></small>
-                    </div>
-                    <?php endif; ?>
+                    <small class="text-muted<?php echo empty($meinStatus['grund']) ? ' d-none' : ''; ?>" id="meinGrund"><i class="bi bi-chat-left-text"></i> <span><?php echo htmlspecialchars($meinStatus['grund'] ?? ''); ?></span></small>
                 </div>
                 <?php if ($meinStatus && $meinStatus['gemeldet_am']): ?>
                 <div class="mt-2">
@@ -356,7 +356,7 @@ document.addEventListener('bmv-abgeglichen', function (e) {
                             <thead>
                                 <tr>
                                     <th>Mitglied</th>
-                                    <th>Status / Grund</th>
+                                    <th>Anwesenheit</th>
                                     <th class="d-none d-md-table-cell">Gemeldet am</th>
                                 </tr>
                             </thead>
@@ -370,19 +370,18 @@ document.addEventListener('bmv-abgeglichen', function (e) {
                                         <small class="text-muted d-md-none anw-zeit-mobil<?php echo $a['gemeldet_am'] ? '' : ' d-none'; ?>"><br><i class="bi bi-clock"></i> <span class="anw-zeit"><?php echo $a['gemeldet_am'] ? date('d.m.Y H:i', strtotime($a['gemeldet_am'])) : ''; ?></span></small>
                                     </td>
                                     <td>
-                                        <div class="anw-eingabe">
-                                        <select class="form-select form-select-sm anw-status anw-<?php echo htmlspecialchars($a['status']); ?>" name="anwesenheit[<?php echo $a['mitglied_id']; ?>]">
-                                            <option value="keine_antwort" <?php echo $a['status'] === 'keine_antwort' ? 'selected' : ''; ?>>Keine Antwort</option>
-                                            <option value="zugesagt" <?php echo $a['status'] === 'zugesagt' ? 'selected' : ''; ?>>✓ Zugesagt</option>
-                                            <option value="ungewiss" <?php echo $a['status'] === 'ungewiss' ? 'selected' : ''; ?>>? Ungewiss</option>
-                                            <option value="abgesagt" <?php echo $a['status'] === 'abgesagt' ? 'selected' : ''; ?>>✗ Abgesagt</option>
-                                        </select>
-                                        <?php $grundSichtbar = trim((string)($a['grund'] ?? '')) !== '' || $a['status'] === 'abgesagt'; ?>
-                                        <input type="text" class="form-control form-control-sm anw-grund<?php echo $grundSichtbar ? '' : ' d-none'; ?>"
-                                               name="grund[<?php echo $a['mitglied_id']; ?>]"
-                                               value="<?php echo htmlspecialchars($a['grund'] ?? ''); ?>"
-                                               placeholder="Grund (optional)">
+                                        <?php $anwGrund = trim((string)($a['grund'] ?? '')); ?>
+                                        <input type="hidden" class="anw-status" name="anwesenheit[<?php echo (int)$a['mitglied_id']; ?>]" value="<?php echo htmlspecialchars($a['status']); ?>">
+                                        <input type="hidden" class="anw-grund" name="grund[<?php echo (int)$a['mitglied_id']; ?>]" value="<?php echo htmlspecialchars($anwGrund); ?>">
+                                        <div class="d-flex align-items-center gap-1">
+                                            <div class="btn-group btn-group-sm anw-knoepfe" role="group" aria-label="Anwesenheit">
+                                                <?php foreach (['zugesagt' => ['success', 'check-lg', 'Ja'], 'ungewiss' => ['warning', 'question-lg', 'Ungewiss'], 'abgesagt' => ['danger', 'x-lg', 'Nein']] as $st => [$farbe, $symbol, $text]): $an = $a['status'] === $st; ?>
+                                                <button type="button" class="btn btn-<?php echo $an ? '' : 'outline-'; ?><?php echo $farbe; ?>" data-status="<?php echo $st; ?>" data-farbe="<?php echo $farbe; ?>" aria-pressed="<?php echo $an ? 'true' : 'false'; ?>"><i class="bi bi-<?php echo $symbol; ?>"></i> <?php echo $text; ?></button>
+                                                <?php endforeach; ?>
+                                            </div>
+                                            <button type="button" class="btn btn-sm btn-link text-muted anw-leeren<?php echo $a['status'] === 'keine_antwort' ? ' invisible' : ''; ?>" title="Zurücksetzen auf „Keine Antwort“" aria-label="Zurücksetzen auf Keine Antwort"><i class="bi bi-arrow-counterclockwise"></i></button>
                                         </div>
+                                        <button type="button" class="btn btn-link btn-sm p-0 text-muted text-start text-decoration-none anw-grund-knopf<?php echo $anwGrund === '' ? ' d-none' : ''; ?>" title="Grund ändern"><i class="bi bi-chat-left-text"></i> <span><?php echo htmlspecialchars($anwGrund); ?></span></button>
                                         <small class="anw-hinweis d-block" aria-live="polite"></small>
                                     </td>
                                     <td class="d-none d-md-table-cell">
@@ -450,14 +449,11 @@ document.addEventListener('bmv-abgeglichen', function (e) {
 .btn-anwesenheit {
     transition: all 0.15s ease;
 }
-/* Anwesenheitsliste: Rand nach gewähltem Status */
-/* Status und Grund: am Computer nebeneinander, am Handy untereinander */
-.anw-eingabe { display: flex; gap: .5rem; align-items: center; }
-.anw-eingabe .anw-status { flex: 0 0 9.5rem; }
-.anw-eingabe input { flex: 1 1 auto; min-width: 0; }
+/* Anwesenheitsliste: Knöpfe je Mitglied */
+.anw-knoepfe .btn { white-space: nowrap; }
+.anw-grund-knopf { white-space: normal; overflow-wrap: anywhere; }
 @media (max-width: 767.98px) {
-    .anw-eingabe { flex-direction: column; align-items: stretch; gap: .35rem; min-width: 10rem; }
-    .anw-eingabe .anw-status { flex-basis: auto; }
+    .anw-knoepfe .btn { padding: .45rem .55rem; } /* gut mit dem Daumen zu treffen */
 }
 /* Live-Anzeige */
 .anw-live-punkt { display: inline-block; width: .5rem; height: .5rem; border-radius: 50%; background: var(--bs-success); margin-right: .15rem; animation: anwPuls 2s infinite; }
@@ -465,14 +461,28 @@ document.addEventListener('bmv-abgeglichen', function (e) {
 @keyframes anwPuls { 0%, 100% { opacity: 1; } 50% { opacity: .3; } }
 tr.anw-neu > td, li.anw-neu { animation: anwNeu 2.5s ease-out; }
 @keyframes anwNeu { from { background-color: rgba(var(--bs-info-rgb), .25); } to { background-color: transparent; } }
-/* dezenter Farbstreifen links nach gewähltem Status */
-.anw-status.anw-zugesagt,
-.anw-status.anw-ungewiss,
-.anw-status.anw-abgesagt { border-left-width: 4px; }
-.anw-status.anw-zugesagt { border-left-color: rgba(var(--bs-success-rgb), .7); }
-.anw-status.anw-ungewiss { border-left-color: rgba(var(--bs-warning-rgb), .8); }
-.anw-status.anw-abgesagt { border-left-color: rgba(var(--bs-danger-rgb), .7); }
 </style>
+
+<!-- Absagegrund (für die eigene Anmeldung und die Anwesenheitsliste) -->
+<div class="modal fade" id="absageModal" tabindex="-1" aria-labelledby="absageModalLabel" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-content">
+            <div class="modal-header bg-danger text-white">
+                <h5 class="modal-title" id="absageModalLabel"><i class="bi bi-x-circle"></i> Absagegrund<span id="absageName"></span></h5>
+                <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Schließen"></button>
+            </div>
+            <div class="modal-body">
+                <label for="absage-grund-input" class="form-label">Grund (optional)</label>
+                <input type="text" class="form-control" id="absage-grund-input" maxlength="1000" autocomplete="off" placeholder="z. B. Urlaub, Krankheit, anderer Termin …">
+                <div class="form-text">Ohne Grund gilt die Absage als unentschuldigt.</div>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Abbrechen</button>
+                <button type="button" class="btn btn-danger" id="absage-bestaetigen"><i class="bi bi-check-lg"></i> Absage speichern</button>
+            </div>
+        </div>
+    </div>
+</div>
 
 <script>
 // jQuery wird erst im Footer geladen – deshalb auf DOMContentLoaded warten
@@ -535,38 +545,75 @@ document.addEventListener('DOMContentLoaded', function() {
             });
     }
 
-    document.querySelectorAll('.anw-status').forEach(function(sel) {
-        sel.addEventListener('change', function() {
-            sel.classList.remove('anw-zugesagt', 'anw-ungewiss', 'anw-abgesagt', 'anw-keine_antwort');
-            sel.classList.add('anw-' + sel.value);
-            // Grund-Feld nur bei Absage oder wenn schon ein Grund eingetragen ist
-            const grund = sel.closest('.anw-eingabe')?.querySelector('.anw-grund');
-            if (grund) {
-                const zeigen = sel.value === 'abgesagt' || grund.value.trim() !== '';
-                grund.classList.toggle('d-none', !zeigen);
-                if (zeigen && sel.value === 'abgesagt' && grund.value.trim() === '') grund.focus();
-            }
-            if (grund) { clearTimeout(grund._timer); grund.dataset.gespeichert = grund.value; }
-            zaehlerNeu();
-            zeileSpeichern(sel.closest('tr'));
-        });
+    // Nach dem Absagegrund fragen; bei „Abbrechen“ bleibt alles, wie es war
+    const absageFenster = document.getElementById('absageModal');
+    const absageFeld = document.getElementById('absage-grund-input');
+    let absageFertig = null;
+    function grundFragen(name, bisher, fertig) {
+        document.getElementById('absageName').textContent = name ? ': ' + name : '';
+        absageFeld.value = bisher || '';
+        absageFertig = fertig;
+        bootstrap.Modal.getOrCreateInstance(absageFenster).show();
+    }
+    absageFenster.addEventListener('shown.bs.modal', function() { absageFeld.focus(); });
+    absageFenster.addEventListener('hidden.bs.modal', function() { absageFertig = null; });
+    document.getElementById('absage-bestaetigen').addEventListener('click', function() {
+        const fertig = absageFertig;
+        absageFertig = null; // Doppelklick speichert nur einmal
+        if (!fertig) return;
+        bootstrap.Modal.getOrCreateInstance(absageFenster).hide();
+        fertig(absageFeld.value.trim());
+    });
+    absageFeld.addEventListener('keydown', function(e) {
+        if (e.key === 'Enter') { e.preventDefault(); document.getElementById('absage-bestaetigen').click(); }
     });
 
-    // Grund: kurz nach dem Tippen speichern, spätestens beim Verlassen des Feldes
-    document.querySelectorAll('.anw-grund').forEach(function(g) {
-        g.dataset.gespeichert = g.value;
-        function jetzt() {
-            clearTimeout(g._timer);
-            if (g.value === g.dataset.gespeichert) return;
-            g.dataset.gespeichert = g.value;
-            zeileSpeichern(g.closest('tr'));
-        }
-        g.addEventListener('input', function() {
-            clearTimeout(g._timer);
-            g._timer = setTimeout(jetzt, 1000);
+    /** Knöpfe und Grund einer Zeile auf den Stand bringen */
+    function zeileZeigen(zeile, status, grund) {
+        zeile.querySelector('.anw-status').value = status;
+        zeile.querySelector('.anw-grund').value = grund;
+        zeile.querySelectorAll('.anw-knoepfe .btn').forEach(function(b) {
+            const an = b.dataset.status === status;
+            b.classList.toggle('btn-' + b.dataset.farbe, an);
+            b.classList.toggle('btn-outline-' + b.dataset.farbe, !an);
+            b.setAttribute('aria-pressed', an ? 'true' : 'false');
         });
-        g.addEventListener('blur', jetzt);
-        g.addEventListener('keydown', function(e) { if (e.key === 'Enter') { e.preventDefault(); jetzt(); } });
+        zeile.querySelector('.anw-leeren').classList.toggle('invisible', status === 'keine_antwort');
+        const g = zeile.querySelector('.anw-grund-knopf');
+        g.classList.toggle('d-none', grund === '');
+        g.querySelector('span').textContent = grund;
+        // Ist es die eigene Zeile, auch „Meine Anmeldung“ anpassen
+        const eigene = $('.anwesenheit-buttons[data-mitglied-id="' + zeile.dataset.mitgliedId + '"]');
+        if (eigene.length) { updateButtons(eigene, status); eigene.data('mein-status', status); meinGrundZeigen(grund); }
+    }
+    function zeileSetzen(zeile, status, grund) {
+        zeileZeigen(zeile, status, grund);
+        zaehlerNeu();
+        zeileSpeichern(zeile);
+    }
+    function meinGrundZeigen(grund) {
+        const g = document.getElementById('meinGrund');
+        if (!g) return;
+        g.classList.toggle('d-none', !grund);
+        g.querySelector('span').textContent = grund || '';
+    }
+
+    document.getElementById('anwesenheitAdminTable')?.addEventListener('click', function(e) {
+        const knopf = e.target.closest('.anw-knoepfe .btn, .anw-leeren, .anw-grund-knopf');
+        if (!knopf) return;
+        const zeile = knopf.closest('tr');
+        const status = zeile.querySelector('.anw-status').value;
+        const grund = zeile.querySelector('.anw-grund').value;
+        if (knopf.matches('.anw-leeren')) { zeileSetzen(zeile, 'keine_antwort', ''); return; }
+        const neu = knopf.matches('.anw-grund-knopf') ? status : knopf.dataset.status;
+        if (neu === 'abgesagt' || knopf.matches('.anw-grund-knopf')) {
+            // „Nein“ fragt nach dem Grund; noch einmal „Nein“ oder ein Klick auf den Grund ändert ihn
+            grundFragen(zeile.querySelector('strong').textContent, grund, function(g) {
+                if (neu !== status || g !== grund) zeileSetzen(zeile, neu, g);
+            });
+        } else if (neu !== status) {
+            zeileSetzen(zeile, neu, '');
+        }
     });
 
     // Live-Aktualisierung: Zu- und Absagen anderer alle 15 Sekunden nachladen
@@ -582,20 +629,11 @@ document.addEventListener('DOMContentLoaded', function() {
     function zeileLiveSetzen(zeile, e) {
         const sel = zeile.querySelector('.anw-status');
         if (sel) {
-            // Zeile wird gerade bearbeitet oder gespeichert → nicht überschreiben
-            const grund = zeile.querySelector('.anw-grund');
-            if (zeile._laeuft || zeile.contains(document.activeElement)) return false;
-            if (grund && (grund.value !== grund.dataset.gespeichert)) return false;
-            const grundNeu = e.grund || '';
-            if (sel.value === e.status && (!grund || grund.value === grundNeu)) return false;
-            if (sel.querySelector('option[value="' + e.status + '"]')) sel.value = e.status;
-            sel.classList.remove('anw-zugesagt', 'anw-ungewiss', 'anw-abgesagt', 'anw-keine_antwort');
-            sel.classList.add('anw-' + sel.value);
-            if (grund) {
-                grund.value = grundNeu;
-                grund.dataset.gespeichert = grundNeu;
-                grund.classList.toggle('d-none', !(sel.value === 'abgesagt' || grundNeu.trim() !== ''));
-            }
+            // Zeile wird gerade gespeichert → nicht überschreiben
+            if (zeile._laeuft) return false;
+            const grundNeu = (e.grund || '').trim();
+            if (sel.value === e.status && zeile.querySelector('.anw-grund').value === grundNeu) return false;
+            zeileZeigen(zeile, e.status, grundNeu);
         } else {
             const badge = zeile.querySelector('.anw-badge');
             if (!badge || badge.dataset.status === e.status && (zeile.querySelector('.anw-grund-text')?.textContent || '-') === (e.grund || '-')) return false;
@@ -691,7 +729,7 @@ document.addEventListener('DOMContentLoaded', function() {
             const s = b.data('status');
             const colors = statusMap[s];
             b.removeClass('btn-success btn-warning btn-danger btn-outline-success btn-outline-warning btn-outline-danger dimmed');
-            if (s === neuerStatus) {
+            if (s === neuerStatus || !statusMap[neuerStatus]) { // ohne Antwort: alle drei in voller Farbe
                 b.addClass(colors.solid);
             } else {
                 b.addClass(colors.outline + ' dimmed');
@@ -724,17 +762,23 @@ document.addEventListener('DOMContentLoaded', function() {
         const ausrueckungId = gruppe.data('ausrueckung-id');
         const neuerStatus = btn.data('status');
         const alterStatus = gruppe.data('mein-status') || '';
-        // Gleicher Status nochmal → nichts tun
-        if (neuerStatus === alterStatus) return;
+        if (neuerStatus === 'abgesagt') {
+            grundFragen('', document.querySelector('#meinGrund span')?.textContent, function(grund) { meineAnmeldung(gruppe, ausrueckungId, alterStatus, neuerStatus, grund); });
+        } else if (neuerStatus !== alterStatus) { // gleicher Status nochmal → nichts tun
+            meineAnmeldung(gruppe, ausrueckungId, alterStatus, neuerStatus, '');
+        }
+    });
 
+    function meineAnmeldung(gruppe, ausrueckungId, alterStatus, neuerStatus, grund) {
         updateButtons(gruppe, neuerStatus);
-        updateZaehlerDetail(alterStatus, neuerStatus);
+        if (neuerStatus !== alterStatus) updateZaehlerDetail(alterStatus, neuerStatus);
+        meinGrundZeigen(grund);
         gruppe.data('mein-status', neuerStatus);
 
         fetch('api/anwesenheit_setzen.php', {
             method: 'POST',
             headers: {'Content-Type': 'application/x-www-form-urlencoded'},
-            body: 'ausrueckung_id=' + ausrueckungId + '&status=' + encodeURIComponent(neuerStatus)
+            body: 'ausrueckung_id=' + ausrueckungId + '&status=' + encodeURIComponent(neuerStatus) + '&grund=' + encodeURIComponent(grund)
         })
         .then(r => r.json())
         .then(data => {
@@ -753,7 +797,7 @@ document.addEventListener('DOMContentLoaded', function() {
         .catch(() => {
             $('#anwesenheit-feedback').html('<small class="text-danger"><i class="bi bi-exclamation-circle"></i> Netzwerkfehler</small>');
         });
-    });
+    }
 });
 </script>
 

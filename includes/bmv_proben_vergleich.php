@@ -18,6 +18,7 @@ $gruende = [
     'fehlt'      => ['fehlt im BMV', 'warning text-dark'],
     'kommt_noch' => ['Termin kommt noch', 'light text-dark border'],
     'abgesagt'   => ['abgesagt', 'secondary'],
+    'ohne_haken' => ['wird nicht übertragen', 'light text-dark border'],
 ];
 ?>
 <div class="alert alert-permanent alert-secondary small">

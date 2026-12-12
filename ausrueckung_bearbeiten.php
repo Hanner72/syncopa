@@ -58,6 +58,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         'notizen'        => $_POST['notizen'] ?? null,
         'status'         => $_POST['status'] ?? 'geplant'
     ];
+    if (isset($_POST['bmv_feld'])) $data['bmv_senden'] = isset($_POST['bmv_senden']) ? 1 : 0; // nur wenn der Haken angezeigt wurde
     
     try {
         $rhythmus = (string)($_POST['wiederholung'] ?? '');
@@ -409,6 +410,24 @@ include 'includes/header.php';
                 </div>
             </div>
             
+            <?php if (BmvAbgleich::aktiv()): $bmvFix = !empty($ausrueckung['akm_gemeldet_am']); ?>
+            <!-- Haken: in den BMV übertragen -->
+            <div class="border rounded p-3 mb-3">
+                <?php if (!$bmvFix): ?><input type="hidden" name="bmv_feld" value="1"><?php endif; ?>
+                <div class="form-check">
+                    <input class="form-check-input" type="checkbox" id="bmv_senden" name="bmv_senden" value="1" <?php echo $ausrueckung['bmv_senden'] ?? 1 ? 'checked' : ''; ?> <?php echo $bmvFix ? 'disabled' : ''; ?>>
+                    <label class="form-check-label" for="bmv_senden">In den BMV übertragen</label>
+                    <div class="form-text mt-0"><?php echo $bmvFix ? 'Schon an die AKM gemeldet, nicht mehr änderbar.' : 'Ohne Haken bleibt die Ausrückung nur in Syncopa.'; ?></div>
+                </div>
+                <?php if (!$bmvFix && !empty($ausrueckung['bmv_proben_id'])): ?>
+                <div class="text-danger small mt-2 <?php echo $ausrueckung['bmv_senden'] ? 'd-none' : ''; ?>" id="bmvSendenHinweis"><i class="bi bi-exclamation-triangle"></i> Beim Speichern wird der Eintrag im BMV gelöscht. In Syncopa bleibt die Ausrückung erhalten.</div>
+                <script>
+                document.getElementById('bmv_senden').addEventListener('change', function () { document.getElementById('bmvSendenHinweis').classList.toggle('d-none', this.checked); });
+                </script>
+                <?php endif; ?>
+            </div>
+            <?php endif; ?>
+
             <?php if (AkmWerke::pflicht()):
                 $akmFix = !empty($ausrueckung['akm_gemeldet_am']);
                 $eigen = array_column($db->fetchAll("SELECT schluessel, wert FROM einstellungen WHERE schluessel IN ('verein_name', 'verein_adresse', 'verein_plz', 'verein_ort')"), 'wert', 'schluessel'); ?>

@@ -299,7 +299,7 @@ document.addEventListener('DOMContentLoaded', function() {
                 }
                 if (deleteLink) {
                     deleteLink.href = 'ausrueckung_loeschen.php?id=' + realId + '&redirect=kalender.php';
-                    deleteLink.dataset.hinweis = <?php echo BmvAbgleich::aktiv() ? "' Er wird auch im BMV gelöscht.'" : "''"; ?>;
+                    deleteLink.dataset.hinweis = event.extendedProps.im_bmv ? ' Er wird auch im BMV gelöscht.' : '';
                     deleteLink.style.display = event.extendedProps.akm_gemeldet ? 'none' : ''; // an die AKM gemeldet: nicht mehr löschbar
                 }
             } else if (isTermin) {

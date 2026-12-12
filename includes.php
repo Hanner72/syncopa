@@ -1567,6 +1567,10 @@ require_once __DIR__ . '/classes/FestAbrechnung.php';
             $db->execute("ALTER TABLE ausrueckungen ADD COLUMN bmv_offen TINYINT(1) NOT NULL DEFAULT 0, ADD COLUMN bmv_stand MEDIUMTEXT NULL, ADD COLUMN bmv_versuch_am DATETIME NULL,
                 ADD COLUMN bmv_uebertragen_am DATETIME NULL, ADD COLUMN bmv_fehler VARCHAR(500) NULL, ADD KEY idx_ausrueckungen_bmv_offen (bmv_offen)");
         }
+        // Haken „In den BMV übertragen“; ohne Haken wird der Eintrag im BMV gelöscht bzw. gar nicht angelegt
+        if (!$hat('ausrueckungen', 'bmv_senden')) {
+            $db->execute("ALTER TABLE ausrueckungen ADD COLUMN bmv_senden TINYINT(1) NOT NULL DEFAULT 1");
+        }
         // Adresse des Veranstaltungsorts wie im BMV getrennt: adresse = Straße, dazu PLZ und Ort. Vorhandene „Palfau 24, 8923 Landl“ aufteilen
         if (!$hat('ausrueckungen', 'adresse_plz')) {
             $db->execute("ALTER TABLE ausrueckungen ADD COLUMN adresse_plz VARCHAR(15) NULL AFTER adresse, ADD COLUMN adresse_ort VARCHAR(150) NULL AFTER adresse_plz");
