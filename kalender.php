@@ -57,7 +57,7 @@ include 'includes/header.php';
                 </a>
                 <?php endif; ?>
                 <?php if (Session::checkPermission('ausrueckungen', 'loeschen') || Session::getRole() === 'admin'): ?>
-                <a href="#" id="eventDeleteLink" class="btn btn-danger" style="display:none;" onclick="return confirm('Termin wirklich löschen?')">
+                <a href="#" id="eventDeleteLink" class="btn btn-danger" style="display:none;" onclick="return confirm('Termin wirklich löschen?' + (this.dataset.hinweis || ''))">
                     <i class="bi bi-trash"></i> Löschen
                 </a>
                 <?php endif; ?>
@@ -299,7 +299,8 @@ document.addEventListener('DOMContentLoaded', function() {
                 }
                 if (deleteLink) {
                     deleteLink.href = 'ausrueckung_loeschen.php?id=' + realId + '&redirect=kalender.php';
-                    deleteLink.style.display = '';
+                    deleteLink.dataset.hinweis = <?php echo BmvAbgleich::aktiv() ? "' Er wird auch im BMV gelöscht.'" : "''"; ?>;
+                    deleteLink.style.display = event.extendedProps.akm_gemeldet ? 'none' : ''; // an die AKM gemeldet: nicht mehr löschbar
                 }
             } else if (isTermin) {
                 const realId = event.id.replace('termin_', '');
@@ -311,6 +312,7 @@ document.addEventListener('DOMContentLoaded', function() {
                 }
                 if (deleteLink) {
                     deleteLink.href = 'kalender_loeschen.php?id=' + realId;
+                    deleteLink.dataset.hinweis = '';
                     deleteLink.style.display = '';
                 }
             } else {

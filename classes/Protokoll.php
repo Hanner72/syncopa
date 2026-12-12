@@ -12,7 +12,7 @@
 class Protokoll {
 
     /** Tabellen, deren Änderungen nichts über Benutzer-Aktionen aussagen (Technik, Zähler, Live-Notenpult) */
-    private const IGNORIEREN = ['aktivitaetslog', 'login_versuche', 'mail_spam_stand', 'mail_spam_protokoll', 'mail_spam_woerter', 'mail_spam_absender',
+    private const IGNORIEREN = ['aktivitaetslog', 'akm_werke', 'bmv_proben_geloescht', 'login_versuche', 'mail_spam_stand', 'mail_spam_protokoll', 'mail_spam_woerter', 'mail_spam_absender',
                                 'probe_session', 'probe_session_spieler', 'probe_session_viewer'];
 
     /** Lesbare Namen der Tabellen (Einzahl) */
@@ -85,6 +85,11 @@ class Protokoll {
         register_shutdown_function([self::class, 'anfrageAbschliessen']);
     }
 
+    /** Ab hier nichts mehr mitschreiben, z. B. beim automatischen Abgleich im Hintergrund. ereignis() geht weiterhin. */
+    public static function aussetzen(): void {
+        self::$aktiv = false;
+    }
+
     /** Wird von Database::query() vor einem ändernden Befehl aufgerufen: Name eines zu löschenden Datensatzes sichern */
     public static function vorher(string $sql, array $params): ?string {
         if (!self::$aktiv || self::$schreibt) return null;
@@ -120,6 +125,7 @@ class Protokoll {
         $tabelle = $t[1] ?? '?';
         if (in_array($tabelle, self::IGNORIEREN, true)) return;
         if ($art === 'UPDATE' && preg_match('/\bSET\s+letzter_login\s*=/i', $sql)) return;
+        if ($art === 'UPDATE' && preg_match('/\bSET\s+bmv_offen\s*=/i', $sql)) return; // nur die Vormerkung für den BMV-Abgleich
         $anzahl = $stmt->rowCount();
         if ($anzahl === 0) return;
 
@@ -181,6 +187,7 @@ class Protokoll {
 
     private static function schreiben(string $aktion, string $beschreibung, ?array $details, ?int $benutzerId = null, ?string $benutzername = null): void {
         $benutzerId = $benutzerId ?? (Session::isLoggedIn() ? (int)Session::getUserId() : null);
+        if ($benutzerId === 0) $benutzerId = null; // 0 = niemand, z. B. „System“
         $benutzername = $benutzername ?? ($_SESSION['username'] ?? null);
         $seite = self::seite();
         self::$schreibt = true;

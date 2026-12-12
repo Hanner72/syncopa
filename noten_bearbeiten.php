@@ -79,6 +79,14 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                 $dateien = [];
                 $message = 'Noten erfolgreich erstellt. Sie können nun PDF-Dateien hochladen.';
             }
+            // AKM-Zuweisung: leer = entfernt, unverändert = nichts tun
+            if (AkmWerke::pflicht() && isset($_POST['akm_adresse'])) {
+                $akmNeu = is_string($_POST['akm_adresse']) ? trim($_POST['akm_adresse']) : '';
+                if ($akmNeu !== (string)($note['akm_adresse'] ?? '')) {
+                    $akmNeu === '' ? AkmWerke::entfernen((int)$id) : AkmWerke::zuweisen((int)$id, $akmNeu);
+                }
+                if ($akmNeu === '') $message .= ' Ohne AKM-Zuweisung ist das Stück bei Ausrückungen nicht wählbar.';
+            }
             Session::setFlashMessage('success', $message);
             
             // Bei "Speichern und Schließen"
@@ -119,6 +127,26 @@ include 'includes/header.php';
     <!-- Linke Spalte: Stammdaten -->
     <div class="col-lg-7">
         <form method="POST" id="notenForm">
+            <?php if (AkmWerke::pflicht()):
+                $akmWerk = !empty($note['akm_adresse']) ? $note : null; ?>
+            <div class="card mb-3" id="akm">
+                <div class="card-header"><h5 class="mb-0"><i class="bi bi-patch-check"></i> AKM-Werk</h5></div>
+                <div class="card-body">
+                    <input type="hidden" name="akm_adresse" id="akmAdresse" value="<?php echo htmlspecialchars($akmWerk['akm_adresse'] ?? ''); ?>">
+                    <div id="akmGewaehlt" class="d-flex justify-content-between align-items-start gap-2 <?php echo $akmWerk ? '' : 'd-none'; ?>">
+                        <div><i class="bi bi-check-circle-fill text-success"></i> <strong id="akmTitel"><?php echo htmlspecialchars($akmWerk['akm_titel'] ?? ''); ?></strong>
+                            <div class="small text-muted" id="akmZusatz"><?php if ($akmWerk) echo htmlspecialchars(implode(' · ', array_filter([$akmWerk['akm_komponist'] ?: 'Komponist nicht angegeben', $akmWerk['akm_arrangeur'] ? 'Bearb. ' . $akmWerk['akm_arrangeur'] : null, 'Werk-Nr. ' . $akmWerk['akm_nummer']]))); ?></div></div>
+                        <button type="button" class="btn btn-sm btn-outline-secondary flex-shrink-0" id="akmAendern">Ändern</button>
+                    </div>
+                    <div id="akmWahl" class="<?php echo $akmWerk ? 'd-none' : ''; ?>">
+                        <p class="small text-muted mb-2">Ohne AKM-Zuweisung kann das Stück bei Ausrückungen nicht gewählt werden.
+                            <?php echo $isEdit ? '' : 'Titel, Komponist und Arrangeur werden vom gewählten Werk übernommen, wenn sie noch leer sind.'; ?></p>
+                        <input type="search" class="form-control mb-2" id="akmSuche" placeholder="AKM-Verzeichnis: Titel, Komponist oder Bearbeiter …" autocomplete="off" aria-label="AKM-Werk suchen">
+                        <div id="akmTreffer" style="max-height:320px; overflow-y:auto"></div>
+                    </div>
+                </div>
+            </div>
+            <?php endif; ?>
             <div class="card">
                 <div class="card-header">
                     <h5 class="mb-0"><i class="bi bi-info-circle"></i> Stammdaten</h5>
@@ -1021,6 +1049,40 @@ console.log('[Noten] Script 2 geladen');
                 .replace(/>/g,'&gt;').replace(/"/g,'&quot;');
         }
     }
+})();
+</script>
+<?php endif; ?>
+
+<?php if (AkmWerke::pflicht()): ?>
+<script src="assets/js/akm.js?v=<?php echo urlencode(APP_VERSION); ?>"></script>
+<script>
+(function () {
+    const f = function (id) { return document.getElementById(id); };
+    const felder = { titel: f('titel'), komponist: f('komponist'), arrangeur: f('arrangeur') };
+    function anzeigen(gewaehlt) {
+        f('akmGewaehlt').classList.toggle('d-none', !gewaehlt);
+        f('akmWahl').classList.toggle('d-none', gewaehlt);
+    }
+    const suche = AkmAuswahl.verbinden(f('akmSuche'), f('akmTreffer'),
+        function () { return { titel: felder.titel.value.trim(), komponist: felder.komponist.value.trim(), arrangeur: felder.arrangeur.value.trim() }; },
+        function (w) {
+            f('akmAdresse').value = w.adresse;
+            f('akmTitel').textContent = w.titel;
+            f('akmZusatz').textContent = AkmAuswahl.zusatz(w);
+            Object.keys(felder).forEach(function (k) { if (felder[k].value.trim() === '') felder[k].value = w.schoen[k]; });
+            anzeigen(true);
+        });
+    f('akmAendern').addEventListener('click', function () {
+        f('akmAdresse').value = '';
+        f('akmSuche').value = '';
+        anzeigen(false);
+        suche.laden();
+        f('akmSuche').focus();
+    });
+    Object.values(felder).forEach(function (x) {
+        x.addEventListener('input', function () { if (f('akmAdresse').value === '' && f('akmSuche').value.trim() === '') suche.bald(); });
+    });
+    if (f('akmAdresse').value === '' && felder.titel.value.trim() !== '') suche.laden();
 })();
 </script>
 <?php endif; ?>

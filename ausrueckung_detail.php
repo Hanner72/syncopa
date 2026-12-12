@@ -28,6 +28,15 @@ $anwesenheit = $ausrueckungObj->getAnwesenheit($id);
 // Noten für diese Ausrückung
 $noten = $ausrueckungObj->getNoten($id);
 
+// An die AKM gemeldet: Anwesenheit und Stücke sind gesperrt
+$akmGemeldet = $ausrueckungObj->akmGemeldetAm((int)$id);
+$darfSchreiben = Session::checkPermission('ausrueckungen', 'schreiben');
+if ($akmGemeldet && $_SERVER['REQUEST_METHOD'] === 'POST') {
+    Session::setFlashMessage('danger', 'Diese Ausrückung wurde schon an die AKM gemeldet. Die Anwesenheit kann nicht mehr geändert werden.');
+    header('Location: ausrueckung_detail.php?id=' . (int)$id);
+    exit;
+}
+
 // Zu- und Absagen nach Register (Karten werden auch von der Live-Aktualisierung neu geladen)
 require_once __DIR__ . '/includes/anwesenheit_register.php';
 $zugesagteNachRegister = anwesenheitNachRegister((int)$id, 'zugesagt');
@@ -85,6 +94,38 @@ include 'includes/header.php';
         <?php endif; ?>
     </div>
 </div>
+
+<?php if ($akmGemeldet): ?>
+<div class="alert alert-permanent alert-secondary">
+    <i class="bi bi-lock-fill"></i> <strong>Am <?php echo date('d.m.Y', strtotime($akmGemeldet)); ?> an die AKM gemeldet.</strong>
+    Anwesenheit und Stücke können nicht mehr geändert werden.
+</div>
+<?php elseif ($darfSchreiben && BmvAbgleich::aktiv()): $fehltAkm = BmvAbgleich::fehltFuerAkm($ausrueckung); ?>
+<?php if ($fehltAkm): ?>
+<div class="alert alert-permanent alert-warning">
+    <i class="bi bi-exclamation-triangle"></i> <strong>AKM-Programmmeldepflicht:</strong> Für die Meldung fehlt noch: <?php echo htmlspecialchars(implode(', ', $fehltAkm)); ?>.
+</div>
+<?php endif; ?>
+<p class="small text-muted mb-3" id="bmvStatus">
+    <?php if ($ausrueckung['bmv_fehler']): ?>
+    <span class="text-danger"><i class="bi bi-cloud-slash"></i> Nicht an den BMV übertragen: <?php echo htmlspecialchars($ausrueckung['bmv_fehler']); ?></span>
+    <?php elseif ($ausrueckung['bmv_offen']): ?>
+    <i class="bi bi-cloud-upload"></i> Wird an den BMV übertragen …
+    <?php elseif ($ausrueckung['bmv_proben_id']): ?>
+    <i class="bi bi-cloud-check"></i> Im BMV eingetragen<?php echo $ausrueckung['bmv_uebertragen_am'] ? ', zuletzt übertragen am ' . date('d.m.Y H:i', strtotime($ausrueckung['bmv_uebertragen_am'])) : ''; ?>
+    <?php else: ?>
+    <i class="bi bi-cloud"></i> Noch nicht im BMV. Beim nächsten Speichern wird die Ausrückung übertragen.
+    <?php endif; ?>
+</p>
+<?php if ($ausrueckung['bmv_offen']): ?>
+<script>
+document.addEventListener('bmv-abgeglichen', function (e) {
+    const s = document.getElementById('bmvStatus');
+    if (e.detail.success && e.detail.gesendet && !(e.detail.fehler || []).length) s.innerHTML = '<i class="bi bi-cloud-check"></i> An den BMV übertragen';
+});
+</script>
+<?php endif; ?>
+<?php endif; ?>
 
 <div class="row">
     <!-- Details -->
@@ -146,10 +187,10 @@ include 'includes/header.php';
                     </dd>
                     <?php endif; ?>
                     
-                    <?php if ($ausrueckung['adresse']): ?>
+                    <?php if ($adresse = Ausrueckung::adresse($ausrueckung)): ?>
                     <dt class="col-sm-4">Adresse:</dt>
                     <dd class="col-sm-8">
-                        <?php echo nl2br(htmlspecialchars($ausrueckung['adresse'])); ?>
+                        <?php echo nl2br(htmlspecialchars($adresse)); ?>
                     </dd>
                     <?php endif; ?>
                     
@@ -192,16 +233,21 @@ include 'includes/header.php';
         <?php echo anwesenheitRegisterKarte('abgesagt', $abgesagteNachRegister); ?>
 
         <!-- Noten/Programm -->
-        <?php if (!empty($noten)): ?>
-        <div class="card">
-            <div class="card-header">
+        <?php $stueckeEintragen = $darfSchreiben && !$akmGemeldet; ?>
+        <?php if (!empty($noten) || $stueckeEintragen): ?>
+        <div class="card mb-3">
+            <div class="card-header d-flex justify-content-between align-items-center">
                 <h5 class="mb-0">Programm</h5>
+                <?php if ($stueckeEintragen): ?>
+                <a href="ausrueckung_stuecke.php?id=<?php echo (int)$id; ?>" class="btn btn-sm btn-primary"><i class="bi bi-music-note-list"></i> Stücke eintragen</a>
+                <?php endif; ?>
             </div>
             <div class="card-body">
+                <?php if (empty($noten)): ?><p class="text-muted mb-0">Noch keine Stücke eingetragen.</p><?php endif; ?>
                 <ol class="list-group list-group-numbered">
                     <?php foreach ($noten as $note): ?>
                     <li class="list-group-item">
-                        <strong><?php echo htmlspecialchars($note['titel']); ?></strong>
+                        <strong><?php echo htmlspecialchars($note['titel']); ?></strong><?php if ((int)$note['anzahl'] > 1): ?> <span class="badge bg-secondary"><?php echo (int)$note['anzahl']; ?>×</span><?php endif; ?>
                         <?php if ($note['komponist']): ?>
                         <br><small class="text-muted"><?php echo htmlspecialchars($note['komponist']); ?></small>
                         <?php endif; ?>
@@ -221,7 +267,7 @@ include 'includes/header.php';
         $db = Database::getInstance();
         $currentBenutzer = $db->fetchOne("SELECT mitglied_id FROM benutzer WHERE id = ?", [$currentUserId]);
         
-        if ($currentBenutzer && $currentBenutzer['mitglied_id']) {
+        if ($currentBenutzer && $currentBenutzer['mitglied_id'] && !$akmGemeldet) {
             // Aktuellen Status des Mitglieds finden
             $currentMitgliedId = $currentBenutzer['mitglied_id'];
             $meinStatus = array_filter($anwesenheit, fn($a) => $a['mitglied_id'] == $currentMitgliedId);
@@ -297,13 +343,13 @@ include 'includes/header.php';
             </div>
             <div class="card-body">
                 <p class="small text-muted mb-2 d-flex flex-wrap gap-2 align-items-center">
-                    <?php if (Session::checkPermission('ausrueckungen', 'schreiben')): ?>
+                    <?php if ($darfSchreiben && !$akmGemeldet): ?>
                     <span><i class="bi bi-lightning-charge"></i> Änderungen werden sofort gespeichert.</span>
                     <?php endif; ?>
                     <span id="anwLive" title="Die Liste aktualisiert sich automatisch"><span class="anw-live-punkt"></span> Live<span id="anwLiveZeit"></span></span>
                     <a href="ausrueckung_detail.php?id=<?php echo (int)$id; ?>" id="anwNeuLaden" class="d-none">Neue Meldungen – Seite neu laden</a>
                 </p>
-                <?php if (Session::checkPermission('ausrueckungen', 'schreiben')): ?>
+                <?php if ($darfSchreiben && !$akmGemeldet): ?>
                 <form method="POST" id="anwesenheitForm" onsubmit="return false;">
                     <div class="table-responsive">
                         <table class="table table-sm" id="anwesenheitAdminTable">
@@ -475,6 +521,7 @@ document.addEventListener('DOMContentLoaded', function() {
                 if (d.success) {
                     hinweis(zeile, '<i class="bi bi-check-circle"></i> Gespeichert', 'text-success');
                     liveBald();
+                    window.bmvAbgleichBald?.();
                     zeile.querySelectorAll('.anw-zeit').forEach(function(z) { z.textContent = d.gemeldet_am; });
                     zeile.querySelectorAll('.anw-zeit-mobil').forEach(function(z) { z.classList.remove('d-none'); });
                 } else {
@@ -697,6 +744,7 @@ document.addEventListener('DOMContentLoaded', function() {
                 $('#anwesenheit-zeitstempel').html('<i class="bi bi-clock"></i> Zuletzt geändert: ' + ts + ' Uhr');
                 $('#anwesenheit-feedback').html('<small class="text-success"><i class="bi bi-check-circle"></i> Gespeichert</small>');
                 if (typeof liveBald === 'function') liveBald();
+                window.bmvAbgleichBald?.();
                 setTimeout(() => $('#anwesenheit-feedback').html(''), 3000);
             } else {
                 $('#anwesenheit-feedback').html('<small class="text-danger"><i class="bi bi-exclamation-circle"></i> Fehler: ' + data.message + '</small>');

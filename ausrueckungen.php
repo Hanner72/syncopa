@@ -75,6 +75,57 @@ include 'includes/header.php';
     </div>
 </div>
 
+<?php if (BmvAbgleich::aktiv() && Session::checkPermission('ausrueckungen', 'schreiben')):
+    $bmvStand = BmvAbgleich::stand();
+    $bmvOffen = BmvAbgleich::anzahlOffen();
+    $bmvFehler = $db->fetchAll("SELECT id, titel, start_datum, bmv_fehler FROM ausrueckungen WHERE bmv_offen = 1 AND bmv_fehler IS NOT NULL ORDER BY start_datum"); ?>
+<!-- Abgleich mit dem BMV -->
+<div class="d-flex flex-wrap align-items-center gap-2 mb-3 small text-muted" id="bmvAbgleichZeile">
+    <i class="bi bi-cloud-arrow-up"></i>
+    <span id="bmvAbgleichText"><?php
+        echo !empty($bmvStand['geholt']) ? 'Zuletzt mit dem BMV abgeglichen: ' . date('d.m.Y H:i', strtotime($bmvStand['geholt'])) : 'Noch nie mit dem BMV abgeglichen';
+        if ($bmvOffen) echo ' · ' . (int)$bmvOffen . ' noch zu übertragen'; ?></span>
+    <button type="button" class="btn btn-sm btn-outline-secondary" id="bmvJetzt"><i class="bi bi-arrow-repeat"></i> Jetzt abgleichen</button>
+</div>
+<?php $bmvLoeschFehler = BmvAbgleich::loeschFehler();
+if (!empty($bmvStand['fehler']) || $bmvFehler || $bmvLoeschFehler): ?>
+<div class="alert alert-permanent alert-warning small">
+    <?php if (!empty($bmvStand['fehler'])): ?><div><i class="bi bi-cloud-slash"></i> Letzter Abgleich fehlgeschlagen: <?php echo htmlspecialchars($bmvStand['fehler']); ?></div><?php endif; ?>
+    <?php foreach ($bmvFehler as $f): ?>
+    <div><i class="bi bi-cloud-slash"></i> <a href="ausrueckung_detail.php?id=<?php echo (int)$f['id']; ?>"><?php echo date('d.m.Y', strtotime($f['start_datum'])) . ' ' . htmlspecialchars($f['titel']); ?></a>: <?php echo htmlspecialchars($f['bmv_fehler']); ?></div>
+    <?php endforeach; ?>
+    <?php foreach ($bmvLoeschFehler as $f): ?>
+    <div><i class="bi bi-cloud-slash"></i> <?php echo htmlspecialchars($f['titel']); ?>: im BMV noch nicht gelöscht (<?php echo htmlspecialchars($f['fehler']); ?>)</div>
+    <?php endforeach; ?>
+</div>
+<?php endif; ?>
+<script>
+document.getElementById('bmvJetzt').addEventListener('click', function () {
+    const knopf = this, text = document.getElementById('bmvAbgleichText');
+    knopf.disabled = true;
+    text.textContent = 'Wird abgeglichen …';
+    window.bmvAbgleich(true).then(function (d) {
+        if (!d.success) throw new Error(d.message);
+        sessionStorage.setItem('bmvErgebnis', (d.neu || 0) + ' neu aus dem BMV, ' + (d.geholt || 0) + ' aus dem BMV geändert, ' + (d.gesendet || 0) + ' an den BMV übertragen, ' + (d.geloescht || 0) + ' im BMV gelöscht');
+        location.reload();
+    }).catch(function (e) {
+        knopf.disabled = false;
+        text.textContent = 'Abgleich nicht möglich: ' + (e.message || 'keine Verbindung');
+    });
+});
+document.addEventListener('DOMContentLoaded', function () {
+    const t = sessionStorage.getItem('bmvErgebnis');
+    if (t) { sessionStorage.removeItem('bmvErgebnis'); showToast(t, 'success'); }
+});
+document.addEventListener('bmv-abgeglichen', function (e) {
+    const d = e.detail;
+    if (d.nichts || d.laeuft) return;
+    document.getElementById('bmvAbgleichText').textContent = d.success
+        ? 'Gerade mit dem BMV abgeglichen' + (d.neu || d.geholt ? ' · ' + (d.neu + d.geholt) + ' aus dem BMV übernommen, Seite neu laden' : '') : 'Abgleich nicht möglich: ' + d.message;
+});
+</script>
+<?php endif; ?>
+
 <!-- Filter (auf dem Handy ein-/ausklappbar, standardmäßig eingeklappt) -->
 <?php $aktiveFilter = count(array_filter([$_GET['typ'] ?? '', $_GET['status'] ?? '', $_GET['von_datum'] ?? '', $_GET['bis_datum'] ?? '', $mitIntern ? '1' : ''], fn($v) => $v !== '')); ?>
 <div class="card mb-4">
@@ -252,7 +303,9 @@ include 'includes/header.php';
                                     <span class="text-secondary ms-1" data-typ="keine_antwort" title="Keine Antwort">– <?php echo $a['keine_antwort'] ?? 0; ?></span>
                                 </small>
                             </div>
-                            <?php if ($meineMitgliedId): ?>
+                            <?php if (!empty($a['akm_gemeldet_am'])): ?>
+                            <span class="text-muted small" title="An die AKM gemeldet, Anwesenheit nicht mehr änderbar"><i class="bi bi-lock-fill"></i> AKM gemeldet</span>
+                            <?php elseif ($meineMitgliedId): ?>
                             <div class="btn-group btn-group-sm anwesenheit-buttons"
                                  data-ausrueckung-id="<?php echo $a['id']; ?>"
                                  data-mein-status="<?php echo htmlspecialchars($meinStatus ?? ''); ?>">
@@ -294,10 +347,10 @@ include 'includes/header.php';
                                     <i class="bi bi-pencil"></i>
                                 </a>
                                 <?php endif; ?>
-                                <?php if (Session::checkPermission('ausrueckungen', 'loeschen')): ?>
+                                <?php if (empty($a['akm_gemeldet_am']) && Session::checkPermission('ausrueckungen', 'loeschen')): ?>
                                 <a href="ausrueckung_loeschen.php?id=<?php echo $a['id']; ?>" 
                                    class="btn btn-sm btn-danger" title="Löschen"
-                                   onclick="return confirmDelete('Ausrückung wirklich löschen?')">
+                                   onclick="return confirmDelete('Ausrückung wirklich löschen?<?php echo $a['bmv_proben_id'] && BmvAbgleich::aktiv() ? ' Sie wird auch im BMV gelöscht.' : ''; ?>')">
                                     <i class="bi bi-trash"></i>
                                 </a>
                                 <?php endif; ?>
@@ -347,7 +400,9 @@ include 'includes/header.php';
                     <?php endif; ?>
                 </div>
                 <!-- Spalte 2: 3 Buttons -->
-                <?php if ($meineMitgliedId): ?>
+                <?php if (!empty($a['akm_gemeldet_am'])): ?>
+                <span class="text-muted small" title="An die AKM gemeldet, Anwesenheit nicht mehr änderbar"><i class="bi bi-lock-fill"></i> AKM gemeldet</span>
+                <?php elseif ($meineMitgliedId): ?>
                 <div class="flex-shrink-0">
                     <div class="btn-group anwesenheit-buttons"
                          data-ausrueckung-id="<?php echo $a['id']; ?>"
@@ -496,7 +551,13 @@ $(document).ready(function() {
         })
         .then(r => r.json())
         .then(data => {
-            if (!data.success) console.error('Fehler beim Speichern:', data.message);
+            if (!data.success) {
+                // z. B. inzwischen an die AKM gemeldet: Anzeige wieder auf den gespeicherten Stand bringen
+                showToast(data.message || 'Nicht gespeichert', 'danger');
+                setTimeout(() => location.reload(), 3000);
+            } else {
+                window.bmvAbgleichBald?.();
+            }
         })
         .catch(err => console.error('Netzwerkfehler:', err));
     }

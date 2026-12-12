@@ -148,6 +148,7 @@ class Sicherheit {
         Session::start();
         session_regenerate_id(true);
         $_SESSION['csrf_token'] = bin2hex(random_bytes(32));
+        $_SESSION['bmv_holen'] = true; // nach der Anmeldung die Ausrückungen mit dem BMV abgleichen (BmvAbgleich::faellig)
     }
 
     /** Fehlermeldung, wenn ein neues Passwort die Regeln nicht erfüllt – sonst null */

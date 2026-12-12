@@ -23,6 +23,7 @@ $bereiche = [
     'verein'     => ['label' => 'Vereinsdaten', 'icon' => 'bi-building'],
     'mitglieder'     => ['label' => 'Mitglieder',     'icon' => 'bi-people'],
     'noten'          => ['label' => 'Noten',          'icon' => 'bi-music-note-list'],
+    'proben'         => ['label' => 'Proben & Ausrückungen', 'icon' => 'bi-calendar-check'],
     'inventar'       => ['label' => 'Inventar',       'icon' => 'bi-box-seam'],
 ];
 $bereich = $_GET['bereich'] ?? 'verein';
@@ -122,6 +123,15 @@ if (!$api->istKonfiguriert()) {
             $notenBisher = Database::getInstance()->fetchOne(
                 "SELECT COUNT(*) AS anzahl, MAX(bmv_import_am) AS zuletzt FROM noten WHERE bmv_noten_id IS NOT NULL"
             );
+        } elseif ($bereich === 'proben') {
+            $bmvProben       = BmvProben::holen($api);
+            BmvProben::abgleichen($bmvProben);
+            $probenJahre     = BmvProben::jahre($bmvProben);
+            $probenJahr      = (int)($_GET['jahr'] ?? date('Y'));
+            if (!in_array($probenJahr, $probenJahre, true)) {
+                $probenJahr = (int)date('Y');
+            }
+            $probenVergleich = BmvProben::vergleich($bmvProben, $probenJahr);
         } elseif ($bereich === 'mitglieder') {
             BmvZusatzdaten::katalogeHolenFallsNoetig($api); // Namen zu Funktionen, Ehrungen usw. (einmal am Tag)
             $vorschau = BmvMitgliederSync::vorschau($api);
@@ -170,7 +180,7 @@ include 'includes/header.php';
 
 <div class="alert alert-permanent alert-info small">
     <i class="bi bi-info-circle"></i>
-    Daten werden nur aus dem BMV-Datenservice geholt. Im BMV wird nichts geändert.
+    Daten werden nur aus dem BMV-Datenservice geholt. Hier wird im BMV nichts geändert.
     Beim Übernehmen werden die Daten in Syncopa mit dem BMV-Stand überschrieben.
 </div>
 
@@ -178,7 +188,7 @@ include 'includes/header.php';
     <?php foreach ($bereiche as $schluessel => $b): ?>
     <li class="nav-item">
         <a class="nav-link <?php echo $schluessel === $bereich ? 'active' : ''; ?>" href="bmv_daten.php?bereich=<?php echo $schluessel; ?>">
-            <i class="bi <?php echo $b['icon']; ?>"></i> <?php echo $b['label']; ?>
+            <i class="bi <?php echo $b['icon']; ?>"></i> <?php echo htmlspecialchars($b['label']); ?>
         </a>
     </li>
     <?php endforeach; ?>
@@ -324,6 +334,9 @@ document.getElementById('notenSuche')?.addEventListener('input', function () {
     document.querySelectorAll('#notenTabelle tbody tr').forEach(tr => tr.classList.toggle('d-none', q !== '' && !tr.textContent.toLowerCase().includes(q)));
 });
 </script>
+
+<?php elseif ($bereich === 'proben'):
+    include 'includes/bmv_proben_vergleich.php'; ?>
 
 <?php elseif ($bereich === 'inventar'): ?>
 <div class="alert alert-permanent alert-secondary small">

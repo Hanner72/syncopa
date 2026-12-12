@@ -20,6 +20,9 @@ require_once __DIR__ . '/classes/BmvZusatzdaten.php';
 require_once __DIR__ . '/classes/Ehrungen.php';
 require_once __DIR__ . '/classes/BmvInventar.php';
 require_once __DIR__ . '/classes/BmvNoten.php';
+require_once __DIR__ . '/classes/BmvProben.php';
+require_once __DIR__ . '/classes/AkmWerke.php';
+require_once __DIR__ . '/classes/BmvAbgleich.php';
 require_once __DIR__ . '/classes/Mitgliedsart.php';
 require_once __DIR__ . '/classes/MailKrypto.php';
 require_once __DIR__ . '/classes/MailVerbindung.php';
@@ -1527,6 +1530,66 @@ require_once __DIR__ . '/classes/FestAbrechnung.php';
                 ADD CONSTRAINT fk_ausrueckungen_serie FOREIGN KEY (serie_id) REFERENCES ausrueckung_serien(id) ON DELETE SET NULL");
         } catch (\Throwable $e) { /* schon vorhanden */ }
     }
+})();
+
+// AKM: Werkverzeichnis, Zuweisung bei den Noten, Anzahl je Stück, Verknüpfung mit dem BMV-Eintrag und Datum der AKM-Meldung
+(function() {
+    $db = Database::getInstance();
+    $db->execute("CREATE TABLE IF NOT EXISTS akm_werke (
+        adresse VARCHAR(60) NOT NULL PRIMARY KEY,
+        nummer VARCHAR(20) NOT NULL,
+        titel VARCHAR(200) NOT NULL,
+        komponist VARCHAR(150) NOT NULL DEFAULT '',
+        arrangeur VARCHAR(150) NOT NULL DEFAULT '',
+        suchtext VARCHAR(500) NOT NULL DEFAULT '',
+        KEY idx_akm_werke_titel (titel)
+    ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci");
+    $hat = fn(string $tabelle, string $spalte): bool => (bool)$db->fetchOne(
+        "SELECT 1 FROM information_schema.COLUMNS WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = ? AND COLUMN_NAME = ?", [$tabelle, $spalte]);
+    try {
+        if (!$hat('noten', 'akm_adresse')) {
+            $db->execute("ALTER TABLE noten ADD COLUMN akm_adresse VARCHAR(60) NULL, ADD COLUMN akm_nummer VARCHAR(20) NULL, ADD COLUMN akm_titel VARCHAR(200) NULL,
+                ADD COLUMN akm_komponist VARCHAR(150) NULL, ADD COLUMN akm_arrangeur VARCHAR(150) NULL");
+        }
+        if (!$hat('ausrueckung_noten', 'anzahl')) {
+            $db->execute("ALTER TABLE ausrueckung_noten ADD COLUMN anzahl INT NOT NULL DEFAULT 1");
+        }
+        if (!$hat('ausrueckungen', 'akm_gemeldet_am')) {
+            $db->execute("ALTER TABLE ausrueckungen ADD COLUMN bmv_proben_id VARCHAR(40) NULL, ADD COLUMN akm_gemeldet_am DATE NULL");
+        }
+        // Vom Veranstalter anzugeben; NULL = noch nichts gewählt (dann gilt die Angabe aus dem BMV, falls vorhanden)
+        if (!$hat('ausrueckungen', 'akm_pflichtig')) {
+            $db->execute("ALTER TABLE ausrueckungen ADD COLUMN akm_pflichtig TINYINT(1) NULL, ADD COLUMN akm_kopfquote TINYINT(1) NULL, ADD COLUMN veranstalter VARCHAR(150) NULL,
+                ADD COLUMN veranstalter_strasse VARCHAR(150) NULL, ADD COLUMN veranstalter_plz VARCHAR(15) NULL, ADD COLUMN veranstalter_ort VARCHAR(150) NULL");
+        }
+        // Automatischer Abgleich: Vormerkung, letzter gemeinsamer Stand, letzter Versuch bzw. Fehler
+        if (!$hat('ausrueckungen', 'bmv_offen')) {
+            $db->execute("ALTER TABLE ausrueckungen ADD COLUMN bmv_offen TINYINT(1) NOT NULL DEFAULT 0, ADD COLUMN bmv_stand MEDIUMTEXT NULL, ADD COLUMN bmv_versuch_am DATETIME NULL,
+                ADD COLUMN bmv_uebertragen_am DATETIME NULL, ADD COLUMN bmv_fehler VARCHAR(500) NULL, ADD KEY idx_ausrueckungen_bmv_offen (bmv_offen)");
+        }
+        // Adresse des Veranstaltungsorts wie im BMV getrennt: adresse = Straße, dazu PLZ und Ort. Vorhandene „Palfau 24, 8923 Landl“ aufteilen
+        if (!$hat('ausrueckungen', 'adresse_plz')) {
+            $db->execute("ALTER TABLE ausrueckungen ADD COLUMN adresse_plz VARCHAR(15) NULL AFTER adresse, ADD COLUMN adresse_ort VARCHAR(150) NULL AFTER adresse_plz");
+            foreach ($db->fetchAll("SELECT id, adresse FROM ausrueckungen WHERE adresse IS NOT NULL AND adresse <> ''") as $a) {
+                [$strasse, $plz, $ort] = Ausrueckung::adresseTeilen($a['adresse']);
+                if ($plz !== '') $db->execute("UPDATE ausrueckungen SET adresse = ?, adresse_plz = ?, adresse_ort = ?, aktualisiert_am = aktualisiert_am WHERE id = ?", [$strasse ?: null, $plz, $ort, (int)$a['id']]);
+            }
+        }
+    } catch (\Throwable $e) { /* schon vorhanden */ }
+    // In Syncopa gelöschte Ausrückungen: beim Abgleich auch im BMV löschen (offen = 1) und nicht wieder anlegen
+    $db->execute("CREATE TABLE IF NOT EXISTS bmv_proben_geloescht (
+        bmv_id VARCHAR(40) NOT NULL PRIMARY KEY,
+        geloescht_am DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+        titel VARCHAR(250) NULL,
+        offen TINYINT(1) NOT NULL DEFAULT 0,
+        versuch_am DATETIME NULL,
+        fehler VARCHAR(500) NULL
+    ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci");
+    try {
+        if (!$hat('bmv_proben_geloescht', 'offen')) {
+            $db->execute("ALTER TABLE bmv_proben_geloescht ADD COLUMN titel VARCHAR(250) NULL, ADD COLUMN offen TINYINT(1) NOT NULL DEFAULT 0, ADD COLUMN versuch_am DATETIME NULL, ADD COLUMN fehler VARCHAR(500) NULL");
+        }
+    } catch (\Throwable $e) { /* schon vorhanden */ }
 })();
 
 // Schutz-Kopfzeilen senden und POST-Anfragen angemeldeter Benutzer auf das Prüfzeichen prüfen

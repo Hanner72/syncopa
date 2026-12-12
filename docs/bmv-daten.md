@@ -2,14 +2,14 @@
 
 **Datei:** `bmv_daten.php` · **Menü:** Verwaltung → BMV Online · **Berechtigung:** Modul „BMV Online“ in der Rechte-Matrix (Administratoren immer)
 
-Syncopa holt Vereinsdaten, Mitglieder (mit Ehrungen, Funktionen, Instrumenten, Prüfungen und Mitgliedsarten), Noten und das Inventar aus dem Blasmusikverband (BMV). **Im BMV wird dabei nichts geändert** – Syncopa liest nur.
+Syncopa holt Vereinsdaten, Mitglieder (mit Ehrungen, Funktionen, Instrumenten, Prüfungen und Mitgliedsarten), Noten und das Inventar aus dem Blasmusikverband (BMV). **Im BMV wird dabei nichts geändert.** Nur [Proben und Ausrückungen](#automatischer-abgleich-der-ausrückungen) überträgt Syncopa auf Wunsch auch an den BMV.
 
 Jeder Bereich zeigt zuerst eine **Vorschau**, was sich ändern würde. Übernommen wird erst mit dem Knopf **Übernehmen**.
 
 | Recht „BMV Online“ | Was geht |
 |---|---|
 | Lesen | Vorschau aller Bereiche ansehen |
-| Schreiben | Daten übernehmen, Inventar-Datei hochladen |
+| Schreiben | Daten übernehmen, Inventar-Datei hochladen, Proben und Ausrückungen an den BMV übertragen |
 
 > 💡 Der Menüpunkt erscheint nur, wenn unter [Einstellungen → BMV](einstellungen.md#bmv-anbindung) die Anbindung aktiv ist und die Zugangsdaten eingetragen sind. Ohne Anbindung gibt es unter **Verband** nur den [BMV-Jahresbericht](bmv-jahresbericht.md).
 
@@ -45,6 +45,40 @@ Holt das Notenarchiv des Vereins aus dem BMV. Die Vorschau zeigt jedes Stück mi
 - Die Noten werden danach **in Syncopa gepflegt** – an den BMV wird nichts zurückgeschickt.
 - Holst du später erneut, kommen nur neue Stücke dazu. Bei vorhandenen werden nur leere Felder ergänzt, deine Änderungen bleiben.
 - Führt der BMV ein Stück mehrfach, ist es gekennzeichnet und wird mehrfach übernommen.
+
+## Proben & Ausrückungen
+
+Vergleicht die Proben, Veranstaltungen und Sitzungen im BMV mit den [Ausrückungen](ausrueckungen.md) in Syncopa, Jahr für Jahr. Der Reiter ist nur eine Übersicht. Übertragen wird beim [automatischen Abgleich](#automatischer-abgleich-der-ausrückungen).
+
+| Bereich | Inhalt |
+|---|---|
+| **In beiden vorhanden** | Termine, die zusammengehören (nach Datum, Art, Bezeichnung und Beginn), mit allen Abweichungen |
+| **Nur im BMV** | Einträge ohne passenden Termin in Syncopa |
+| **Nur in Syncopa** | Termine, die im BMV fehlen, noch kommen oder abgesagt sind |
+
+- Verglichen werden Art und Anlass, Bezeichnung, Beginn und Ende, Ort, Absage, Teilnehmer und Stücke. Was in Syncopa gar nicht eingetragen ist, steht als „nicht eingetragen“ da und zählt nicht als Abweichung.
+- **Teilnehmer:** Eine Zusage in Syncopa gilt als *anwesend*, eine Absage mit Grund als *entschuldigt*, eine Absage ohne Grund als *unentschuldigt*. Wer nicht geantwortet oder „ungewiss“ gewählt hat, gilt als *entschuldigt*. Verglichen wird erst, wenn mindestens eine Zu- oder Absage eingetragen ist.
+- **AKM-Meldung:** Das Datum mit dem Schloss kommt vom BMV und zeigt, wann die Veranstaltung an die AKM gemeldet wurde. Danach sind Anwesenheit und Stücke der Ausrückung [gesperrt](ausrueckungen.md#sperre-nach-der-akm-meldung).
+
+## Automatischer Abgleich der Ausrückungen
+
+Einschalten unter **Einstellungen → BMV Zugangsdaten → Ausrückungen automatisch mit dem BMV abgleichen**. Standardmäßig ist er aus.
+
+> Schalte ihn nur in **einer** Installation ein. Ein Testserver mit denselben Zugangsdaten würde sonst in denselben BMV-Verein schreiben.
+
+| Richtung | Wann | Was |
+|---|---|---|
+| **Syncopa → BMV** | gleich nach jedem Speichern einer Ausrückung, der Anwesenheit oder der Stücke | der ganze Eintrag mit Teilnehmern und Stücken |
+| **BMV → Syncopa** | einmal am Tag und nach jeder Anmeldung | Einträge des **laufenden Jahres**. Was in Syncopa fehlt, wird angelegt |
+
+- Der Abgleich läuft im Hintergrund. Auf der Seite **Ausrückungen** stehen der letzte Abgleich, offene Übertragungen und Fehler, dazu der Knopf **Jetzt abgleichen**. Bei der einzelnen Ausrückung steht, ob sie im BMV eingetragen ist.
+- **Wer hat recht?** Was im BMV seit dem letzten Abgleich geändert wurde, kommt nach Syncopa. Sonst gilt Syncopa. Beim ersten Abgleich ergänzt Syncopa nur, was leer ist.
+- **Teilnehmer und Stücke** werden immer als ganze Liste gesendet. Nimmst du in Syncopa ein Stück weg, ist es nach dem Speichern auch im BMV weg. Gäste und Stücke, die es in Syncopa nicht gibt, bleiben im BMV stehen.
+- Zusage = *anwesend*, Absage mit Grund oder keine Antwort = *entschuldigt*, Absage ohne Grund = *unentschuldigt*. Die Teilnehmer werden übertragen, sobald mindestens eine Zu- oder Absage eingetragen ist. Bei Sitzungen zählt nur, wer geantwortet hat.
+- **Löschen:** Löschst du eine Ausrückung in Syncopa, wird sie auch im BMV gelöscht. Ist der Abgleich ausgeschaltet, bleibt sie im BMV stehen. Umgekehrt löscht Syncopa nichts: Wird ein Eintrag im BMV gelöscht, bleibt die Ausrückung in Syncopa und wird beim nächsten Speichern neu eingetragen.
+- Was schon an die AKM gemeldet ist, ändert und löscht Syncopa im BMV nie.
+- Aus dem BMV angelegte Ausrückungen sind intern, erscheinen also nicht auf der Homepage. In der Liste siehst du sie mit **Interne Termine zeigen**.
+- Ist der BMV nicht erreichbar, versucht es Syncopa nach 15 Minuten wieder. Es geht nichts verloren.
 
 ## Inventar
 

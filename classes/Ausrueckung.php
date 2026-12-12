@@ -1,6 +1,9 @@
 <?php
 // classes/Ausrueckung.php
 
+/** Ausrückung ist an die AKM gemeldet und darf nicht mehr geändert werden */
+class AusrueckungGesperrt extends RuntimeException {}
+
 class Ausrueckung {
     private $db;
     
@@ -99,7 +102,7 @@ class Ausrueckung {
 
         $sql = "SELECT id, titel, start_datum, ende_datum,
                 typ, status, ganztaegig, ort, beschreibung, treffpunkt,
-                treffpunkt_zeit, uniform, notizen, adresse
+                treffpunkt_zeit, uniform, notizen, adresse, adresse_plz, adresse_ort, akm_gemeldet_am
                 FROM ausrueckungen
                 WHERE start_datum <= ? AND COALESCE(ende_datum, start_datum) >= ?{$andFormation}
                 ORDER BY start_datum";
@@ -138,12 +141,13 @@ class Ausrueckung {
                 'typ' => $ausrueckung['typ'],
                 'beschreibung' => $ausrueckung['beschreibung'],
                 'ort' => $ausrueckung['ort'],
-                'adresse' => $ausrueckung['adresse'],
+                'adresse' => self::adresse($ausrueckung),
                 'treffpunkt' => $ausrueckung['treffpunkt'],
                 'treffpunkt_zeit' => $ausrueckung['treffpunkt_zeit'],
                 'uniform' => (bool)$ausrueckung['uniform'],
                 'notizen' => $ausrueckung['notizen'],
-                'status' => $ausrueckung['status']
+                'status' => $ausrueckung['status'],
+                'akm_gemeldet' => !empty($ausrueckung['akm_gemeldet_am'])
             ];
             
             $events[] = $event;
@@ -153,6 +157,35 @@ class Ausrueckung {
     }
     
     /** Leere Formularwerte (z. B. offenes Ende) als NULL speichern */
+    /** Adresse in einer Zeile: „Palfau 24, 8923 Landl“ (Spalten adresse = Straße, adresse_plz, adresse_ort) */
+    public static function adresse(array $a): string {
+        $w = fn(string $k) => trim((string)($a[$k] ?? ''));
+        return implode(', ', array_filter([$w('adresse'), trim($w('adresse_plz') . ' ' . $w('adresse_ort'))], fn($x) => $x !== ''));
+    }
+
+    /** Einzeilige Adresse aufteilen in [Straße, PLZ, Ort]; ohne erkennbare PLZ bleibt alles bei der Straße */
+    public static function adresseTeilen(string $adresse): array {
+        $adresse = trim((string)preg_replace('/\s+/u', ' ', $adresse));
+        if (preg_match('/^(?:(.*?)[,\s]+)?(\d{4,5}) ([^,\d]+)$/u', $adresse, $m)) return [trim($m[1], ', '), $m[2], trim($m[3])];
+        return [$adresse, '', ''];
+    }
+
+    /**
+     * Schon verwendete Veranstaltungsorte als Auswahl: Name => ['s' => Straße, 'p' => PLZ, 'o' => Ort]. Gibt es einen Ort mehrfach,
+     * gilt die zuletzt eingetragene Adresse.
+     */
+    public function orteListe(): array {
+        $f = Formation::getFilterCondition(Session::getFormationId(), 'a');
+        $orte = [];
+        foreach ($this->db->fetchAll("SELECT a.ort, a.adresse, a.adresse_plz, a.adresse_ort FROM ausrueckungen a WHERE a.ort IS NOT NULL AND TRIM(a.ort) <> ''"
+            . ($f['condition'] ? ' AND ' . $f['condition'] : '') . " ORDER BY a.start_datum, a.id", $f['params']) as $a) {
+            $name = trim($a['ort']);
+            if (self::adresse($a) !== '' || !isset($orte[$name])) $orte[$name] = ['s' => (string)$a['adresse'], 'p' => (string)$a['adresse_plz'], 'o' => (string)$a['adresse_ort']];
+        }
+        uksort($orte, fn($x, $y) => strcasecmp((string)$x, (string)$y));
+        return $orte;
+    }
+
     private static function leerZuNull($wert) {
         return ($wert === null || trim((string)$wert) === '') ? null : $wert;
     }
@@ -162,9 +195,9 @@ class Ausrueckung {
 
         $sql = "INSERT INTO ausrueckungen (
                     formation_id, titel, beschreibung, typ, start_datum, ende_datum, ganztaegig,
-                    ort, adresse, treffpunkt, treffpunkt_zeit, uniform, notizen,
+                    ort, adresse, adresse_plz, adresse_ort, treffpunkt, treffpunkt_zeit, uniform, notizen,
                     status, erstellt_von
-                ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)";
+                ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)";
 
         $params = [
             $formationId,
@@ -175,7 +208,9 @@ class Ausrueckung {
             self::leerZuNull($data['ende_datum'] ?? null),
             $data['ganztaegig'] ?? 0,
             $data['ort'] ?? null,
-            $data['adresse'] ?? null,
+            self::leerZuNull($data['adresse'] ?? null),
+            self::leerZuNull($data['adresse_plz'] ?? null),
+            self::leerZuNull($data['adresse_ort'] ?? null),
             $data['treffpunkt'] ?? null,
             self::leerZuNull($data['treffpunkt_zeit'] ?? null),
             $data['uniform'] ?? 1,
@@ -195,14 +230,21 @@ class Ausrueckung {
         }
 
         $this->addAllActiveMembers($id, $formationId);
+        BmvAbgleich::vormerken((int)$id);
 
         return $id;
     }
     
     public function update($id, $data) {
+        // An die AKM gemeldet: Tag und Typ bleiben, sonst ginge die Zuordnung zum BMV-Eintrag und damit die Sperre verloren
+        $alt = $this->db->fetchOne("SELECT start_datum, typ FROM ausrueckungen WHERE id = ?", [$id]);
+        if ($alt && (substr((string)$alt['start_datum'], 0, 10) !== substr((string)$data['start_datum'], 0, 10) || $alt['typ'] !== $data['typ'])
+            && ($am = $this->akmGemeldetAm((int)$id))) {
+            throw new AusrueckungGesperrt('Diese Ausrückung wurde am ' . date('d.m.Y', strtotime($am)) . ' an die AKM gemeldet. Datum und Typ können nicht mehr geändert werden.');
+        }
         $sql = "UPDATE ausrueckungen SET
                 formation_id = ?, titel = ?, beschreibung = ?, typ = ?, start_datum = ?, ende_datum = ?, ganztaegig = ?,
-                ort = ?, adresse = ?, treffpunkt = ?, treffpunkt_zeit = ?, uniform = ?, notizen = ?,
+                ort = ?, adresse = ?, adresse_plz = ?, adresse_ort = ?, treffpunkt = ?, treffpunkt_zeit = ?, uniform = ?, notizen = ?,
                 status = ?
                 WHERE id = ?";
 
@@ -220,7 +262,9 @@ class Ausrueckung {
             self::leerZuNull($data['ende_datum'] ?? null),
             $data['ganztaegig'] ?? 0,
             $data['ort'] ?? null,
-            $data['adresse'] ?? null,
+            self::leerZuNull($data['adresse'] ?? null),
+            self::leerZuNull($data['adresse_plz'] ?? null),
+            self::leerZuNull($data['adresse_ort'] ?? null),
             $data['treffpunkt'] ?? null,
             self::leerZuNull($data['treffpunkt_zeit'] ?? null),
             $data['uniform'] ?? 1,
@@ -233,6 +277,7 @@ class Ausrueckung {
 
         // Anmeldeliste an die (evtl. geänderte) Formation anpassen
         $this->anwesenheitErgaenzen((int)$id);
+        BmvAbgleich::vormerken((int)$id);
         
         // Google Calendar Event aktualisieren
         if (GOOGLE_CALENDAR_ENABLED && !empty($data['google_sync'])) {
@@ -372,6 +417,7 @@ class Ausrueckung {
     public function serieLoeschen(int $id): int {
         $serieId = (int)($this->db->fetchOne("SELECT serie_id FROM ausrueckungen WHERE id = ?", [$id])['serie_id'] ?? 0);
         $folgende = $this->serieFolgende($id);
+        foreach ($folgende as $f) $this->sperrePruefen((int)$f['id']); // alles oder nichts
         foreach ($folgende as $f) $this->delete((int)$f['id']);
         if ($serieId) {
             // Bis-Datum auf den letzten verbliebenen Termin setzen; leere Serie entfernen
@@ -388,11 +434,13 @@ class Ausrueckung {
     }
 
     public function delete($id) {
+        $this->sperrePruefen((int)$id);
         // Google Calendar Event löschen
         if (GOOGLE_CALENDAR_ENABLED) {
             $this->deleteFromGoogleCalendar($id);
         }
         
+        BmvAbgleich::loeschenVormerken((int)$id);
         $sql = "DELETE FROM ausrueckungen WHERE id = ?";
         return $this->db->execute($sql, [$id]);
     }
@@ -428,7 +476,36 @@ class Ausrueckung {
         return $this->db->fetchAll($sql, [$ausrueckungId]);
     }
 
+    /* ------------------------------------------------------------------ */
+    /*  Sperre nach der AKM-Meldung                                        */
+    /* ------------------------------------------------------------------ */
+
+    /**
+     * Datum der AKM-Meldung oder null. Der BMV setzt es, wenn er die Veranstaltung an die AKM überträgt; danach dürfen
+     * Anwesenheit und Stücke nicht mehr geändert werden. Bei vergangenen Terminen wird vorher (höchstens alle paar
+     * Stunden) im BMV nachgesehen.
+     */
+    public function akmGemeldetAm(int $id): ?string {
+        $lesen = fn() => $this->db->fetchOne("SELECT akm_gemeldet_am, start_datum FROM ausrueckungen WHERE id = ?", [$id]);
+        $a = $lesen();
+        if (!$a) return null;
+        if (!$a['akm_gemeldet_am'] && substr($a['start_datum'], 0, 10) < date('Y-m-d')) {
+            BmvProben::abgleichenFallsFaellig();
+            $a = $lesen();
+        }
+        return $a['akm_gemeldet_am'] ?: null;
+    }
+
+    /** Wirft eine verständliche Meldung, wenn die Ausrückung schon an die AKM gemeldet ist */
+    private function sperrePruefen(int $id): void {
+        $am = $this->akmGemeldetAm($id);
+        if ($am) {
+            throw new AusrueckungGesperrt('Diese Ausrückung wurde am ' . date('d.m.Y', strtotime($am)) . ' an die AKM gemeldet. Anwesenheit und Stücke können nicht mehr geändert werden.');
+        }
+    }
+
     public function setAnwesenheit($ausrueckungId, $mitgliedId, $status, $grund = null) {
+        $this->sperrePruefen((int)$ausrueckungId);
         // Prüfen ob bereits ein Eintrag existiert
         $existing = $this->db->fetchOne(
             "SELECT id FROM anwesenheit WHERE ausrueckung_id = ? AND mitglied_id = ?",
@@ -439,33 +516,54 @@ class Ausrueckung {
             // Update des bestehenden Eintrags
             $sql = "UPDATE anwesenheit SET status = ?, grund = ?, gemeldet_am = NOW()
                     WHERE ausrueckung_id = ? AND mitglied_id = ?";
-            return $this->db->execute($sql, [$status, $grund, $ausrueckungId, $mitgliedId]);
+            $ok = $this->db->execute($sql, [$status, $grund, $ausrueckungId, $mitgliedId]);
         } else {
             // Neuen Eintrag erstellen
             $sql = "INSERT INTO anwesenheit (ausrueckung_id, mitglied_id, status, grund, gemeldet_am)
                     VALUES (?, ?, ?, ?, NOW())";
-            return $this->db->execute($sql, [$ausrueckungId, $mitgliedId, $status, $grund]);
+            $ok = $this->db->execute($sql, [$ausrueckungId, $mitgliedId, $status, $grund]);
         }
+        BmvAbgleich::vormerken((int)$ausrueckungId);
+        return $ok;
     }
     
     public function getNoten($ausrueckungId) {
-        $sql = "SELECT an.*, n.titel, n.komponist, n.schwierigkeitsgrad
+        $sql = "SELECT an.*, n.titel, n.komponist, n.arrangeur, n.schwierigkeitsgrad, n.akm_adresse, n.akm_nummer
                 FROM ausrueckung_noten an
                 JOIN noten n ON an.noten_id = n.id
                 WHERE an.ausrueckung_id = ?
-                ORDER BY an.reihenfolge";
+                ORDER BY an.reihenfolge, an.id";
         return $this->db->fetchAll($sql, [$ausrueckungId]);
     }
     
-    public function addNote($ausrueckungId, $notenId, $reihenfolge = 0) {
-        $sql = "INSERT INTO ausrueckung_noten (ausrueckung_id, noten_id, reihenfolge)
-                VALUES (?, ?, ?)";
-        return $this->db->execute($sql, [$ausrueckungId, $notenId, $reihenfolge]);
+    /** Stück eintragen (am Ende der Liste). Ist es schon eingetragen, ändert sich nichts. */
+    public function addNote(int $ausrueckungId, int $notenId): void {
+        $this->sperrePruefen($ausrueckungId);
+        $filter = Formation::getFilterCondition(Session::getFormationId(), 'n');
+        $note = $this->db->fetchOne("SELECT n.id, n.titel, n.akm_adresse FROM noten n WHERE n.id = ?" . ($filter['condition'] ? ' AND ' . $filter['condition'] : ''),
+            array_merge([$notenId], $filter['params']));
+        if (!$note) throw new InvalidArgumentException('Stück nicht gefunden.');
+        if (!$note['akm_adresse'] && AkmWerke::pflicht()) {
+            throw new InvalidArgumentException('„' . $note['titel'] . '“ hat keine AKM-Zuweisung und kann nicht gewählt werden.');
+        }
+        if ($this->db->fetchOne("SELECT id FROM ausrueckung_noten WHERE ausrueckung_id = ? AND noten_id = ?", [$ausrueckungId, $notenId])) return;
+        $this->db->execute("INSERT INTO ausrueckung_noten (ausrueckung_id, noten_id, reihenfolge)
+            SELECT ?, ?, COALESCE(MAX(reihenfolge), 0) + 1 FROM ausrueckung_noten WHERE ausrueckung_id = ?", [$ausrueckungId, $notenId, $ausrueckungId]);
+        BmvAbgleich::vormerken($ausrueckungId);
     }
-    
-    public function removeNote($id) {
-        $sql = "DELETE FROM ausrueckung_noten WHERE id = ?";
-        return $this->db->execute($sql, [$id]);
+
+    public function removeNote(int $ausrueckungId, int $notenId): void {
+        $this->sperrePruefen($ausrueckungId);
+        $this->db->execute("DELETE FROM ausrueckung_noten WHERE ausrueckung_id = ? AND noten_id = ?", [$ausrueckungId, $notenId]);
+        BmvAbgleich::vormerken($ausrueckungId);
+    }
+
+    /** Wie oft wurde das Stück gespielt? (1–99) */
+    public function setNoteAnzahl(int $ausrueckungId, int $notenId, int $anzahl): void {
+        $this->sperrePruefen($ausrueckungId);
+        $this->db->execute("UPDATE ausrueckung_noten SET anzahl = ? WHERE ausrueckung_id = ? AND noten_id = ?",
+            [max(1, min(99, $anzahl)), $ausrueckungId, $notenId]);
+        BmvAbgleich::vormerken($ausrueckungId);
     }
     
     private function addAllActiveMembers($ausrueckungId, $formationId = null) {
@@ -485,7 +583,8 @@ class Ausrueckung {
         $params = [];
         if ($ausrueckungId) { $wo[] = 'au.id = ?'; $params[] = $ausrueckungId; }
         if ($nurKommende)   { $wo[] = 'COALESCE(DATE(au.ende_datum), DATE(au.start_datum)) >= CURDATE()'; }
-        $woSql = $wo ? ' AND ' . implode(' AND ', $wo) : '';
+        $wo[] = 'au.akm_gemeldet_am IS NULL'; // an die AKM gemeldet = gesperrt
+        $woSql = ' AND ' . implode(' AND ', $wo);
 
         $gehoertDazu = "(
             (au.formation_id IS NULL AND " . Mitgliedsart::sqlAktiv('m', false) . ")

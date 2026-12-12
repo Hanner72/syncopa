@@ -105,7 +105,9 @@ CREATE TABLE IF NOT EXISTS `ausrueckungen` (
   `ende_datum` datetime DEFAULT NULL,
   `ganztaegig` tinyint(1) DEFAULT 0,
   `ort` varchar(200) DEFAULT NULL,
-  `adresse` varchar(250) DEFAULT NULL,
+  `adresse` varchar(250) DEFAULT NULL COMMENT 'Straße',
+  `adresse_plz` varchar(15) DEFAULT NULL,
+  `adresse_ort` varchar(150) DEFAULT NULL,
   `treffpunkt` varchar(200) DEFAULT NULL,
   `treffpunkt_zeit` time DEFAULT NULL,
   `uniform` tinyint(1) DEFAULT 1,
@@ -119,9 +121,23 @@ CREATE TABLE IF NOT EXISTS `ausrueckungen` (
   `probenart` varchar(10) DEFAULT NULL,
   `homepage` tinyint(1) NOT NULL DEFAULT 0 COMMENT 'auf der Vereins-Homepage zeigen',
   `serie_id` int DEFAULT NULL COMMENT 'wiederkehrende Ausrückung (ausrueckung_serien)',
+  `bmv_proben_id` varchar(40) DEFAULT NULL COMMENT 'zugeordneter Eintrag im BMV (/api/Proben)',
+  `akm_gemeldet_am` date DEFAULT NULL COMMENT 'vom BMV an die AKM gemeldet – danach gesperrt',
+  `akm_pflichtig` tinyint(1) DEFAULT NULL COMMENT 'AKM-Programmmeldepflicht (wählt der Veranstalter)',
+  `akm_kopfquote` tinyint(1) DEFAULT NULL COMMENT 'AKM-Kopfquote',
+  `veranstalter` varchar(150) DEFAULT NULL,
+  `veranstalter_strasse` varchar(150) DEFAULT NULL,
+  `veranstalter_plz` varchar(15) DEFAULT NULL,
+  `veranstalter_ort` varchar(150) DEFAULT NULL,
+  `bmv_offen` tinyint(1) NOT NULL DEFAULT 0 COMMENT 'zum Übertragen an den BMV vorgemerkt',
+  `bmv_stand` mediumtext DEFAULT NULL COMMENT 'zuletzt abgeglichener BMV-Stand (JSON)',
+  `bmv_versuch_am` datetime DEFAULT NULL,
+  `bmv_uebertragen_am` datetime DEFAULT NULL,
+  `bmv_fehler` varchar(500) DEFAULT NULL,
   PRIMARY KEY (`id`),
   KEY `erstellt_von` (`erstellt_von`),
-  KEY `idx_ausrueckungen_serie` (`serie_id`)
+  KEY `idx_ausrueckungen_serie` (`serie_id`),
+  KEY `idx_ausrueckungen_bmv_offen` (`bmv_offen`)
 ) ENGINE=InnoDB AUTO_INCREMENT=21 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 --
@@ -134,6 +150,7 @@ CREATE TABLE IF NOT EXISTS `ausrueckung_noten` (
   `ausrueckung_id` int(11) NOT NULL,
   `noten_id` int(11) NOT NULL,
   `reihenfolge` int(11) DEFAULT 0,
+  `anzahl` int(11) NOT NULL DEFAULT 1 COMMENT 'wie oft gespielt',
   PRIMARY KEY (`id`),
   KEY `ausrueckung_id` (`ausrueckung_id`),
   KEY `noten_id` (`noten_id`)
@@ -684,6 +701,11 @@ CREATE TABLE IF NOT EXISTS `noten` (
   `audio_datei` varchar(255) DEFAULT NULL,
   `erstellt_am` datetime DEFAULT current_timestamp(),
   `aktualisiert_am` datetime DEFAULT current_timestamp() ON UPDATE current_timestamp(),
+  `akm_adresse` varchar(60) DEFAULT NULL,
+  `akm_nummer` varchar(20) DEFAULT NULL,
+  `akm_titel` varchar(200) DEFAULT NULL,
+  `akm_komponist` varchar(150) DEFAULT NULL,
+  `akm_arrangeur` varchar(150) DEFAULT NULL,
   PRIMARY KEY (`id`)
 ) ENGINE=InnoDB AUTO_INCREMENT=368 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
