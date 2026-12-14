@@ -109,7 +109,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         }
 
         // BMV-Felder werden nur in Syncopa gespeichert – an den BMV wird nichts gesendet.
-        // Beim nächsten „BMV Daten holen“ werden sie wieder mit dem BMV-Stand überschrieben.
+        // Beim nächsten „BMV Daten holen“ werden sie wieder mit dem BMV-Stand überschrieben (außer das Holen ist ausgeschaltet).
         $data['bmv_nicht_uebertragen'] = 0;
 
         if ($fotoTmp !== null) {
@@ -603,8 +603,12 @@ include 'includes/header.php';
         <div class="collapse" id="bmvDetails">
         <div class="card-body">
             <p class="text-muted small">
-                Änderungen werden nur in Syncopa gespeichert, nicht im BMV. Bei Mitgliedern aus dem BMV werden sie
-                beim nächsten „BMV Daten holen“ wieder mit dem BMV-Stand überschrieben.
+                Änderungen werden nur in Syncopa gespeichert, nicht im BMV.
+                <?php if (BmvDaten::holenAktiv('mitglieder')): ?>
+                Bei Mitgliedern aus dem BMV werden sie beim nächsten „BMV Daten holen“ wieder mit dem BMV-Stand überschrieben.
+                <?php else: ?>
+                Das Holen der Mitglieder aus dem BMV ist ausgeschaltet, die Änderungen bleiben erhalten.
+                <?php endif; ?>
             </p>
             <h6>Datenschutz-Freigaben (BMV)</h6>
             <div class="row mb-3">

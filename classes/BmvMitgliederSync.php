@@ -123,7 +123,8 @@ class BmvMitgliederSync {
                 $zugeordnet[$lokalId] = true;
                 $felder = self::geaenderteFelder($lokalNachLokalId[$lokalId], self::felderAusBmv($m));
                 if ($felder) {
-                    $geaendert[] = $eintrag + ['lokal_id' => $lokalId, 'felder' => $felder];
+                    $geaendert[] = $eintrag + ['lokal_id' => $lokalId, 'felder' => $felder,
+                        'verknuepft' => !empty($lokalNachLokalId[$lokalId]['bmv_id'])];
                 } else {
                     $unveraendert++;
                 }
@@ -239,10 +240,35 @@ class BmvMitgliederSync {
     }
 
     /**
+     * Trägt nur die BMV-ID bei Mitgliedern ein, die es auch im BMV gibt (Name + Geburtsdatum) und die noch keine haben.
+     * Alle anderen Angaben bleiben unverändert. Die BMV-ID braucht z. B. die Übertragung der Anwesenheit.
+     */
+    public static function verknuepfen(BmvApi $api): int {
+        $db = Database::getInstance();
+        $anzahl = 0;
+        $vergeben = [];
+        foreach (self::vorschau($api)['geaendert'] as $m) {
+            if ($m['verknuepft'] || $m['bmv_id'] === '' || isset($vergeben[$m['lokal_id']])) {
+                continue;
+            }
+            $db->execute(
+                "UPDATE mitglieder SET bmv_id = ?, bmv_abgeglichen_am = ? WHERE id = ? AND (bmv_id IS NULL OR bmv_id = '')",
+                [$m['bmv_id'], date('Y-m-d H:i:s'), $m['lokal_id']]
+            );
+            $vergeben[$m['lokal_id']] = true;
+            $anzahl++;
+        }
+        return $anzahl;
+    }
+
+    /**
      * Übernimmt die Vorschau in die lokale Datenbank. Schreibt nichts in den BMV.
      * Nicht im BMV vorhandene Mitglieder werden nur mit einem Zeitstempel markiert (bmv_id bleibt leer).
      */
     public static function uebernehmen(BmvApi $api): array {
+        if (!BmvDaten::holenAktiv('mitglieder')) {
+            throw new RuntimeException('Das Holen der Mitglieder aus dem BMV ist in den Einstellungen ausgeschaltet.');
+        }
         $bmvMusiker = self::alleMusiker($api);
         $vorschau = self::vorschau($api, $bmvMusiker);
         $bmvNachId = [];

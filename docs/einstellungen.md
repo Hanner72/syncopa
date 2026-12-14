@@ -60,6 +60,7 @@ Verbindung zum Datenservice des Blasmusikverbands (BMV). Geändert werden im BMV
 |---|---|
 | BMV-Anbindung aktiv | Schaltet alle BMV-Funktionen auf einmal frei bzw. ab (Daten holen, Prüfung auf neue Daten). Die Zugangsdaten bleiben gespeichert. |
 | Ausrückungen automatisch mit dem BMV abgleichen | Überträgt jede gespeicherte Ausrückung an den BMV und holt die Einträge des laufenden Jahres, siehe [Automatischer Abgleich](bmv-daten.md#automatischer-abgleich-der-ausrückungen). Standardmäßig aus; nur in **einer** Installation einschalten. |
+| Daten aus dem BMV holen: Mitglieder | Standardmäßig ein. Ausschalten, wenn die Mitglieder in Syncopa verwaltet werden: dann überschreibt der BMV nichts mehr, siehe [Holen ausschalten](bmv-daten.md#holen-der-mitglieder-ausschalten). |
 | API-Link, E-Mail, Passwort | Zugang zum BMV-Datenservice. Das Passwort wird nur angezeigt als „gespeichert“; leer lassen, um es beizubehalten. |
 | Land, Bezirk, Verein | Die **Vereinskennung**, z. B. `ST` / `16` / `13`. Sie steht auch auf dem [Jahresbericht](bmv-jahresbericht.md) und lässt sich auch bei ausgeschalteter Anbindung eintragen. |
 | Auf neue Daten im BMV prüfen alle (Stunden) | z. B. 24 = einmal täglich. Geprüft wird beim Öffnen der Einstellungen; **Jetzt prüfen** prüft sofort. Gibt es Neues, erscheint oben ein Hinweis. |

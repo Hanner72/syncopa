@@ -8,6 +8,26 @@ class BmvDaten {
     /** Einstellungsschlüssel für das Ergebnis der letzten Prüfung (JSON) */
     private const PRUEFUNG = 'bmv_pruefung';
 
+    /**
+     * Module, für die sich das Holen aus dem BMV ausschalten lässt: [modul => Name].
+     * Schalter in den Einstellungen unter bmv_holen_<modul>; fehlt die Einstellung, ist das Holen eingeschaltet.
+     * Ausgeschaltet heißt: Syncopa ist führend, der BMV überschreibt hier nichts.
+     */
+    public const HOLEN_MODULE = [
+        'mitglieder' => 'Mitglieder',
+    ];
+
+    /** Ob Daten dieses Moduls aus dem BMV geholt werden dürfen */
+    public static function holenAktiv(string $modul): bool {
+        $r = Database::getInstance()->fetchOne("SELECT wert FROM einstellungen WHERE schluessel = ?", ['bmv_holen_' . $modul]);
+        return ($r['wert'] ?? '1') !== '0';
+    }
+
+    /** Verwirft die letzte Prüfung, damit beim nächsten Öffnen der Einstellungen neu geprüft wird */
+    public static function pruefungVerwerfen(): void {
+        Database::getInstance()->execute("DELETE FROM einstellungen WHERE schluessel = ?", [self::PRUEFUNG]);
+    }
+
     /** Vereinsdaten aus dem BMV mit den Einstellungen vergleichen: [schluessel => ['lokal' => …, 'bmv' => …]] */
     public static function vereinsdatenVergleich(array $verein): array {
         $lokal = self::einstellungen();
@@ -42,12 +62,14 @@ class BmvDaten {
             $verein = $api->eigenenVereinHolen();
             $ergebnis['verein'] = count(array_filter(self::vereinsdatenVergleich($verein), fn($f) => $f['geaendert']));
 
-            $vorschau = BmvMitgliederSync::vorschau($api);
-            $ergebnis['mitglieder_neu']       = count($vorschau['neu']);
-            $ergebnis['mitglieder_geaendert'] = count($vorschau['geaendert']);
+            if (self::holenAktiv('mitglieder')) {
+                $vorschau = BmvMitgliederSync::vorschau($api);
+                $ergebnis['mitglieder_neu']       = count($vorschau['neu']);
+                $ergebnis['mitglieder_geaendert'] = count($vorschau['geaendert']);
 
-            $zusatz = BmvZusatzdaten::vergleich(BmvZusatzdaten::holen($api));
-            $ergebnis['zusatz'] = $zusatz['neu'] + $zusatz['geaendert'] + $zusatz['entfernt'];
+                $zusatz = BmvZusatzdaten::vergleich(BmvZusatzdaten::holen($api));
+                $ergebnis['zusatz'] = $zusatz['neu'] + $zusatz['geaendert'] + $zusatz['entfernt'];
+            }
 
             // Noten: Syncopa ist führend, daher zählen nur Stücke, die neu im BMV sind
             $ergebnis['noten_neu'] = BmvNoten::anzahlNeu($api);
