@@ -166,17 +166,20 @@ class Mitgliedsart {
         }
     }
 
+    /** SQL: Vormerkung für den BMV nach einer Änderung (Gast-Arten werden nie übertragen) */
+    private const SYNC_STATUS = "IF(code IN (SELECT code FROM mitgliedsarten WHERE gast = 1), NULL, IF(bmv_eintrag_id IS NULL, 'neu', 'geaendert'))";
+
     /**
      * Legt für ein Mitglied eine neue Mitgliedsart ab einem Datum an (eigener Eintrag, für den BMV vorgemerkt).
-     * Eine laufende eigene Mitgliedsart wird am Vortag beendet.
+     * Eine laufende eigene Mitgliedsart wird am Vortag beendet, eine aus dem BMV nur, wenn sie bearbeitbar ist.
      */
     public static function setzen(int $mitgliedId, int $code, string $ab): void {
         $db = Database::getInstance();
         $vortag = date('Y-m-d', strtotime($ab . ' -1 day'));
         $db->execute(
-            "UPDATE bmv_mitglied_daten SET bis = ?, sync_status = IF(code IN (SELECT code FROM mitgliedsarten WHERE gast = 1), NULL, 'neu')
-             WHERE mitglied_id = ? AND art = 'mitgliedsart' AND bis IS NULL AND bmv_eintrag_id IS NULL AND (von IS NULL OR von <= ?)",
-            [$vortag, $mitgliedId, $vortag]
+            "UPDATE bmv_mitglied_daten SET bis = ?, sync_status = " . self::SYNC_STATUS . "
+             WHERE mitglied_id = ? AND art = 'mitgliedsart' AND bis IS NULL AND (bmv_eintrag_id IS NULL OR ? = 1) AND (von IS NULL OR von <= ?)",
+            [$vortag, $mitgliedId, BmvZusatzdaten::bmvEintraegeBearbeitbar() ? 1 : 0, $vortag]
         );
         BmvZusatzdaten::eintragSpeichern('mitgliedsart', $mitgliedId, ['code' => $code, 'von' => $ab]);
         self::aktualisieren($mitgliedId);
@@ -196,7 +199,8 @@ class Mitgliedsart {
         }
         $db = Database::getInstance();
         if ($wahl === 'ausgetreten') {
-            $bmvLaeuft = $db->fetchOne(
+            $bmvBearbeitbar = BmvZusatzdaten::bmvEintraegeBearbeitbar();
+            $bmvLaeuft = $bmvBearbeitbar ? null : $db->fetchOne(
                 "SELECT id FROM bmv_mitglied_daten WHERE mitglied_id = ? AND art = 'mitgliedsart' AND bmv_eintrag_id IS NOT NULL
                    AND (bis IS NULL OR bis >= ?) LIMIT 1",
                 [$mitgliedId, $ab]
@@ -206,9 +210,9 @@ class Mitgliedsart {
             }
             $vortag = date('Y-m-d', strtotime($ab . ' -1 day'));
             $db->execute(
-                "UPDATE bmv_mitglied_daten SET bis = ?, sync_status = IF(code IN (SELECT code FROM mitgliedsarten WHERE gast = 1), NULL, 'neu')
-                 WHERE mitglied_id = ? AND art = 'mitgliedsart' AND bmv_eintrag_id IS NULL AND (bis IS NULL OR bis > ?)",
-                [$vortag, $mitgliedId, $vortag]
+                "UPDATE bmv_mitglied_daten SET bis = ?, sync_status = " . self::SYNC_STATUS . "
+                 WHERE mitglied_id = ? AND art = 'mitgliedsart' AND (bmv_eintrag_id IS NULL OR ? = 1) AND (bis IS NULL OR bis > ?)",
+                [$vortag, $mitgliedId, $bmvBearbeitbar ? 1 : 0, $vortag]
             );
             self::aktualisieren($mitgliedId);
             return;

@@ -95,6 +95,9 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && $api->istKonfiguriert()) {
                 . $ergebnis['aktualisiert'] . ' aktualisiert, ' . $ergebnis['nicht_im_bmv'] . ' nicht im BMV markiert. '
                 . 'Ehrungen, Funktionen u. a.: ' . $zusatz['neu'] . ' neu, ' . $zusatz['geaendert'] . ' geändert, '
                 . $zusatz['entfernt'] . ' entfernt.');
+        } elseif (($_POST['aktion'] ?? '') === 'mitglieder_verknuepfen') {
+            $n = BmvMitgliederSync::verknuepfen($api);
+            Session::setFlashMessage('success', $n . ($n === 1 ? ' Mitglied' : ' Mitglieder') . ' mit dem BMV verknüpft. Sonst wurde nichts geändert.');
         } elseif (($_POST['aktion'] ?? '') === 'noten_uebernehmen') {
             $e = BmvNoten::uebernehmen($api, !empty($_POST['ohne_material']));
             Session::setFlashMessage('success', 'Noten übernommen: ' . $e['neu'] . ' neu, ' . $e['zusammen'] . ' zusammengeführt, '
@@ -163,6 +166,8 @@ foreach (Database::getInstance()->fetchAll("SELECT schluessel, wert FROM einstel
     $einstellungen[$r['schluessel']] = $r['wert'];
 }
 
+$mitgliederHolen = BmvDaten::holenAktiv('mitglieder');
+
 include 'includes/header.php';
 ?>
 
@@ -181,7 +186,9 @@ include 'includes/header.php';
 <div class="alert alert-permanent alert-info small">
     <i class="bi bi-info-circle"></i>
     Daten werden nur aus dem BMV-Datenservice geholt. Hier wird im BMV nichts geändert.
+    <?php if ($bereich !== 'mitglieder' || $mitgliederHolen): ?>
     Beim Übernehmen werden die Daten in Syncopa mit dem BMV-Stand überschrieben.
+    <?php endif; ?>
 </div>
 
 <ul class="nav nav-tabs mb-4">
@@ -502,13 +509,37 @@ document.getElementById('notenSuche')?.addEventListener('input', function () {
 <?php endif; ?>
 
 <?php else: /* Mitglieder */ ?>
+<?php if (!$mitgliederHolen):
+    $verknuepfbar = count(array_filter($vorschau['geaendert'], fn($m) => !$m['verknuepft'])); ?>
+<div class="alert alert-permanent alert-warning">
+    <i class="bi bi-cloud-slash"></i>
+    <strong>Das Holen der Mitglieder ist ausgeschaltet.</strong>
+    Die Mitglieder werden in Syncopa verwaltet. Diese Seite zeigt nur, was im BMV anders ist; es wird nichts übernommen.
+    <?php if (Session::isAdmin()): ?><a href="einstellungen.php">Einstellungen</a><?php endif; ?>
+</div>
+<?php if ($verknuepfbar > 0): ?>
+<div class="card mb-3">
+    <div class="card-body d-flex flex-wrap justify-content-between align-items-center gap-2">
+        <div class="small">
+            <strong><?php echo $verknuepfbar; ?> <?php echo $verknuepfbar === 1 ? 'Mitglied ist' : 'Mitglieder sind'; ?> noch nicht mit dem BMV verknüpft.</strong>
+            Name und Geburtsdatum stimmen überein. Die Verknüpfung trägt nur die BMV-ID ein; sie wird gebraucht,
+            um die Anwesenheit bei Ausrückungen zu übertragen.
+        </div>
+        <form method="POST">
+            <input type="hidden" name="aktion" value="mitglieder_verknuepfen">
+            <button type="submit" class="btn btn-outline-primary btn-sm"><i class="bi bi-link-45deg"></i> Nur verknüpfen</button>
+        </form>
+    </div>
+</div>
+<?php endif; ?>
+<?php endif; ?>
 <div class="row mb-3">
     <?php
     $kacheln = [
         ['Im BMV (alle Musiker)', $vorschau['anzahl_bmv'], 'primary'],
         ['Neu im BMV', count($vorschau['neu']), 'success'],
-        ['Geändert', count($vorschau['geaendert']), 'warning'],
-        ['Unverändert', $vorschau['unveraendert'], 'info'],
+        [$mitgliederHolen ? 'Geändert' : 'Unterschiedlich', count($vorschau['geaendert']), 'warning'],
+        [$mitgliederHolen ? 'Unverändert' : 'Gleich', $vorschau['unveraendert'], 'info'],
         ['Nur in Syncopa', count($vorschau['nicht_im_bmv']), 'secondary'],
     ];
     foreach ($kacheln as [$titel, $zahl, $farbe]): ?>
@@ -523,7 +554,7 @@ document.getElementById('notenSuche')?.addEventListener('input', function () {
 <div class="card mb-3">
     <div class="card-header"><h5 class="mb-0">Neu im BMV</h5></div>
     <div class="card-body">
-        <p class="text-muted small">Diese Musiker gibt es nur im BMV. Beim Übernehmen werden sie in Syncopa mit dem Status „überprüfen“ angelegt.</p>
+        <p class="text-muted small">Diese Musiker gibt es nur im BMV.<?php if ($mitgliederHolen): ?> Beim Übernehmen werden sie in Syncopa mit dem Status „überprüfen“ angelegt.<?php endif; ?></p>
         <?php if (empty($vorschau['neu'])): ?>
         <p class="text-muted mb-0">Keine.</p>
         <?php else: ?>
@@ -547,9 +578,9 @@ document.getElementById('notenSuche')?.addEventListener('input', function () {
 </div>
 
 <div class="card mb-3">
-    <div class="card-header"><h5 class="mb-0">Geändert im BMV</h5></div>
+    <div class="card-header"><h5 class="mb-0"><?php echo $mitgliederHolen ? 'Geändert im BMV' : 'Unterschiedlich'; ?></h5></div>
     <div class="card-body">
-        <p class="text-muted small">Bei diesen Mitgliedern unterscheiden sich die Daten. Beim Übernehmen werden die genannten Felder mit dem BMV-Stand überschrieben.</p>
+        <p class="text-muted small">Bei diesen Mitgliedern unterscheiden sich die Daten.<?php if ($mitgliederHolen): ?> Beim Übernehmen werden die genannten Felder mit dem BMV-Stand überschrieben.<?php endif; ?></p>
         <?php if (empty($vorschau['geaendert'])): ?>
         <p class="text-muted mb-0">Keine.</p>
         <?php else: ?>
@@ -574,7 +605,7 @@ document.getElementById('notenSuche')?.addEventListener('input', function () {
 <div class="card mb-3">
     <div class="card-header"><h5 class="mb-0">Nur in Syncopa</h5></div>
     <div class="card-body">
-        <p class="text-muted small">Diese Mitglieder gibt es im BMV nicht. Sie werden beim Übernehmen nur markiert, nicht gelöscht.</p>
+        <p class="text-muted small">Diese Mitglieder gibt es im BMV nicht.<?php if ($mitgliederHolen): ?> Sie werden beim Übernehmen nur markiert, nicht gelöscht.<?php endif; ?></p>
         <?php if (empty($vorschau['nicht_im_bmv'])): ?>
         <p class="text-muted mb-0">Keine.</p>
         <?php else: ?>
@@ -600,16 +631,23 @@ document.getElementById('notenSuche')?.addEventListener('input', function () {
 <div class="card mb-3">
     <div class="card-header"><h5 class="mb-0">Funktionen, Ehrungen, Instrumente, Prüfungen, Mitgliedsarten</h5></div>
     <div class="card-body">
+        <?php if ($mitgliederHolen): ?>
         <p class="text-muted small">
             Werden beim Übernehmen mitgeholt, die Namen dazu kommen direkt aus den Namenslisten des BMV.
             Register und Instrumente unter Stammdaten werden dabei mit dem BMV abgeglichen.
             Einträge, die im BMV gelöscht wurden, werden auch in Syncopa entfernt.
             Eigene Einträge aus Syncopa bleiben erhalten; gibt es denselben Eintrag auch im BMV, wird er damit verknüpft.
         </p>
+        <?php else: ?>
+        <p class="text-muted small">
+            Unterschiede zwischen dem BMV und Syncopa. „Neu“ gibt es nur im BMV, „Entfernt“ gibt es dort nicht mehr.
+            Beim Mitglied lassen sich auch die Einträge aus dem BMV ändern und löschen.
+        </p>
+        <?php endif; ?>
         <?php $offeneUebertragungen = BmvZusatzdaten::offeneUebertragungen(); if ($offeneUebertragungen['gesamt'] > 0): ?>
         <div class="alert alert-permanent alert-secondary small py-2">
             <i class="bi bi-hdd"></i>
-            <?php echo $offeneUebertragungen['gesamt']; ?> eigene Einträge sind nur in Syncopa gespeichert. Sie werden an den BMV übertragen,
+            <?php echo $offeneUebertragungen['gesamt']; ?> eigene oder geänderte Einträge sind nur in Syncopa gespeichert. Sie werden an den BMV übertragen,
             sobald das Schreiben in den BMV möglich ist.
         </div>
         <?php endif; ?>
@@ -634,6 +672,7 @@ document.getElementById('notenSuche')?.addEventListener('input', function () {
 </div>
 
 
+<?php if ($mitgliederHolen): ?>
 <?php $zusatzAenderungen = $zusatzVergleich['neu'] + $zusatzVergleich['geaendert'] + $zusatzVergleich['entfernt']; ?>
 <form method="POST" class="d-flex justify-content-end"
       onsubmit="return confirm('Mitglieder aus dem BMV übernehmen? Neue Mitglieder werden angelegt, geänderte mit dem BMV-Stand überschrieben, Ehrungen, Funktionen usw. aktualisiert. Im BMV wird nichts geändert.');">
@@ -643,6 +682,7 @@ document.getElementById('notenSuche')?.addEventListener('input', function () {
         <i class="bi bi-download"></i> Mitglieder übernehmen
     </button>
 </form>
+<?php endif; ?>
 <?php endif; ?>
 
 <?php include 'includes/footer.php'; ?>

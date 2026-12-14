@@ -1,5 +1,11 @@
 # Changelog
 
+## [2.35.0]
+
+### Hinzugefügt
+
+- Einstellungen: Das Holen der Mitglieder aus dem BMV lässt sich ausschalten, wenn sie in Syncopa verwaltet werden. Dann überschreibt der BMV nichts mehr, und auch Laufbahn-Einträge aus dem BMV, Mitgliedsart und Austritt lassen sich in Syncopa ändern. „BMV Daten holen“ zeigt weiterhin die Unterschiede; „Nur verknüpfen“ trägt fehlende BMV-IDs ein
+
 ## [2.34.0]
 
 ### Hinzugefügt

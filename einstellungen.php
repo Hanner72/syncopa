@@ -78,7 +78,8 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && !isset($error)) {
         }
 
         // Checkboxen (die nicht in POST sind wenn nicht angeklickt)
-        $checkboxen = ['telemetry_enabled', 'bmv_aktiv', 'bmv_ausrueckungen_abgleich'];
+        $bmvHolen = array_map(fn($modul) => 'bmv_holen_' . $modul, array_keys(BmvDaten::HOLEN_MODULE));
+        $checkboxen = array_merge(['telemetry_enabled', 'bmv_aktiv', 'bmv_ausrueckungen_abgleich'], $bmvHolen);
         foreach ($checkboxen as $checkbox) {
             $wert = isset($_POST[$checkbox]) ? '1' : '0';
             $db->execute(
@@ -87,7 +88,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && !isset($error)) {
             );
         }
 
-        // Geänderte BMV-Zugangsdaten: alte Prüfung verwerfen, damit beim nächsten Laden neu geprüft wird
+        // Geänderte BMV-Zugangsdaten oder Schalter: alte Prüfung verwerfen, damit beim nächsten Laden neu geprüft wird
         $bmvZugang = ['bmv_api_url', 'bmv_email', 'bmv_land', 'bmv_bezirk', 'bmv_verein'];
         $zugangGeaendert = isset($_POST['bmv_passwort'])
             || (isset($_POST['bmv_aktiv']) ? '1' : '0') !== ($settings['bmv_aktiv'] ?? '0');
@@ -96,8 +97,13 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && !isset($error)) {
                 $zugangGeaendert = true;
             }
         }
+        foreach ($bmvHolen as $schluessel) {
+            if ((isset($_POST[$schluessel]) ? '1' : '0') !== ($settings[$schluessel] ?? '1')) {
+                $zugangGeaendert = true;
+            }
+        }
         if ($zugangGeaendert) {
-            $db->execute("DELETE FROM einstellungen WHERE schluessel = 'bmv_pruefung'");
+            BmvDaten::pruefungVerwerfen();
         }
 
         Session::setFlashMessage('success', 'Einstellungen gespeichert');
@@ -381,6 +387,23 @@ include 'includes/header.php';
                     Jede gespeicherte Ausrückung wird samt Anwesenheit und Stücken an den BMV übertragen. Einmal am Tag und nach jeder Anmeldung
                     holt Syncopa die Einträge des laufenden Jahres und legt fehlende Ausrückungen an.
                     <strong>Nur in einer Installation einschalten</strong>, nicht zusätzlich auf einem Testserver: beide würden in denselben BMV-Verein schreiben.
+                </div>
+            </div>
+
+            <div class="p-3 border rounded mb-3">
+                <div class="fw-semibold">Daten aus dem BMV holen</div>
+                <div class="text-muted small mb-2">
+                    Ausschalten, wenn die Daten in Syncopa verwaltet werden. Dann überschreibt der BMV hier nichts mehr.
+                </div>
+                <?php foreach (BmvDaten::HOLEN_MODULE as $modul => $modulName): $schluessel = 'bmv_holen_' . $modul; ?>
+                <div class="form-check form-switch">
+                    <input class="form-check-input" type="checkbox" id="<?php echo $schluessel; ?>" name="<?php echo $schluessel; ?>" value="1"
+                           <?php echo ($settings[$schluessel] ?? '1') !== '0' ? 'checked' : ''; ?>>
+                    <label class="form-check-label" for="<?php echo $schluessel; ?>"><?php echo htmlspecialchars($modulName); ?></label>
+                </div>
+                <?php endforeach; ?>
+                <div class="text-muted small mt-2">
+                    Wird das Holen später wieder eingeschaltet, überschreibt „Mitglieder übernehmen“ die Änderungen aus Syncopa mit dem BMV-Stand.
                 </div>
             </div>
 

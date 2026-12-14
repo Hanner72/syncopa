@@ -4,6 +4,7 @@
 //
 // Jeder Eintrag kommt entweder aus dem BMV (bmv_eintrag_id gesetzt) oder wurde in Syncopa angelegt (leer).
 // - Einträge aus dem BMV sind in Syncopa gesperrt und werden beim „BMV Daten holen“ aktualisiert/entfernt.
+//   Ist das Holen der Mitglieder ausgeschaltet, ist Syncopa führend: dann sind auch sie bearbeitbar (sync_status 'geaendert').
 // - Eigene Einträge sind frei bearbeitbar und mit sync_status 'neu' für die spätere Übertragung vorgemerkt.
 // - Taucht ein eigener Eintrag später auch im BMV auf, wird er mit dem BMV-Eintrag verknüpft (BMV hat Vorrang).
 // Speicherort: Instrumente in mitglied_instrumente (die „Gespielten Instrumente“, auch von anderen Modulen
@@ -548,9 +549,14 @@ class BmvZusatzdaten {
         return $zeile;
     }
 
-    /** Ob ein Eintrag in Syncopa geändert werden darf (eigene immer, BMV-Einträge erst wenn Schreiben möglich ist) */
+    /** Ob ein Eintrag in Syncopa geändert werden darf (eigene immer, sonst siehe bmvEintraegeBearbeitbar) */
     public static function bearbeitbar(array $zeile): bool {
-        return empty($zeile['bmv_eintrag_id']) || BmvApi::kannSchreiben();
+        return empty($zeile['bmv_eintrag_id']) || self::bmvEintraegeBearbeitbar();
+    }
+
+    /** Einträge aus dem BMV: änderbar, wenn Syncopa führend ist (Holen ausgeschaltet) oder in den BMV schreiben darf */
+    public static function bmvEintraegeBearbeitbar(): bool {
+        return BmvApi::kannSchreiben() || !BmvDaten::holenAktiv('mitglieder');
     }
 
     /**
@@ -675,7 +681,7 @@ class BmvZusatzdaten {
         return $id;
     }
 
-    /** Löscht einen eigenen Eintrag. Einträge aus dem BMV können (noch) nicht gelöscht werden. */
+    /** Löscht einen Eintrag. Einträge aus dem BMV nur, wenn sie bearbeitbar sind (im BMV bleiben sie bestehen). */
     public static function eintragLoeschen(string $art, int $mitgliedId, int $id): void {
         $alt = isset(self::ARTEN[$art]) ? self::eintragLaden($art, $id) : null;
         if (!$alt || (int)$alt['mitglied_id'] !== $mitgliedId) {

@@ -37,6 +37,17 @@ Die **Namen** zu Funktionen, Bereichen, Ehrenzeichen, Instrumenten, Prüfungen u
 
 Danach bestimmt die **laufende Mitgliedsart**, ob ein Mitglied als aktiv zählt (siehe [Mitgliedsarten](stammdaten.md#mitgliedsarten)). Die Ehrungen erscheinen unter [Ehrungen](ehrungen.md).
 
+### Holen der Mitglieder ausschalten
+
+Werden die Mitglieder in Syncopa verwaltet, würde jedes Übernehmen die Änderungen mit dem BMV-Stand überschreiben. Unter **Einstellungen → BMV-Anbindung → Daten aus dem BMV holen** lässt sich das Holen deshalb für **Mitglieder** ausschalten. Danach gilt:
+
+- Der Knopf **Mitglieder übernehmen** fehlt. Der Reiter zeigt nur noch die Unterschiede zum BMV.
+- Im Menü und in den Einstellungen erscheint kein Hinweis mehr auf neue oder geänderte Mitglieder.
+- In der Laufbahn lassen sich auch die Einträge aus dem BMV ändern und löschen, ebenso Mitgliedsart und Austritt. Geänderte sind mit „BMV, geändert“ gekennzeichnet.
+- Mitglieder ohne BMV-ID lassen sich mit **Nur verknüpfen** dem BMV zuordnen. Das trägt nur die BMV-ID ein; sie wird gebraucht, um die Anwesenheit bei Ausrückungen zu übertragen.
+
+Im BMV wird dabei nichts geändert. Wird das Holen wieder eingeschaltet, überschreibt das nächste **Mitglieder übernehmen** die Änderungen aus Syncopa; gelöschte BMV-Einträge kommen zurück.
+
 ## Noten
 
 Holt das Notenarchiv des Vereins aus dem BMV. Die Vorschau zeigt jedes Stück mit BMV-Nummer, Titel, Komponist/Bearbeiter, Musikart, ob Notenmaterial vorhanden ist, und **was passiert** (neu, zusammengeführt, ergänzt, unverändert).

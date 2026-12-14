@@ -1,7 +1,8 @@
 <?php
 // includes/mitglied_laufbahn.php
 // Karte „Laufbahn“ in der Mitglied-Detailansicht: Instrumente, Funktionen, Ehrungen, Prüfungen, Mitgliedsart.
-// Einträge aus dem BMV sind gesperrt, eigene können angelegt, geändert und gelöscht werden (api/mitglied_laufbahn.php).
+// Einträge aus dem BMV sind gesperrt (außer das Holen der Mitglieder ist ausgeschaltet), eigene können angelegt,
+// geändert und gelöscht werden (api/mitglied_laufbahn.php).
 // Erwartet: $mitglied, $instrumentTypen, $alleFormationen
 
 $laufbahn     = BmvZusatzdaten::fuerMitglied((int)$mitglied['id']);
@@ -22,11 +23,20 @@ $tabs = [
 $istGast = Mitgliedsart::istGast($mitglied['mitgliedsart_code'] ?? null);
 
 /** Herkunft eines Eintrags als kleines Abzeichen */
-$herkunft = function (array $z) use ($istGast): string {
+$bmvBearbeitbar = BmvZusatzdaten::bmvEintraegeBearbeitbar();
+$herkunft = function (array $z) use ($istGast, $bmvBearbeitbar): string {
     if (!empty($z['bmv_eintrag_id'])) {
+        $geaendert = ($z['sync_status'] ?? null) === 'geaendert';
+        if ($geaendert) {
+            $titel = 'Aus dem BMV, in Syncopa geändert. Im BMV steht noch der alte Stand.';
+        } elseif ($bmvBearbeitbar) {
+            $titel = 'Aus dem BMV. Kann hier geändert werden, weil das Holen der Mitglieder ausgeschaltet ist.';
+        } else {
+            $titel = 'Aus dem BMV. Änderungen bitte im BMV-Portal machen, Syncopa übernimmt sie beim nächsten Holen.';
+        }
         return '<span class="badge bg-primary-subtle text-primary-emphasis" data-bs-toggle="tooltip"'
-            . ' title="Aus dem BMV. Änderungen bitte im BMV-Portal machen, Syncopa übernimmt sie beim nächsten Holen.">'
-            . '<i class="bi bi-cloud-check"></i> BMV</span>';
+            . ' title="' . $titel . '">'
+            . '<i class="bi bi-cloud-check"></i> BMV' . ($geaendert ? ', geändert' : '') . '</span>';
     }
     $titel = $istGast
         ? 'Nur in Syncopa eingetragen. Gastmusiker werden nicht an den BMV übertragen.'
