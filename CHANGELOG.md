@@ -1,5 +1,16 @@
 # Changelog
 
+## [2.38.0]
+
+### Hinzugefügt
+
+- Fest-Abrechnung: Einkäufe lassen sich als bezahlt markieren, der tatsächlich bezahlte Betrag ist änderbar. Je Lieferant markiert „alle“ sämtliche offenen Einkäufe auf einmal als bezahlt. Bezahlte Einkäufe zeigen im Reiter Einkäufe ein Abzeichen „bezahlt“
+
+### Geändert
+
+- Fest-Abrechnung in drei Reiter geteilt: Übersicht (Kennzahlen, Gegenüberstellung, „Noch zu bezahlen“, Kassabuch), Einnahmen und Ausgaben (Einkäufe nach Lieferant, Honorare, sonstige Ausgaben)
+- Kassabuch-Übernahme eines Festes rechnet bezahlte Einkäufe mit dem bezahlten Betrag
+
 ## [2.37.2]
 
 ### Geändert

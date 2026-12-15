@@ -299,33 +299,46 @@ In der Todo-Liste muss man dafür nicht extra ins Bearbeiten-Formular wechseln: 
 **Datei:** `fest_abrechnung.php`  
 **Berechtigung:** `fest – schreiben` zum Erfassen, `fest – lesen` zum Ansehen
 
-Die Abrechnung fasst alle Einnahmen und Ausgaben eines Festes zusammen und wird automatisch mit Daten aus den anderen Teilbereichen befüllt.
+Die Abrechnung fasst alle Einnahmen und Ausgaben eines Festes zusammen und wird automatisch mit Daten aus den anderen Teilbereichen befüllt. Sie hat drei Reiter: **Übersicht**, **Einnahmen** und **Ausgaben**.
 
-**Automatisch übernommen als Ausgaben:**
-- Einkäufe mit Status **„Erhalten"** und hinterlegtem Preis
-- Verträge mit hinterlegtem **Honorar**
-
-**Manuell erfassbar:**
-- Zusätzliche Einnahmen (z.B. Bardurchsatz, Eintrittsgelder, Sponsoring, Förderungen)
-- Zusätzliche Ausgaben (z.B. Personal, Technik, Werbung, GEMA/AKM, Versicherung, Infrastruktur)
-
-So erfasst du einen zusätzlichen Posten:
-
-1. Öffne im Fest den Reiter **Abrechnung**
-2. Fülle im passenden Bereich (Einnahmen oder Ausgaben) Bezeichnung, Kategorie, Betrag und optional Station/Notizen aus
-3. Klicke auf das **Häkchen-Symbol**
-
-Ein bereits erfasster Posten lässt sich über das Stift-Symbol bearbeiten oder über den Papierkorb löschen.
-
-### Statuskarten
+### Übersicht
 
 | Karte | Beschreibung |
 |---|---|
 | Einnahmen | Summe aller Einnahmen |
-| Ausgaben | Summe aller Ausgaben (inkl. Einkäufe und Honorare) |
-| Ergebnis | Einnahmen minus Ausgaben (Überschuss oder Verlust). Solange Einkäufe bestellt oder Honorare offen sind, heißt es „Voraussichtliches Ergebnis“. |
+| Ausgaben | Summe aller Ausgaben (Einkäufe, Honorare, sonstige), darunter der Betrag, der noch offen ist |
+| Ergebnis | Einnahmen minus Ausgaben (Überschuss oder Verlust). Solange Einkäufe oder Honorare noch nicht bezahlt sind, heißt es „Voraussichtliches Ergebnis“. |
 | Kostendeckung | Einnahmen ÷ Ausgaben in Prozent. Ab 100 % sind alle Kosten gedeckt. |
 | Gewinnspanne | Ergebnis ÷ Einnahmen in Prozent: so viel bleibt von jedem eingenommenen Euro übrig. |
+
+Darunter stehen die **Gegenüberstellung** (Einnahmen je Kategorie; Ausgaben aufgeteilt in bezahlte und offene Einkäufe, bezahlte und offene Honorare, sonstige Ausgaben) und die Liste **Noch zu bezahlen** (offene Einkäufe je Lieferant und offene Honorare). Wer `finanzen – schreiben` hat, übernimmt hier die Abrechnung ins Kassabuch.
+
+### Einnahmen
+
+Manuell erfasste Einnahmen (z. B. Bardurchsatz, Eintrittsgelder, Sponsoring, Förderungen) mit Kategorie und optional Station.
+
+### Ausgaben
+
+**Einkäufe:** Alle bestellten und erhaltenen Einkäufe, nach Lieferant gruppiert. Für jeden Einkauf:
+
+- **Schalter „Bezahlt?“** markiert ihn als bezahlt. Das Datum wird automatisch gesetzt.
+- **Bezahlt-Feld:** vorbelegt mit dem bestellten Preis. Wurde mehr oder weniger bezahlt (Rabatt, Pfand, Mehrlieferung), vorher den tatsächlichen Betrag eintragen. Bei einem bezahlten Einkauf lässt er sich jederzeit ändern; er wird beim Verlassen des Feldes gespeichert. Weicht er vom bestellten Preis ab, ist das Feld gelb umrandet.
+- **„alle“** beim Lieferanten markiert alle offenen Einkäufe dieses Lieferanten mit dem bestellten Preis als bezahlt. Einkäufe ohne Preis bleiben offen, bis ein Betrag eingetragen ist.
+- Über **Alle / Offen / Bezahlt** lässt sich die Liste filtern.
+
+Offene Einkäufe zählen mit dem bestellten Preis voraussichtlich mit, bezahlte mit dem bezahlten Betrag. Im Reiter **Einkäufe** steht bei bezahlten Einkäufen ein Abzeichen „bezahlt“.
+
+**Honorare / Verträge:** Verträge mit Honorar und ihr Zahlungsstatus. Bezahlt wird bei den Verträgen eingetragen (Pfeil-Symbol).
+
+**Sonstige Ausgaben:** Manuell erfasst (z. B. Personal, Technik, Werbung, AKM, Versicherung, Infrastruktur).
+
+So erfasst du einen zusätzlichen Posten:
+
+1. Öffne im Fest den Reiter **Abrechnung** und dort **Einnahmen** oder **Ausgaben**
+2. Fülle Bezeichnung, Kategorie, Betrag und optional Station/Notizen aus
+3. Klicke auf **Speichern**
+
+Ein bereits erfasster Posten lässt sich über das Stift-Symbol bearbeiten oder über den Papierkorb löschen.
 
 > 🖨️ Über den Button **„Drucken / PDF"** lässt sich die Abrechnung ausdrucken – Navigation und Bearbeiten-Buttons werden dabei automatisch ausgeblendet, sodass ein sauberes Dokument für Vorstand oder Kassaprüfung entsteht.
 

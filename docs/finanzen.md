@@ -104,7 +104,7 @@ Budget je Kategorie für ein Jahr planen, z. B. für den Beschluss in der Jahres
 ## Verbindung mit anderen Bereichen
 
 - **Mitgliedsbeiträge** werden beim Markieren als bezahlt automatisch gebucht (siehe unten).
-- **Feste:** In der Fest-Abrechnung übernimmt „Ins Kassabuch übernehmen“ die tatsächlichen Einnahmen und Ausgaben als je eine Buchung (Kategorie „Feste und Veranstaltungen“). Bestellte Einkäufe und offene Honorare zählen erst, wenn sie bezahlt sind. Erneutes Übernehmen aktualisiert die Buchungen.
+- **Feste:** In der Fest-Abrechnung übernimmt „Ins Kassabuch übernehmen“ die tatsächlichen Einnahmen und Ausgaben als je eine Buchung (Kategorie „Feste und Veranstaltungen“). Einkäufe zählen, sobald sie als bezahlt markiert sind (mit dem bezahlten Betrag) oder erhalten wurden; offene Honorare zählen erst, wenn sie bezahlt sind. Erneutes Übernehmen aktualisiert die Buchungen.
 - **Formationen:** Buchungen erhalten die Formation ihres Kontos. In der Buchungsliste sieht man die Buchungen der aktiven Formation und alle vereinsweiten Buchungen. Berichte gelten immer für den Gesamtverein.
 
 ---
