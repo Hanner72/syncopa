@@ -70,12 +70,13 @@ Ist die Anbindung aktiv und vollständig eingerichtet, erscheint im Menü **Verb
 
 ---
 
-## Registrieren mit E-Mail
+## Registrieren und Passwort vergessen
 
 | Feld | Beschreibung |
 |---|---|
 | Registrieren mit E-Mail erlauben | Zeigt auf der Login-Seite **Registrieren**, siehe [Registrieren mit E-Mail](benutzer.md#registrieren-mit-e-mail). Standardmäßig aus. |
-| Bestätigungsmails versenden über | Funktions-Postfach aus dem E-Mail-Programm. Ohne Postfach und ohne öffentliche Adresse von Syncopa wird das Registrieren nicht angeboten. |
+| „Passwort vergessen?“ anbieten | Zeigt auf der Login-Seite **Passwort vergessen?**, siehe [Passwort vergessen](benutzer.md#passwort-vergessen). Standardmäßig ein. |
+| E-Mails versenden über | Funktions-Postfach aus dem E-Mail-Programm. Ohne Postfach und ohne öffentliche Adresse von Syncopa wird beides nicht angeboten. |
 
 ## Google Calendar Integration
 

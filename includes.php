@@ -1594,6 +1594,22 @@ require_once __DIR__ . '/classes/FestAbrechnung.php';
             $db->execute("ALTER TABLE bmv_proben_geloescht ADD COLUMN titel VARCHAR(250) NULL, ADD COLUMN offen TINYINT(1) NOT NULL DEFAULT 0, ADD COLUMN versuch_am DATETIME NULL, ADD COLUMN fehler VARCHAR(500) NULL");
         }
     } catch (\Throwable $e) { /* schon vorhanden */ }
+    // Passwort vergessen: Links zum Festlegen eines neuen Passworts (classes/PasswortVergessen.php)
+    $db->execute("CREATE TABLE IF NOT EXISTS `passwort_links` (
+  `id` int(11) NOT NULL AUTO_INCREMENT,
+  `benutzer_id` int(11) DEFAULT NULL,
+  `token_hash` char(64) DEFAULT NULL,
+  `ip` varchar(45) NOT NULL DEFAULT '',
+  `erstellt_am` datetime NOT NULL,
+  `ablauf` datetime DEFAULT NULL,
+  PRIMARY KEY (`id`),
+  UNIQUE KEY `uk_token` (`token_hash`),
+  KEY `idx_benutzer` (`benutzer_id`,`erstellt_am`),
+  KEY `idx_ip` (`ip`,`erstellt_am`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci");
+    // Postfach für Mails an Benutzer: früher nur für die Registrierung (registrierung_mail_konto)
+    $db->execute("INSERT IGNORE INTO einstellungen (schluessel, wert)
+        SELECT 'benutzer_mail_konto', wert FROM einstellungen WHERE schluessel = 'registrierung_mail_konto'");
     // Selbst registrieren mit E-Mail: offene Anfragen bis zur Bestätigung (classes/Registrierung.php)
     $db->execute("CREATE TABLE IF NOT EXISTS `registrierungen` (
   `id` int(11) NOT NULL AUTO_INCREMENT,

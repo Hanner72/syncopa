@@ -135,7 +135,23 @@ Gibt es zur Adresse schon ein Konto, bekommt sie stattdessen eine E-Mail mit dem
 
 Schutz gegen Missbrauch: höchstens 5 Registrierungen pro Stunde von einem Anschluss, an dieselbe Adresse höchstens eine E-Mail alle 5 Minuten, dazu ein für Menschen unsichtbares Feld gegen Formular-Roboter.
 
-> **Für Administratoren:** Einschalten unter **Einstellungen → Registrieren mit E-Mail**. Dazu braucht es ein [Funktions-Postfach](email.md) für den Versand und die öffentliche Adresse von Syncopa (unter Funktions-Postfächer), damit der Link von außen funktioniert. Fehlt etwas, zeigt die Einstellung einen Hinweis und die Login-Seite bietet das Registrieren nicht an.
+> **Für Administratoren:** Einschalten unter **Einstellungen → Registrieren und Passwort vergessen**. Dazu braucht es ein [Funktions-Postfach](email.md) für den Versand und die öffentliche Adresse von Syncopa (unter Funktions-Postfächer), damit der Link von außen funktioniert. Fehlt etwas, zeigt die Einstellung einen Hinweis und die Login-Seite bietet das Registrieren nicht an.
+
+---
+
+## Passwort vergessen
+
+Unter dem Anmelde-Knopf steht **Passwort vergessen?**:
+
+1. Benutzername oder E-Mail-Adresse eingeben
+2. Gibt es dazu ein Konto mit E-Mail-Adresse, kommt eine E-Mail mit einem Link. Er gilt 60 Minuten und nur einmal; ein neu angeforderter Link ersetzt den alten
+3. Über den Link ein neues Passwort festlegen (mindestens 8 Zeichen). Eine Sperre nach Fehlversuchen wird dabei aufgehoben
+
+Bis dahin gilt das bisherige Passwort weiter. Die Seite antwortet immer gleich, egal ob es das Konto gibt. Auch Benutzer, die bisher nur mit Google angemeldet waren, können so ein Passwort festlegen.
+
+Schutz gegen Missbrauch wie bei der Registrierung: höchstens 5 Anfragen pro Stunde von einem Anschluss, an dasselbe Konto höchstens eine E-Mail alle 5 Minuten.
+
+> **Für Administratoren:** Standardmäßig eingeschaltet, sobald unter **Einstellungen → Registrieren und Passwort vergessen** ein Postfach gewählt ist und die öffentliche Adresse von Syncopa feststeht. Benutzer ohne E-Mail-Adresse bekommen keinen Link; ihr Passwort setzt weiterhin ein Administrator.
 
 ---
 
@@ -158,7 +174,11 @@ Benutzer können sich zusätzlich zum normalen Login auch mit ihrem **Google-Kon
 3. Das neue Konto erhält die Basisrolle `user` – es ist **noch nicht freigeschaltet**
 4. Ein Administrator oder Obmann muss das Konto wie oben beschrieben über **Freischalten** aktivieren und ihm passende Rollen zuweisen
 
-Existiert bereits ein Benutzerkonto mit derselben E-Mail-Adresse, wird beim ersten Google-Login einfach die Google-ID am bestehenden Konto hinterlegt – der Benutzer kann sich danach wahlweise mit Passwort **oder** Google anmelden.
+Existiert bereits ein Benutzerkonto mit derselben E-Mail-Adresse, wird beim ersten Google-Login die Google-ID am bestehenden Konto hinterlegt – der Benutzer kann sich danach wahlweise mit Passwort **oder** Google anmelden. Das geschieht nur, wenn Google die Adresse bestätigt hat und das Konto noch mit keinem anderen Google-Konto verbunden ist. Danach gilt allein die Google-ID: ein anderes Google-Konto meldet nie bei diesem Benutzer an.
+
+Ein Klick auf **Google** meldet eine noch offene Sitzung vorher ab. Schlägt die Anmeldung fehl, steht der Grund auf der Login-Seite.
+
+> **Hinweis zur Adresse:** Die Rückleitung von Google geht an `GOOGLE_REDIRECT_URI` (normalerweise `BASE_URL/login_google_callback.php`). Wird Syncopa über eine andere Adresse aufgerufen, wechselt Syncopa vor der Anmeldung auf diese Adresse. `BASE_URL` in der `config.php` sollte deshalb die Adresse sein, unter der Syncopa tatsächlich benutzt wird.
 
 ---
 

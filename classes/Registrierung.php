@@ -7,7 +7,7 @@
 // es sieht nur das Dashboard, bis ein Administrator es freischaltet.
 // Gibt es zur Adresse schon ein Konto, bekommt sie stattdessen einen Hinweis per E-Mail. Die Seite zeigt in
 // beiden Fällen dieselbe Meldung, damit niemand herausfinden kann, welche Adressen registriert sind.
-// Versendet wird über ein Funktions-Postfach aus dem E-Mail-Programm (Einstellung registrierung_mail_konto).
+// Versendet wird über KontoMail (Funktions-Postfach aus den Einstellungen).
 
 class Registrierung {
 
@@ -22,28 +22,9 @@ class Registrierung {
 
     private static function db(): Database { return Database::getInstance(); }
 
-    private static function einstellung(string $schluessel): string {
-        return (string)(self::db()->fetchOne("SELECT wert FROM einstellungen WHERE schluessel = ?", [$schluessel])['wert'] ?? '');
-    }
-
-    /** Funktions-Postfach für die Bestätigungsmails oder null */
-    public static function postfach(): ?array {
-        $id = (int)self::einstellung('registrierung_mail_konto');
-        if (!$id) return null;
-        return self::db()->fetchOne("SELECT * FROM mail_konten WHERE id = ? AND benutzer_id IS NULL", [$id]) ?: null;
-    }
-
-    /** Was fehlt, damit die Registrierung angeboten werden kann (leer = alles bereit) */
-    public static function fehlt(): array {
-        $fehlt = [];
-        if (!self::postfach()) $fehlt[] = 'ein Funktions-Postfach für den Versand';
-        if (!MailFreigabe::linksMoeglich()) $fehlt[] = 'die öffentliche Adresse von Syncopa für den Link (unter Funktions-Postfächer)';
-        return $fehlt;
-    }
-
     /** Ob „Registrieren“ auf der Login-Seite angeboten wird */
     public static function aktiv(): bool {
-        return self::einstellung('registrierung_aktiv') === '1' && !self::fehlt();
+        return KontoMail::einstellung('registrierung_aktiv') === '1' && !KontoMail::fehlt();
     }
 
     /**
@@ -102,11 +83,12 @@ class Registrierung {
         $id = (int)$db->lastInsertId();
 
         try {
-            MailSender::senden(self::postfach(), [
-                'an'      => [[$email, $vorhanden ? '' : trim("$vorname $nachname")]],
-                'betreff' => $vorhanden ? 'Du hast bereits ein Konto' : 'Bitte bestätige deine Registrierung',
-                'html'    => $vorhanden ? self::mailVorhanden($vorhanden['benutzername']) : self::mailBestaetigen($vorname, $token),
-            ]);
+            KontoMail::senden(
+                $email,
+                $vorhanden ? '' : trim("$vorname $nachname"),
+                $vorhanden ? 'Du hast bereits ein Konto' : 'Bitte bestätige deine Registrierung',
+                $vorhanden ? self::mailVorhanden($vorhanden['benutzername']) : self::mailBestaetigen($vorname, $token)
+            );
         } catch (\Throwable $e) {
             $db->execute("DELETE FROM registrierungen WHERE id = ?", [$id]);
             error_log('Syncopa Registrierung: E-Mail nicht versendet: ' . $e->getMessage());
@@ -172,37 +154,22 @@ class Registrierung {
         return $name;
     }
 
-    private static function vereinsname(): string {
-        $n = trim(self::einstellung('verein_name'));
-        return $n !== '' ? $n : 'unserem Verein';
-    }
-
-    private static function rahmen(string $inhalt): string {
-        return '<div style="font-family:Segoe UI,Arial,sans-serif;font-size:14px;color:#1e293b;max-width:560px">' . $inhalt
-            . '<p style="color:#64748b;font-size:12px;margin-top:24px">Wenn du das nicht warst, kannst du diese E-Mail einfach ignorieren.</p></div>';
-    }
-
     private static function mailBestaetigen(string $vorname, string $token): string {
         $h = fn($t) => htmlspecialchars($t, ENT_QUOTES, 'UTF-8');
-        $link = MailFreigabe::basisAdresse() . '/registrieren.php?t=' . $token;
-        return self::rahmen(
-            '<p>Hallo ' . $h($vorname) . ',</p>'
-            . '<p>danke für deine Registrierung bei ' . $h(self::vereinsname()) . '. Bitte bestätige deine E-Mail-Adresse:</p>'
-            . '<p><a href="' . $h($link) . '" style="display:inline-block;padding:10px 18px;background:#4f46e5;color:#fff;border-radius:6px;text-decoration:none">Registrierung bestätigen</a></p>'
-            . '<p style="font-size:12px;color:#64748b">Der Link gilt ' . self::GUELTIG_STUNDEN . ' Stunden. Falls der Knopf nicht geht: ' . $h($link) . '</p>'
-            . '<p>Danach kannst du dich gleich anmelden. Alles sehen kannst du, sobald ein Administrator dein Konto freigeschaltet hat.</p>'
-        );
+        return '<p>Hallo ' . $h($vorname) . ',</p>'
+            . '<p>danke für deine Registrierung bei ' . $h(KontoMail::vereinsname()) . '. Bitte bestätige deine E-Mail-Adresse:</p>'
+            . KontoMail::knopf(KontoMail::link('registrieren.php?t=' . $token), 'Registrierung bestätigen', self::GUELTIG_STUNDEN . ' Stunden')
+            . '<p>Danach kannst du dich gleich anmelden. Alles sehen kannst du, sobald ein Administrator dein Konto freigeschaltet hat.</p>';
     }
 
     /** Ohne den eingegebenen Namen: der stammt von jemand Fremdem, nicht vom Kontoinhaber */
     private static function mailVorhanden(string $benutzername): string {
         $h = fn($t) => htmlspecialchars($t, ENT_QUOTES, 'UTF-8');
-        return self::rahmen(
-            '<p>Hallo,</p>'
-            . '<p>jemand wollte sich mit dieser E-Mail-Adresse bei ' . $h(self::vereinsname()) . ' registrieren. Du hast aber bereits ein Konto'
+        return '<p>Hallo,</p>'
+            . '<p>jemand wollte sich mit dieser E-Mail-Adresse bei ' . $h(KontoMail::vereinsname()) . ' registrieren. Du hast aber bereits ein Konto'
             . ' mit dem Benutzernamen <strong>' . $h($benutzername) . '</strong>.</p>'
-            . '<p>Melde dich damit an: <a href="' . $h(MailFreigabe::basisAdresse() . '/login.php') . '">' . $h(MailFreigabe::basisAdresse() . '/login.php') . '</a>.'
-            . ' Wenn du dein Passwort nicht mehr weißt, wende dich bitte an den Verein.</p>'
-        );
+            . '<p>Melde dich damit an: <a href="' . $h(KontoMail::link('login.php')) . '">' . $h(KontoMail::link('login.php')) . '</a>.'
+            . (PasswortVergessen::aktiv() ? ' Passwort vergessen? Auf der Anmeldeseite kannst du ein neues festlegen.' : ' Wenn du dein Passwort nicht mehr weißt, wende dich bitte an den Verein.')
+            . '</p>';
     }
 }

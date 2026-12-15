@@ -1,5 +1,20 @@
 # Changelog
 
+## [2.37.0]
+
+### Hinzugefügt
+
+- Login: „Passwort vergessen?“. Über einen Link per E-Mail (60 Minuten gültig, nur einmal verwendbar) legt jeder Benutzer mit E-Mail-Adresse selbst ein neues Passwort fest. In den Einstellungen abschaltbar, Versand über dasselbe Postfach wie die Registrierung
+
+### Geändert
+
+- Login-Seite zeigt Fehlermeldungen, z. B. wenn die Anmeldung mit Google nicht geklappt hat
+
+### Bugs
+
+- Google-Login: Mit einem anderen Google-Konto landete man in der noch offenen Sitzung, z. B. als Admin. Ursache: Die Rückleitung von Google kam bei einer anderen Adresse (BASE_URL) an als der aufgerufenen. Jetzt meldet „Google“ eine offene Sitzung vorher ab, wechselt bei Bedarf auf die richtige Adresse, und jeder Fehler beendet die Sitzung
+- Google-Login: Konten werden nur noch über die Google-ID zugeordnet. Über die E-Mail-Adresse nur, wenn Google sie bestätigt hat und das Konto noch mit keinem anderen Google-Konto verbunden ist
+
 ## [2.36.0]
 
 ### Hinzugefügt
