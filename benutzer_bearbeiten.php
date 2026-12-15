@@ -81,6 +81,12 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             $benutzerId = $db->lastInsertId();
         }
 
+        // Verbindung zum Google-Konto lösen: danach meldet dieses Google-Konto nicht mehr bei diesem Benutzer an
+        if ($isEdit && !empty($_POST['google_loesen'])) {
+            $db->execute("UPDATE benutzer SET google_id = NULL, google_email = NULL WHERE id = ?", [$benutzerId]);
+            Protokoll::ereignis('google_loesen', 'Google-Verbindung von Benutzer „' . $benutzername . '“ gelöst');
+        }
+
         // Pivot-Tabelle neu schreiben
         $db->execute("DELETE FROM benutzer_rollen WHERE benutzer_id = ?", [$benutzerId]);
         foreach ($gewaehlteRollen as $rId) {
@@ -188,6 +194,19 @@ include 'includes/header.php';
                 </small>
             </div>
             
+            <?php if ($isEdit && !empty($benutzer['google_id'])): ?>
+            <div class="mb-3 p-2 border rounded">
+                <div class="small mb-1">
+                    <i class="bi bi-google"></i> Mit einem Google-Konto verbunden:
+                    <strong><?php echo htmlspecialchars($benutzer['google_email'] ?? '') ?: 'Adresse noch unbekannt (wird bei der nächsten Google-Anmeldung eingetragen)'; ?></strong>
+                </div>
+                <div class="form-check">
+                    <input type="checkbox" class="form-check-input" id="google_loesen" name="google_loesen" value="1">
+                    <label class="form-check-label small" for="google_loesen">Verbindung lösen (dieses Google-Konto meldet dann nicht mehr hier an)</label>
+                </div>
+            </div>
+            <?php endif; ?>
+
             <div class="mb-3 form-check">
                 <input type="checkbox" class="form-check-input" id="aktiv" name="aktiv" 
                        <?php echo ($benutzer['aktiv'] ?? 1) ? 'checked' : ''; ?>>

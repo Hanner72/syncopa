@@ -198,6 +198,7 @@ CREATE TABLE IF NOT EXISTS `benutzer` (
   `aktualisiert_am` datetime DEFAULT current_timestamp() ON UPDATE current_timestamp(),
   `mitglied_id` int(11) DEFAULT NULL,
   `google_id` varchar(100) DEFAULT NULL,
+  `google_email` varchar(190) DEFAULT NULL,
   `kalender_token` varchar(64) DEFAULT NULL,
   PRIMARY KEY (`id`),
   UNIQUE KEY `benutzername` (`benutzername`),

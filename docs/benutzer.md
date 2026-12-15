@@ -176,7 +176,9 @@ Benutzer können sich zusätzlich zum normalen Login auch mit ihrem **Google-Kon
 
 Existiert bereits ein Benutzerkonto mit derselben E-Mail-Adresse, wird beim ersten Google-Login die Google-ID am bestehenden Konto hinterlegt – der Benutzer kann sich danach wahlweise mit Passwort **oder** Google anmelden. Das geschieht nur, wenn Google die Adresse bestätigt hat und das Konto noch mit keinem anderen Google-Konto verbunden ist. Danach gilt allein die Google-ID: ein anderes Google-Konto meldet nie bei diesem Benutzer an.
 
-Ein Klick auf **Google** meldet eine noch offene Sitzung vorher ab. Schlägt die Anmeldung fehl, steht der Grund auf der Login-Seite.
+Ein Klick auf **Google** meldet eine noch offene Sitzung vorher ab. Schlägt die Anmeldung fehl, steht der Grund auf der Login-Seite. Nach der Anmeldung zeigt Syncopa, mit welchem Google-Konto angemeldet wurde; im [Protokoll](protokoll.md) steht zusätzlich, wie das Konto erkannt wurde (Google-Kennung, E-Mail-Adresse oder neu angelegt).
+
+Unter **Benutzer → Bearbeiten** steht, mit welchem Google-Konto ein Benutzer verbunden ist. Mit **Verbindung lösen** meldet dieses Google-Konto nicht mehr bei ihm an; beim nächsten Google-Login gilt wieder die Zuordnung über die E-Mail-Adresse.
 
 > **Hinweis zur Adresse:** Die Rückleitung von Google geht an `GOOGLE_REDIRECT_URI` (normalerweise `BASE_URL/login_google_callback.php`). Wird Syncopa über eine andere Adresse aufgerufen, wechselt Syncopa vor der Anmeldung auf diese Adresse. `BASE_URL` in der `config.php` sollte deshalb die Adresse sein, unter der Syncopa tatsächlich benutzt wird.
 

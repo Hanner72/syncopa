@@ -9,7 +9,7 @@ class GoogleAnmeldung {
 
     /**
      * $googleUser = Antwort von https://www.googleapis.com/oauth2/v2/userinfo (id, email, verified_email, name).
-     * Liefert ['id', 'rolle', 'benutzername']. Wirft RuntimeException mit verständlicher Meldung.
+     * Liefert ['id', 'rolle', 'benutzername', 'weg' (google_id|email|neu), 'google_email']. Wirft RuntimeException mit verständlicher Meldung.
      */
     public static function konto(array $googleUser): array {
         $db = Database::getInstance();
@@ -27,6 +27,7 @@ class GoogleAnmeldung {
         // Zuordnung: zuerst über die Google-ID, sonst über die (von Google bestätigte) E-Mail-Adresse.
         // Ein Konto, das schon mit einem anderen Google-Konto verbunden ist, wird nie übernommen.
         $benutzer = $db->fetchOne("SELECT * FROM benutzer WHERE google_id = ?", [$googleId]);
+        $weg = $benutzer ? 'google_id' : 'neu';
 
         if (!$benutzer) {
             $perEmail = $db->fetchOne("SELECT * FROM benutzer WHERE email = ? AND email <> ''", [$email]);
@@ -38,6 +39,7 @@ class GoogleAnmeldung {
                     throw new RuntimeException('Google hat diese E-Mail-Adresse nicht bestätigt. Bitte mit Benutzername und Passwort anmelden.');
                 }
                 $benutzer = $perEmail;
+                $weg = 'email';
             }
         }
 
@@ -51,6 +53,8 @@ class GoogleAnmeldung {
             if (empty($benutzer['google_id'])) {
                 $db->execute("UPDATE benutzer SET google_id = ? WHERE id = ? AND (google_id IS NULL OR google_id = '')", [$googleId, $benutzer['id']]);
             }
+            // Adresse des Google-Kontos merken (kann sich bei Google ändern)
+            $db->execute("UPDATE benutzer SET google_email = ? WHERE id = ? AND google_id = ?", [$email, $benutzer['id'], $googleId]);
 
             $userId = (int)$benutzer['id'];
             $rolle = $benutzer['rolle'];
@@ -80,9 +84,9 @@ class GoogleAnmeldung {
 
             // Benutzer erstellen (ohne Passwort - nur Google Login möglich)
             $db->execute(
-                "INSERT INTO benutzer (benutzername, email, passwort_hash, rolle, rolle_id, google_id, aktiv, erstellt_am) 
-                 VALUES (?, ?, '', ?, NULL, ?, 1, NOW())",
-                [$benutzername, $email, $standardRolle, $googleId]
+                "INSERT INTO benutzer (benutzername, email, passwort_hash, rolle, rolle_id, google_id, google_email, aktiv, erstellt_am) 
+                 VALUES (?, ?, '', ?, NULL, ?, ?, 1, NOW())",
+                [$benutzername, $email, $standardRolle, $googleId, $email]
             );
             // Über die Google-ID nachlesen statt lastInsertId: so ist sicher, dass genau dieses Konto angemeldet wird
             $neu = $db->fetchOne("SELECT id FROM benutzer WHERE google_id = ?", [$googleId]);
@@ -93,6 +97,6 @@ class GoogleAnmeldung {
             $rolle = $standardRolle;
         }
 
-        return ['id' => $userId, 'rolle' => $rolle, 'benutzername' => $benutzername];
+        return ['id' => $userId, 'rolle' => $rolle, 'benutzername' => $benutzername, 'weg' => $weg, 'google_email' => $email];
     }
 }

@@ -120,8 +120,10 @@ Session::set('ist_admin',  $istAdmin);
 // Letzten Login aktualisieren
 $db->execute("UPDATE benutzer SET letzter_login = NOW() WHERE id = ?", [$userId]);
 
-// Aktivitätslog
-Protokoll::ereignis('login', 'Anmeldung mit Google', (int)$userId);
+// Aktivitätslog: welches Google-Konto und wie es zugeordnet wurde
+$wege = ['google_id' => 'erkannt an der Google-Kennung', 'email' => 'zugeordnet über die E-Mail-Adresse', 'neu' => 'neues Konto angelegt'];
+Protokoll::ereignis('login', 'Anmeldung mit Google (Google-Konto ' . $konto['google_email'] . ', ' . ($wege[$konto['weg']] ?? $konto['weg']) . ')', (int)$userId);
+Session::setFlashMessage('success', 'Angemeldet mit dem Google-Konto ' . $konto['google_email'] . '.');
 
 header('Location: index.php');
 exit;
