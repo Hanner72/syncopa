@@ -1554,6 +1554,23 @@ CREATE TABLE IF NOT EXISTS `login_versuche` (
   KEY `idx_ip` (`ip`,`zeit`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
+-- Selbst registrieren mit E-Mail: offene Anfragen bis zur Bestätigung (siehe classes/Registrierung.php)
+CREATE TABLE IF NOT EXISTS `registrierungen` (
+  `id` int(11) NOT NULL AUTO_INCREMENT,
+  `email` varchar(100) NOT NULL,
+  `vorname` varchar(60) DEFAULT NULL,
+  `nachname` varchar(60) DEFAULT NULL,
+  `passwort_hash` varchar(255) DEFAULT NULL,
+  `token_hash` char(64) DEFAULT NULL,
+  `ip` varchar(45) NOT NULL DEFAULT '',
+  `erstellt_am` datetime NOT NULL,
+  `ablauf` datetime DEFAULT NULL,
+  PRIMARY KEY (`id`),
+  UNIQUE KEY `uk_token` (`token_hash`),
+  KEY `idx_email` (`email`,`erstellt_am`),
+  KEY `idx_ip` (`ip`,`erstellt_am`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
 -- Shop (Vereinsbekleidung) – Katalog, Varianten, Bilder, Bestellungen
 CREATE TABLE IF NOT EXISTS `shop_kategorien` (
   `id` int(11) NOT NULL AUTO_INCREMENT,

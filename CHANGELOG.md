@@ -1,5 +1,16 @@
 # Changelog
 
+## [2.36.0]
+
+### Hinzugefügt
+
+- Registrieren mit E-Mail: Auf der Login-Seite kann man sich ohne Google-Konto mit Name, E-Mail und Passwort registrieren. Das Konto entsteht erst nach dem Klick auf den Bestätigungslink und muss wie beim Google-Login freigeschaltet werden. Einzuschalten unter Einstellungen, Versand über ein Funktions-Postfach
+- Anmelden geht jetzt auch mit der E-Mail-Adresse statt dem Benutzernamen
+
+### Bugs
+
+- Google-Login: Die erste Anmeldung eines neuen Benutzers scheiterte mit einem Datenbankfehler (nicht vorhandene Rolle)
+
 ## [2.35.0]
 
 ### Hinzugefügt

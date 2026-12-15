@@ -133,15 +133,15 @@ if ($benutzer) {
         $counter++;
     }
     
-    // Standard-Rolle "user" (rolle_id = 11) - nur Dashboard, noch nicht freigeschaltet
-    $standardRolleId = 11;
+    // Rolle "user" = nur Dashboard, noch nicht freigeschaltet (Freischalten: benutzer_befoerdern.php).
+    // Keine rolle_id: eine eigene Rolle dafür gibt es in der Tabelle rollen nicht (früher 11 → Fremdschlüssel-Fehler).
     $standardRolle = 'user';
     
     // Benutzer erstellen (ohne Passwort - nur Google Login möglich)
     $db->execute(
         "INSERT INTO benutzer (benutzername, email, passwort_hash, rolle, rolle_id, google_id, aktiv, erstellt_am) 
-         VALUES (?, ?, '', ?, ?, ?, 1, NOW())",
-        [$benutzername, $email, $standardRolle, $standardRolleId, $googleId]
+         VALUES (?, ?, '', ?, NULL, ?, 1, NOW())",
+        [$benutzername, $email, $standardRolle, $googleId]
     );
     
     $userId = $db->lastInsertId();
