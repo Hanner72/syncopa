@@ -1,9 +1,9 @@
 <?php
 // classes/GoogleAnmeldung.php
 // Google-Login: welches Syncopa-Konto gehört zu einem Google-Konto? (login_google_callback.php)
-// Zuerst über die Google-ID, sonst über die von Google bestätigte E-Mail-Adresse. Ein Konto, das schon mit einem
-// anderen Google-Konto verbunden ist, wird nie übernommen. Gibt es keines, wird ein neues mit der Rolle „user“
-// (noch nicht freigeschaltet) angelegt.
+// Nur über die von Google bestätigte E-Mail-Adresse. Gibt es keinen Benutzer mit dieser Adresse, wird ein neuer mit der
+// Rolle „user“ ohne Rechte angelegt (auch wenn es diese Rolle in der Tabelle rollen nicht gibt). Eine frühere
+// Verbindung des Google-Kontos mit einem anderen Benutzer wird dabei gelöst.
 
 class GoogleAnmeldung {
 
@@ -24,24 +24,15 @@ class GoogleAnmeldung {
             throw new RuntimeException('Google hat keine gültige E-Mail-Adresse geliefert.');
         }
 
-        // Zuordnung: zuerst über die Google-ID, sonst über die (von Google bestätigte) E-Mail-Adresse.
-        // Ein Konto, das schon mit einem anderen Google-Konto verbunden ist, wird nie übernommen.
-        $benutzer = $db->fetchOne("SELECT * FROM benutzer WHERE google_id = ?", [$googleId]);
-        $weg = $benutzer ? 'google_id' : 'neu';
-
-        if (!$benutzer) {
-            $perEmail = $db->fetchOne("SELECT * FROM benutzer WHERE email = ? AND email <> ''", [$email]);
-            if ($perEmail) {
-                if (!empty($perEmail['google_id'])) {
-                    throw new RuntimeException('Zu dieser E-Mail-Adresse gibt es ein Konto, das mit einem anderen Google-Konto verbunden ist. Bitte mit Benutzername und Passwort anmelden.');
-                }
-                if (!$emailBestaetigt) {
-                    throw new RuntimeException('Google hat diese E-Mail-Adresse nicht bestätigt. Bitte mit Benutzername und Passwort anmelden.');
-                }
-                $benutzer = $perEmail;
-                $weg = 'email';
-            }
+        if (!$emailBestaetigt) {
+            throw new RuntimeException('Google hat diese E-Mail-Adresse nicht bestätigt. Bitte mit Benutzername und Passwort anmelden.');
         }
+
+        // Zuordnung nur über die E-Mail-Adresse: gibt es keinen Benutzer mit dieser Adresse, wird immer ein neuer angelegt.
+        // Eine frühere Verbindung dieses Google-Kontos mit einem anderen Benutzer (google_id) wird dabei gelöst.
+        $benutzer = $db->fetchOne("SELECT * FROM benutzer WHERE email = ? AND email <> ''", [$email]);
+        $weg = $benutzer ? 'email' : 'neu';
+        self::verbindungLoesen($googleId, $benutzer ? (int)$benutzer['id'] : null);
 
         if ($benutzer) {
             // Benutzer existiert
@@ -49,21 +40,14 @@ class GoogleAnmeldung {
                 throw new RuntimeException('Ihr Benutzerkonto ist deaktiviert. Bitte kontaktieren Sie den Administrator.');
             }
 
-            // Google-ID hinterlegen falls noch nicht gesetzt
-            if (empty($benutzer['google_id'])) {
-                $db->execute("UPDATE benutzer SET google_id = ? WHERE id = ? AND (google_id IS NULL OR google_id = '')", [$googleId, $benutzer['id']]);
-            }
-            // Adresse des Google-Kontos merken (kann sich bei Google ändern)
-            $db->execute("UPDATE benutzer SET google_email = ? WHERE id = ? AND google_id = ?", [$email, $benutzer['id'], $googleId]);
+            // Google-Konto mit diesem Benutzer verbinden (bzw. Verbindung auf den aktuellen Stand bringen)
+            $db->execute("UPDATE benutzer SET google_id = ?, google_email = ? WHERE id = ?", [$googleId, $email, $benutzer['id']]);
 
             $userId = (int)$benutzer['id'];
             $rolle = $benutzer['rolle'];
             $benutzername = $benutzer['benutzername'];
 
         } else {
-            if (!$emailBestaetigt) {
-                throw new RuntimeException('Google hat diese E-Mail-Adresse nicht bestätigt.');
-            }
             // Neuen Benutzer anlegen mit Standard-Rolle "user" (noch nicht freigeschaltet)
             $benutzername = substr(strtolower(preg_replace('/[^a-zA-Z0-9]/', '', (string)$name)), 0, 40);
             if (empty($benutzername)) {
@@ -98,5 +82,14 @@ class GoogleAnmeldung {
         }
 
         return ['id' => $userId, 'rolle' => $rolle, 'benutzername' => $benutzername, 'weg' => $weg, 'google_email' => $email];
+    }
+
+    /** Löst die Verbindung des Google-Kontos von allen anderen Benutzern als $ausser (google_id ist eindeutig) */
+    private static function verbindungLoesen(string $googleId, ?int $ausser): void {
+        $db = Database::getInstance();
+        foreach ($db->fetchAll("SELECT id, benutzername FROM benutzer WHERE google_id = ? AND id <> ?", [$googleId, $ausser ?? 0]) as $b) {
+            $db->execute("UPDATE benutzer SET google_id = NULL, google_email = NULL WHERE id = ?", [$b['id']]);
+            Protokoll::ereignis('google_loesen', 'Google-Verbindung von Benutzer „' . $b['benutzername'] . '“ gelöst (E-Mail-Adresse passt nicht zum Google-Konto)');
+        }
     }
 }

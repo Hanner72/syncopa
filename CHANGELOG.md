@@ -1,5 +1,16 @@
 # Changelog
 
+## [2.37.2]
+
+### Geändert
+
+- Google-Login: Zugeordnet wird nur noch über die E-Mail-Adresse. Gibt es keinen Benutzer mit der Adresse des Google-Kontos, entsteht immer ein neuer Benutzer mit der Rolle „user“ ohne Rechte, auch wenn das Google-Konto früher mit einem anderen Benutzer verbunden war (diese Verbindung wird gelöst)
+
+### Bugs
+
+- Google-Login: Ein Google-Konto, dessen Adresse bei keinem Benutzer steht, meldete beim Benutzer an, mit dem es früher einmal verbunden worden war (z. B. nach einer Änderung der E-Mail-Adresse)
+- Datenbanken ohne den Rollenwert „user“ bekommen ihn ergänzt, damit neue Benutzer angelegt werden können
+
 ## [2.37.1]
 
 ### Geändert

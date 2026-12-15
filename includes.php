@@ -1594,6 +1594,14 @@ require_once __DIR__ . '/classes/FestAbrechnung.php';
             $db->execute("ALTER TABLE bmv_proben_geloescht ADD COLUMN titel VARCHAR(250) NULL, ADD COLUMN offen TINYINT(1) NOT NULL DEFAULT 0, ADD COLUMN versuch_am DATETIME NULL, ADD COLUMN fehler VARCHAR(500) NULL");
         }
     } catch (\Throwable $e) { /* schon vorhanden */ }
+    // Neue Benutzer (Google, Registrierung) bekommen rolle = 'user'; ältere Datenbanken kennen den Wert evtl. nicht
+    try {
+        $rollenTyp = (string)($db->fetchOne("SELECT COLUMN_TYPE AS t FROM information_schema.COLUMNS
+            WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = 'benutzer' AND COLUMN_NAME = 'rolle'")['t'] ?? '');
+        if (str_starts_with($rollenTyp, 'enum(') && !str_contains($rollenTyp, "'user'")) {
+            $db->execute("ALTER TABLE benutzer MODIFY rolle " . substr($rollenTyp, 0, -1) . ",'user') DEFAULT 'mitglied'");
+        }
+    } catch (\Throwable $e) { /* bleibt wie es ist */ }
     // Google-Login: Adresse des verbundenen Google-Kontos (zur Anzeige beim Benutzer und im Protokoll)
     try {
         if (!$hat('benutzer', 'google_email')) {
