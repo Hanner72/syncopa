@@ -84,6 +84,9 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             <p class="sub">Musikvereinsverwaltung</p>
         </div>
         <div class="card-body">
+            <?php $flash = Session::getFlashMessage(); if ($flash): // z. B. Fehler beim Google-Login ?>
+            <div class="alert alert-<?php echo $flash['type'] === 'success' ? 'success' : 'danger'; ?>"><i class="bi bi-info-circle me-1"></i><?php echo $flash['message']; ?></div>
+            <?php endif; ?>
             <?php if ($error): ?>
             <div class="alert alert-danger"><i class="bi bi-exclamation-circle me-1"></i><?php echo $error; ?></div>
             <?php endif; ?>
@@ -117,6 +120,9 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                 </a>
                 <?php endif; ?>
             </form>
+            <?php if (PasswortVergessen::aktiv()): ?>
+            <div class="link-klein"><a href="passwort_vergessen.php">Passwort vergessen?</a></div>
+            <?php endif; ?>
             <?php if (Registrierung::aktiv()): ?>
             <div class="link-klein">Noch kein Konto? <a href="registrieren.php">Registrieren</a></div>
             <?php endif; ?>

@@ -79,7 +79,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && !isset($error)) {
 
         // Checkboxen (die nicht in POST sind wenn nicht angeklickt)
         $bmvHolen = array_map(fn($modul) => 'bmv_holen_' . $modul, array_keys(BmvDaten::HOLEN_MODULE));
-        $checkboxen = array_merge(['telemetry_enabled', 'bmv_aktiv', 'bmv_ausrueckungen_abgleich', 'registrierung_aktiv'], $bmvHolen);
+        $checkboxen = array_merge(['telemetry_enabled', 'bmv_aktiv', 'bmv_ausrueckungen_abgleich', 'registrierung_aktiv', 'passwort_vergessen_aktiv'], $bmvHolen);
         foreach ($checkboxen as $checkbox) {
             $wert = isset($_POST[$checkbox]) ? '1' : '0';
             $db->execute(
@@ -334,33 +334,40 @@ include 'includes/header.php';
     <!-- Selbst registrieren -->
     <div class="card mb-3">
         <div class="card-header">
-            <h5 class="mb-0">Registrieren mit E-Mail</h5>
+            <h5 class="mb-0">Registrieren und Passwort vergessen</h5>
         </div>
         <div class="card-body">
             <p class="text-muted small mb-3">
                 Auf der Login-Seite erscheint „Registrieren“. Neue Benutzer geben Name, E-Mail und Passwort ein und bestätigen ihre Adresse
                 über einen Link. Danach sehen sie nur das Dashboard, bis ein Administrator sie dort freischaltet.
+                Mit „Passwort vergessen?“ legt jeder Benutzer mit E-Mail-Adresse über einen Link selbst ein neues Passwort fest.
             </p>
             <div class="form-check form-switch mb-3">
                 <input class="form-check-input" type="checkbox" id="registrierung_aktiv" name="registrierung_aktiv" value="1"
                        <?php echo ($settings['registrierung_aktiv'] ?? '0') === '1' ? 'checked' : ''; ?>>
                 <label class="form-check-label fw-semibold" for="registrierung_aktiv">Registrieren mit E-Mail erlauben</label>
             </div>
+            <div class="form-check form-switch mb-3">
+                <input class="form-check-input" type="checkbox" id="passwort_vergessen_aktiv" name="passwort_vergessen_aktiv" value="1"
+                       <?php echo ($settings['passwort_vergessen_aktiv'] ?? '1') !== '0' ? 'checked' : ''; ?>>
+                <label class="form-check-label fw-semibold" for="passwort_vergessen_aktiv">„Passwort vergessen?“ anbieten</label>
+            </div>
             <div class="mb-2">
-                <label for="registrierung_mail_konto" class="form-label">Bestätigungsmails versenden über</label>
-                <select class="form-select" id="registrierung_mail_konto" name="registrierung_mail_konto">
+                <label for="benutzer_mail_konto" class="form-label">E-Mails versenden über</label>
+                <select class="form-select" id="benutzer_mail_konto" name="benutzer_mail_konto">
                     <option value="">– kein Postfach –</option>
                     <?php foreach (MailKonto::funktionsPostfaecher() as $postfach): ?>
-                    <option value="<?php echo (int)$postfach['id']; ?>" <?php echo (int)($settings['registrierung_mail_konto'] ?? 0) === (int)$postfach['id'] ? 'selected' : ''; ?>>
+                    <option value="<?php echo (int)$postfach['id']; ?>" <?php echo (int)($settings['benutzer_mail_konto'] ?? 0) === (int)$postfach['id'] ? 'selected' : ''; ?>>
                         <?php echo htmlspecialchars(($postfach['bezeichnung'] ?? '') . ' (' . $postfach['email'] . ')'); ?>
                     </option>
                     <?php endforeach; ?>
                 </select>
                 <div class="form-text">Ein <a href="mail_konten.php">Funktions-Postfach</a> aus dem E-Mail-Programm.</div>
             </div>
-            <?php if (($settings['registrierung_aktiv'] ?? '0') === '1' && ($fehltRegistrierung = Registrierung::fehlt())): ?>
+            <?php if ((($settings['registrierung_aktiv'] ?? '0') === '1' || ($settings['passwort_vergessen_aktiv'] ?? '1') !== '0')
+                      && ($fehltRegistrierung = KontoMail::fehlt())): ?>
             <div class="alert alert-permanent alert-warning small py-2 mb-0">
-                <i class="bi bi-exclamation-triangle"></i> Die Registrierung wird noch nicht angeboten. Es fehlt:
+                <i class="bi bi-exclamation-triangle"></i> Registrieren und „Passwort vergessen?“ werden noch nicht angeboten. Es fehlt:
                 <?php echo htmlspecialchars(implode('; ', $fehltRegistrierung)); ?>.
             </div>
             <?php endif; ?>
