@@ -70,6 +70,13 @@ Ist die Anbindung aktiv und vollständig eingerichtet, erscheint im Menü **Verb
 
 ---
 
+## Registrieren mit E-Mail
+
+| Feld | Beschreibung |
+|---|---|
+| Registrieren mit E-Mail erlauben | Zeigt auf der Login-Seite **Registrieren**, siehe [Registrieren mit E-Mail](benutzer.md#registrieren-mit-e-mail). Standardmäßig aus. |
+| Bestätigungsmails versenden über | Funktions-Postfach aus dem E-Mail-Programm. Ohne Postfach und ohne öffentliche Adresse von Syncopa wird das Registrieren nicht angeboten. |
+
 ## Google Calendar Integration
 
 Diese Funktion ist derzeit noch in Entwicklung – „Coming soon".

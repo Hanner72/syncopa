@@ -12,7 +12,7 @@
 class Protokoll {
 
     /** Tabellen, deren Änderungen nichts über Benutzer-Aktionen aussagen (Technik, Zähler, Live-Notenpult) */
-    private const IGNORIEREN = ['aktivitaetslog', 'akm_werke', 'bmv_proben_geloescht', 'login_versuche', 'mail_spam_stand', 'mail_spam_protokoll', 'mail_spam_woerter', 'mail_spam_absender',
+    private const IGNORIEREN = ['aktivitaetslog', 'akm_werke', 'bmv_proben_geloescht', 'login_versuche', 'registrierungen', 'mail_spam_stand', 'mail_spam_protokoll', 'mail_spam_woerter', 'mail_spam_absender',
                                 'probe_session', 'probe_session_spieler', 'probe_session_viewer'];
 
     /** Lesbare Namen der Tabellen (Einzahl) */

@@ -109,7 +109,7 @@ Gehört ein Benutzer **genau einer** Formation an, wird sie beim Login automatis
 
 ## Selbstregistrierung & Freischaltung neuer Benutzer
 
-Wenn sich jemand selbst über den Login mit einem **Google-Konto** registriert (siehe unten), wird automatisch ein Benutzerkonto mit der Basisrolle `user` angelegt. Dieses Konto sieht **nur das Dashboard** mit dem Hinweis, dass das Konto noch nicht freigeschaltet wurde.
+Wenn sich jemand selbst [mit E-Mail](#registrieren-mit-e-mail) oder mit einem [Google-Konto](#google-login) registriert, wird automatisch ein Benutzerkonto mit der Basisrolle `user` angelegt. Dieses Konto sieht **nur das Dashboard** mit dem Hinweis, dass das Konto noch nicht freigeschaltet wurde.
 
 Admins und Obmänner sehen dazu am Dashboard eine **Benachrichtigung**:
 
@@ -119,6 +119,23 @@ Admins und Obmänner sehen dazu am Dashboard eine **Benachrichtigung**:
 2. Der Benutzer erhält damit die Basisrolle „Mitglied"
 
 > 💡 **Tipp:** Die Schaltfläche „Freischalten" vergibt nur die Basisrolle. Öffne den Benutzer danach über **Bearbeiten**, um ihm zusätzlich passende Rollen zuzuweisen (z.B. „Kapellmeister", „Kassier") und die Zuweisung zu **speichern** – erst dann greifen die passenden Modul-Berechtigungen.
+
+---
+
+## Registrieren mit E-Mail
+
+Ohne Google-Konto kann sich jeder auf der Login-Seite über **Registrieren** selbst ein Konto anlegen:
+
+1. Vorname, Nachname, E-Mail-Adresse und Passwort (mindestens 8 Zeichen) eingeben
+2. Syncopa schickt eine E-Mail mit einem **Bestätigungslink**, der 24 Stunden gilt
+3. Erst mit dem Klick auf den Link wird das Konto angelegt, mit der Basisrolle `user` und einem Benutzernamen aus dem Namen (z. B. `max.mustermann`)
+4. Anmelden geht mit der E-Mail-Adresse oder dem Benutzernamen. Bis ein Administrator oder Obmann das Konto [freischaltet](#selbstregistrierung--freischaltung-neuer-benutzer), ist nur das Dashboard zu sehen
+
+Gibt es zur Adresse schon ein Konto, bekommt sie stattdessen eine E-Mail mit dem vorhandenen Benutzernamen. Die Seite zeigt in beiden Fällen dieselbe Meldung, damit niemand herausfinden kann, welche Adressen registriert sind.
+
+Schutz gegen Missbrauch: höchstens 5 Registrierungen pro Stunde von einem Anschluss, an dieselbe Adresse höchstens eine E-Mail alle 5 Minuten, dazu ein für Menschen unsichtbares Feld gegen Formular-Roboter.
+
+> **Für Administratoren:** Einschalten unter **Einstellungen → Registrieren mit E-Mail**. Dazu braucht es ein [Funktions-Postfach](email.md) für den Versand und die öffentliche Adresse von Syncopa (unter Funktions-Postfächer), damit der Link von außen funktioniert. Fehlt etwas, zeigt die Einstellung einen Hinweis und die Login-Seite bietet das Registrieren nicht an.
 
 ---
 
