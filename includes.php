@@ -1594,6 +1594,12 @@ require_once __DIR__ . '/classes/FestAbrechnung.php';
             $db->execute("ALTER TABLE bmv_proben_geloescht ADD COLUMN titel VARCHAR(250) NULL, ADD COLUMN offen TINYINT(1) NOT NULL DEFAULT 0, ADD COLUMN versuch_am DATETIME NULL, ADD COLUMN fehler VARCHAR(500) NULL");
         }
     } catch (\Throwable $e) { /* schon vorhanden */ }
+    // Google-Login: Adresse des verbundenen Google-Kontos (zur Anzeige beim Benutzer und im Protokoll)
+    try {
+        if (!$hat('benutzer', 'google_email')) {
+            $db->execute("ALTER TABLE benutzer ADD COLUMN google_email VARCHAR(190) NULL AFTER google_id");
+        }
+    } catch (\Throwable $e) { /* schon vorhanden */ }
     // Passwort vergessen: Links zum Festlegen eines neuen Passworts (classes/PasswortVergessen.php)
     $db->execute("CREATE TABLE IF NOT EXISTS `passwort_links` (
   `id` int(11) NOT NULL AUTO_INCREMENT,

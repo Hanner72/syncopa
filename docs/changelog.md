@@ -1,5 +1,12 @@
 # Changelog
 
+## [2.37.1]
+
+### Geändert
+
+- Google-Login: Nach der Anmeldung steht, mit welchem Google-Konto angemeldet wurde. Das Protokoll zeigt zusätzlich, ob das Konto an der Google-Kennung, über die E-Mail-Adresse oder als neues Konto erkannt wurde
+- Benutzer bearbeiten: zeigt das verbundene Google-Konto; „Verbindung lösen“ trennt es vom Benutzer
+
 ## [2.37.0]
 
 ### Hinzugefügt
