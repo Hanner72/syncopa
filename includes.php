@@ -1594,6 +1594,12 @@ require_once __DIR__ . '/classes/FestAbrechnung.php';
             $db->execute("ALTER TABLE bmv_proben_geloescht ADD COLUMN titel VARCHAR(250) NULL, ADD COLUMN offen TINYINT(1) NOT NULL DEFAULT 0, ADD COLUMN versuch_am DATETIME NULL, ADD COLUMN fehler VARCHAR(500) NULL");
         }
     } catch (\Throwable $e) { /* schon vorhanden */ }
+    // Fest-Abrechnung: Einkäufe als bezahlt markieren, mit dem tatsächlich bezahlten Betrag
+    try {
+        if (!$hat('fest_einkauefe', 'bezahlt_betrag')) {
+            $db->execute("ALTER TABLE fest_einkauefe ADD COLUMN bezahlt_betrag DECIMAL(10,2) NULL AFTER preis_gesamt, ADD COLUMN bezahlt_am DATE NULL AFTER bezahlt_betrag");
+        }
+    } catch (\Throwable $e) { /* schon vorhanden */ }
     // Neue Benutzer (Google, Registrierung) bekommen rolle = 'user'; ältere Datenbanken kennen den Wert evtl. nicht
     try {
         $rollenTyp = (string)($db->fetchOne("SELECT COLUMN_TYPE AS t FROM information_schema.COLUMNS

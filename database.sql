@@ -1030,6 +1030,8 @@ CREATE TABLE IF NOT EXISTS `fest_einkauefe` (
   `menge`        INT NOT NULL DEFAULT 1,
   `einheit`      VARCHAR(20) NULL,
   `preis_gesamt` DECIMAL(10,2) NULL,
+  `bezahlt_betrag` DECIMAL(10,2) NULL,
+  `bezahlt_am`   DATE NULL,
   `lieferant`    VARCHAR(100) NULL,
   `status`       ENUM('geplant','bestellt','erhalten','storniert') NOT NULL DEFAULT 'geplant',
   `ist_vorlage`  TINYINT(1) NOT NULL DEFAULT 0,

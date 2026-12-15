@@ -34,26 +34,55 @@ class FestAbrechnung {
         return $this->db->fetchAll($sql, [$festId]);
     }
 
-    /** Einkäufe mit Status 'erhalten' und Preis (= Ausgaben) */
-    public function getEinkaufAusgaben(int $festId): array {
-        $sql = "SELECT e.*, s.name as station_name, k.name as kategorie_name
-                FROM fest_einkauefe e
-                LEFT JOIN fest_stationen s ON e.station_id = s.id
-                LEFT JOIN fest_einkauf_kategorien k ON e.kategorie_id = k.id
-                WHERE e.fest_id = ? AND e.status = 'erhalten' AND e.preis_gesamt IS NOT NULL AND e.preis_gesamt > 0
-                ORDER BY e.lieferant, e.bezeichnung";
-        return $this->db->fetchAll($sql, [$festId]);
+    /**
+     * Einkäufe, die in die Abrechnung gehören: bestellt oder erhalten, dazu alle schon bezahlten (nie stornierte).
+     * Jede Zeile bekommt 'bezahlt' (bool) und 'betrag' = bezahlter Betrag bzw. sonst der Preis laut Bestellung.
+     */
+    public function getEinkaeufe(int $festId): array {
+        $zeilen = $this->db->fetchAll(
+            "SELECT e.*, s.name as station_name, k.name as kategorie_name
+             FROM fest_einkauefe e
+             LEFT JOIN fest_stationen s ON e.station_id = s.id
+             LEFT JOIN fest_einkauf_kategorien k ON e.kategorie_id = k.id
+             WHERE e.fest_id = ? AND e.status <> 'storniert' AND (e.status IN ('bestellt','erhalten') OR e.bezahlt_betrag IS NOT NULL)
+             ORDER BY (e.lieferant IS NULL OR e.lieferant = ''), e.lieferant, e.bezeichnung",
+            [$festId]
+        );
+        foreach ($zeilen as &$e) {
+            $e['bezahlt'] = $e['bezahlt_betrag'] !== null;
+            $e['betrag'] = $e['bezahlt'] ? (float)$e['bezahlt_betrag'] : (float)($e['preis_gesamt'] ?? 0);
+        }
+        return $zeilen;
     }
 
-    /** Einkäufe mit Status 'bestellt' (noch nicht geliefert, zählen als voraussichtliche Ausgaben) */
-    public function getEinkaufBestellt(int $festId): array {
-        $sql = "SELECT e.*, s.name as station_name, k.name as kategorie_name
-                FROM fest_einkauefe e
-                LEFT JOIN fest_stationen s ON e.station_id = s.id
-                LEFT JOIN fest_einkauf_kategorien k ON e.kategorie_id = k.id
-                WHERE e.fest_id = ? AND e.status = 'bestellt'
-                ORDER BY e.lieferant, e.bezeichnung";
-        return $this->db->fetchAll($sql, [$festId]);
+    /** Einkauf als bezahlt markieren (Betrag leer = Preis laut Bestellung) oder den bezahlten Betrag ändern */
+    public function einkaufBezahlt(int $id, ?float $betrag): void {
+        $e = $this->db->fetchOne("SELECT id, preis_gesamt, bezahlt_am FROM fest_einkauefe WHERE id = ?", [$id]);
+        if (!$e) throw new RuntimeException('Einkauf nicht gefunden.');
+        $betrag = $betrag ?? ($e['preis_gesamt'] !== null ? (float)$e['preis_gesamt'] : null);
+        if ($betrag === null || $betrag < 0) throw new RuntimeException('Bitte den bezahlten Betrag eintragen.');
+        $this->db->execute("UPDATE fest_einkauefe SET bezahlt_betrag = ?, bezahlt_am = COALESCE(bezahlt_am, CURDATE()) WHERE id = ?", [round($betrag, 2), $id]);
+    }
+
+    /** Bezahlt-Markierung zurücknehmen */
+    public function einkaufOffen(int $id): void {
+        $this->db->execute("UPDATE fest_einkauefe SET bezahlt_betrag = NULL, bezahlt_am = NULL WHERE id = ?", [$id]);
+    }
+
+    /**
+     * Alle offenen Einkäufe eines Lieferanten als bezahlt markieren (jeweils mit dem Preis laut Bestellung).
+     * Einkäufe ohne Preis bleiben offen. Liefert [bezahlt, ohne_preis].
+     */
+    public function lieferantBezahlt(int $festId, string $lieferant): array {
+        $bezahlt = 0;
+        $ohnePreis = 0;
+        foreach ($this->getEinkaeufe($festId) as $e) {
+            if ($e['bezahlt'] || trim((string)$e['lieferant']) !== $lieferant) continue;
+            if ($e['preis_gesamt'] === null) { $ohnePreis++; continue; }
+            $this->einkaufBezahlt((int)$e['id'], null);
+            $bezahlt++;
+        }
+        return [$bezahlt, $ohnePreis];
     }
 
     /** Verträge mit Honorar (= Ausgaben) */
@@ -64,37 +93,36 @@ class FestAbrechnung {
         return $this->db->fetchAll($sql, [$festId]);
     }
 
-    /** Gesamtübersicht */
+    /** Gesamtübersicht. Offene (noch nicht bezahlte) Einkäufe und Honorare zählen voraussichtlich mit. */
     public function getSummary(int $festId): array {
-        $posten     = $this->getByFest($festId);
-        $einkauf    = $this->getEinkaufAusgaben($festId);
-        $bestellt   = $this->getEinkaufBestellt($festId);
-        $vertraege  = $this->getVertragsAusgaben($festId);
+        $posten    = $this->getByFest($festId);
+        $einkaeufe = $this->getEinkaeufe($festId);
+        $vertraege = $this->getVertragsAusgaben($festId);
 
-        $einnahmen  = 0;
-        $ausgaben   = 0;
-
-        foreach ($posten as $p) {
-            if ($p['typ'] === 'einnahme') $einnahmen += (float)$p['betrag'];
-            else                          $ausgaben   += (float)$p['betrag'];
-        }
-        foreach ($einkauf   as $e) $ausgaben += (float)$e['preis_gesamt'];
-        // Bestellte (noch nicht erhaltene) Einkäufe zählen mit, damit das voraussichtliche Ergebnis stimmt
-        $bestelltSumme = array_sum(array_map(fn($e) => (float)($e['preis_gesamt'] ?? 0), $bestellt));
-        $ausgaben += $bestelltSumme;
-        foreach ($vertraege as $v) $ausgaben += (float)$v['honorar'];
+        $einnahmen = array_sum(array_map(fn($p) => $p['typ'] === 'einnahme' ? (float)$p['betrag'] : 0, $posten));
+        $sonstige  = array_sum(array_map(fn($p) => $p['typ'] === 'ausgabe' ? (float)$p['betrag'] : 0, $posten));
+        $einkaufBezahlt = array_sum(array_map(fn($e) => $e['bezahlt'] ? $e['betrag'] : 0, $einkaeufe));
+        $einkaufOffen   = array_sum(array_map(fn($e) => $e['bezahlt'] ? 0 : $e['betrag'], $einkaeufe));
+        $honorarSumme   = array_sum(array_map(fn($v) => (float)$v['honorar'], $vertraege));
+        $honorarOffen   = array_sum(array_map(fn($v) => FestVertrag::offenerBetrag($v), $vertraege));
+        $ausgaben = $einkaufBezahlt + $einkaufOffen + $honorarSumme + $sonstige;
 
         return [
-            'einnahmen'         => $einnahmen,
-            'ausgaben'          => $ausgaben,
-            'ergebnis'          => $einnahmen - $ausgaben,
-            'einkauf_summe'     => array_sum(array_column($einkauf,   'preis_gesamt')),
-            'bestellt_summe'    => $bestelltSumme,
-            'bestellt_anzahl'   => count($bestellt),
-            'honorar_offen'     => array_sum(array_map(fn($v) => FestVertrag::offenerBetrag($v), $vertraege)),
-            'vertrags_summe'    => array_sum(array_column($vertraege, 'honorar')),
-            'manuelle_einnahmen'=> array_sum(array_map(fn($p) => $p['typ'] === 'einnahme' ? (float)$p['betrag'] : 0, $posten)),
-            'manuelle_ausgaben' => array_sum(array_map(fn($p) => $p['typ'] === 'ausgabe'  ? (float)$p['betrag'] : 0, $posten)),
+            'einnahmen'            => $einnahmen,
+            'ausgaben'             => $ausgaben,
+            'ergebnis'             => $einnahmen - $ausgaben,
+            'einkauf_summe'        => $einkaufBezahlt + $einkaufOffen,
+            'einkauf_bezahlt'      => $einkaufBezahlt,
+            'einkauf_offen'        => $einkaufOffen,
+            'einkauf_offen_anzahl' => count(array_filter($einkaeufe, fn($e) => !$e['bezahlt'])),
+            'einkauf_ohne_preis'   => count(array_filter($einkaeufe, fn($e) => !$e['bezahlt'] && $e['preis_gesamt'] === null)),
+            'vertrags_summe'       => $honorarSumme,
+            'honorar_offen'        => $honorarOffen,
+            'manuelle_einnahmen'   => $einnahmen,
+            'manuelle_ausgaben'    => $sonstige,
+            'offen'                => $einkaufOffen + $honorarOffen,
+            // bereits geflossenes Geld (für das Kassabuch)
+            'ausgaben_bezahlt'     => $einkaufBezahlt + ($honorarSumme - $honorarOffen) + $sonstige,
         ];
     }
 

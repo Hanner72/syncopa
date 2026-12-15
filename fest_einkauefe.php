@@ -330,7 +330,8 @@ function renderEinkaufRow(array $e, array $statusLabels, int $festId, bool $show
             <?php endif; ?>
         </td>
         <td class="small"><?php echo $e['menge'] ? number_format((int)$e['menge'], 0, ',', '.') . ' ' . htmlspecialchars($e['einheit'] ?? '') : '–'; ?></td>
-        <td><?php echo $e['preis_gesamt'] !== null ? number_format($e['preis_gesamt'], 2, ',', '.') . ' €' : '–'; ?></td>
+        <td class="text-nowrap"><?php echo $e['preis_gesamt'] !== null ? number_format($e['preis_gesamt'], 2, ',', '.') . ' €' : '–'; ?>
+            <?php if (isset($e['bezahlt_betrag']) && $e['bezahlt_betrag'] !== null): ?><span class="badge bg-success ms-1" title="Bezahlt<?php echo $e['bezahlt_am'] ? ' am ' . date('d.m.Y', strtotime($e['bezahlt_am'])) : ''; ?>: <?php echo number_format((float)$e['bezahlt_betrag'], 2, ',', '.'); ?> €">bezahlt</span><?php endif; ?></td>
         <?php echo $lf; ?>
         <td>
             <?php if (Session::checkPermission('fest', 'schreiben')): ?>

@@ -428,7 +428,10 @@ class Kassabuch {
         foreach ($abr->getByFest($festId) as $p) {
             if ($p['typ'] === 'einnahme') $einnahmen += (float)$p['betrag']; else $ausgaben += (float)$p['betrag'];
         }
-        foreach ($abr->getEinkaufAusgaben($festId) as $e) $ausgaben += (float)$e['preis_gesamt'];
+        // Einkäufe: bezahlte mit dem bezahlten Betrag; erhaltene, aber noch nicht als bezahlt markierte wie bisher mit dem Preis
+        foreach ($abr->getEinkaeufe($festId) as $e) {
+            if ($e['bezahlt'] || $e['status'] === 'erhalten') $ausgaben += $e['betrag'];
+        }
         foreach ($abr->getVertragsAusgaben($festId) as $v) $ausgaben += (float)$v['honorar'] - FestVertrag::offenerBetrag($v);
         $fest = self::db()->fetchOne("SELECT name FROM feste WHERE id = ?", [$festId]);
         if (!$fest) throw new RuntimeException('Fest nicht gefunden.');
