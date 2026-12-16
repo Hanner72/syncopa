@@ -1651,6 +1651,7 @@ require_once __DIR__ . '/classes/Spiele.php';
     $db->execute("CREATE TABLE IF NOT EXISTS `spiel_runden` (
   `id` int(10) unsigned NOT NULL AUTO_INCREMENT,
   `spiel` varchar(30) NOT NULL,
+  `variante` varchar(20) NOT NULL DEFAULT '',
   `token` char(32) NOT NULL,
   `benutzer_id` int(11) NOT NULL,
   `gestartet` datetime NOT NULL,
@@ -1663,6 +1664,12 @@ require_once __DIR__ . '/classes/Spiele.php';
   KEY `idx_benutzer` (`benutzer_id`,`spiel`,`beendet`),
   CONSTRAINT `fk_spiel_runden_benutzer` FOREIGN KEY (`benutzer_id`) REFERENCES `benutzer` (`id`) ON DELETE CASCADE
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci");
+    // Variante je Runde (eigene Rangliste, z. B. Ventil-Held mit Griffhilfe)
+    try {
+        if (!$db->fetchOne("SHOW COLUMNS FROM spiel_runden LIKE 'variante'")) {
+            $db->execute("ALTER TABLE spiel_runden ADD COLUMN `variante` varchar(20) NOT NULL DEFAULT '' AFTER `spiel`");
+        }
+    } catch (\Throwable $e) { /* schon vorhanden */ }
     // Vorabversion der Registerprobe (eigene Tabelle, Schalter modul_registerprobe) übernehmen
     try {
         if ($db->fetchOne("SHOW TABLES LIKE 'registerprobe_runden'")) {

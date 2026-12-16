@@ -53,6 +53,19 @@ if (Session::checkPermission('bmv', 'schreiben')) {
     if ($bmvBericht && $bmvBericht['abgeschlossen_am']) $bmvVorjahr = null;
 }
 
+// Spiele: die ersten 5 der ewigen Rangliste je aktivem Spiel (und je Variante, z. B. mit/ohne Griffhilfe)
+$spielRanglisten = [];
+if (Spiele::aktive()) {
+    $spieleObj = new Spiele();
+    foreach (Spiele::aktive() as $spielKey => $spielInfo) {
+        $spielRanglisten[$spielKey] = $spielInfo + ['listen' => []];
+        foreach (Spiele::varianten($spielKey) as $vKey => $vText) {
+            $spielRanglisten[$spielKey]['listen'][(string)$vKey] = ['text' => $vText]
+                + $spieleObj->rangliste($spielKey, 'ewig', (int)Session::getUserId(), 5, (string)$vKey);
+        }
+    }
+}
+
 // Daten für Charts vorbereiten
 $registerLabels = array_column($mitgliederStats['register'] ?? [], 'name');
 $registerData = array_column($mitgliederStats['register'] ?? [], 'anzahl');
@@ -374,6 +387,62 @@ include 'includes/header.php';
         <?php endif; ?>
     </div>
 </div>
+
+<?php if ($spielRanglisten): ?>
+<!-- Spiele: ewige Ranglisten (Top 5) -->
+<div class="row">
+    <?php foreach ($spielRanglisten as $spielKey => $sr): ?>
+    <div class="col-md-6 col-xl-4">
+        <div class="card border-primary">
+            <div class="card-header d-flex justify-content-between align-items-center">
+                <span><i class="bi <?= htmlspecialchars($sr['icon']) ?> me-2"></i><?= htmlspecialchars($sr['titel']) ?></span>
+                <a href="<?= htmlspecialchars($spielKey) ?>.php" class="btn btn-sm btn-outline-primary py-0">Spielen</a>
+            </div>
+            <div class="card-body">
+                <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-2">
+                    <span class="small text-muted"><i class="bi bi-trophy me-1"></i>Ewige Rangliste</span>
+                    <?php if (count($sr['listen']) > 1): ?>
+                    <div class="btn-group btn-group-sm" role="tablist">
+                        <?php $erste = true; foreach ($sr['listen'] as $vKey => $sl): ?>
+                        <button type="button" class="btn btn-outline-secondary py-0<?= $erste ? ' active' : '' ?>" style="font-size: 11px;"
+                                data-bs-toggle="tab" data-bs-target="#rang-<?= htmlspecialchars($spielKey) ?>-<?= $vKey === '' ? 'standard' : htmlspecialchars($vKey) ?>"
+                                role="tab" aria-selected="<?= $erste ? 'true' : 'false' ?>"><?= htmlspecialchars($sl['text']) ?></button>
+                        <?php $erste = false; endforeach; ?>
+                    </div>
+                    <?php endif; ?>
+                </div>
+                <div class="tab-content">
+                <?php $erste = true; foreach ($sr['listen'] as $vKey => $sl): ?>
+                <div class="tab-pane<?= $erste ? ' show active' : '' ?>" id="rang-<?= htmlspecialchars($spielKey) ?>-<?= $vKey === '' ? 'standard' : htmlspecialchars($vKey) ?>" role="tabpanel">
+                <?php $erste = false; ?>
+                <?php if (empty($sl['liste'])): ?>
+                    <p class="text-muted small mb-0">Noch keine gewerteten Spiele – sei die oder der Erste!</p>
+                <?php else: ?>
+                <div class="list-group list-group-flush">
+                    <?php foreach ($sl['liste'] as $i => $z): ?>
+                    <div class="list-group-item d-flex justify-content-between align-items-center px-0<?= $z['ich'] ? ' fw-semibold' : '' ?>" style="font-size: 12px;">
+                        <span>
+                            <span class="d-inline-block text-end me-2" style="width: 1.6em;"><?= $i < 3 ? ['🥇', '🥈', '🥉'][$i] : ($i + 1) . '.' ?></span>
+                            <?= htmlspecialchars($z['name']) ?>
+                            <?php if ($z['stufe']): ?><span class="text-muted fw-normal ms-1">(<?= htmlspecialchars($z['stufe']) ?>)</span><?php endif; ?>
+                        </span>
+                        <span class="badge bg-primary-subtle text-primary-emphasis"><?= number_format($z['punkte'], 0, ',', '.') ?></span>
+                    </div>
+                    <?php endforeach; ?>
+                </div>
+                <?php if ($sl['ich'] && $sl['ich']['platz'] > count($sl['liste'])): ?>
+                    <div class="small text-muted mt-2">Dein Platz: <?= (int)$sl['ich']['platz'] ?> mit <?= number_format($sl['ich']['best'], 0, ',', '.') ?> Punkten</div>
+                <?php endif; ?>
+                <?php endif; ?>
+                </div>
+                <?php endforeach; ?>
+                </div>
+            </div>
+        </div>
+    </div>
+    <?php endforeach; ?>
+</div>
+<?php endif; ?>
 
 <?php include 'includes/footer.php'; ?>
 

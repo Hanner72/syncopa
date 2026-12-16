@@ -16,12 +16,15 @@ const POOL = [
   {i: 4, lo: 72, hi: 91},  // Flöte
 ];
 const AKKORDE = [[0, 4, 7], [0, 3, 7], [0, 4, 7, 10], [0, 4, 7, 12]];
-const DAUER = 2.2;
+const DAUER = 2.2;      // Sekunden, die alle Instrumente zusammen klingen
+const EINSATZ = .7;     // Abstand der Einsätze: die Instrumente setzen von links nach rechts nacheinander ein
+const BREITE = .8;      // Stereo: äußerste Instrumente bei -0,8 bzw. 0,8 (wie auf der Bühne)
 
-const centFuer = s => Math.max(3, Math.round(50 * .86 ** (s - 1)));
-const anzahl = s => s < 4 ? 3 : s < 8 ? 4 : 5;
+// Stufen: Start mit ±90 Cent (fast ein Halbton), je Stufe 8 % feiner – nach rund 40 Stufen 3 Cent
+const centFuer = s => Math.max(3, Math.round(90 * .92 ** (s - 1)));
+const anzahl = s => s < 10 ? 3 : s < 20 ? 4 : 5;
 
-let G = null, runde = null, puls = 0;
+let G = null, runde = null, puls = [];
 
 /* Anzeige */
 function info() {
@@ -83,18 +86,25 @@ function neueRunde() {
   panel('Hör genau hin: Welches Instrument ist verstimmt?');
   $('.vs-nochmal').disabled = false;
   abspielen();
-  setTimeout(() => { if (runde.phase === 'hoeren') { runde.bereit = true; karten().forEach(k => { k.disabled = false; }); } }, 600);
+  // antworten erst, wenn alle Instrumente eingesetzt haben
+  setTimeout(() => { if (runde.phase === 'hoeren') { runde.bereit = true; karten().forEach(k => { k.disabled = false; }); } }, ((n - 1) * EINSATZ + .6) * 1000);
 }
 
 function abspielen(sauber = false) {
-  const n = runde.stimmen.length, laut = .3 / Math.sqrt(n);
+  const n = runde.stimmen.length, laut = .3 / Math.sqrt(n), k = karten();
+  puls.forEach(clearTimeout); puls = [];
+  k.forEach(x => x.classList.remove('klingt'));
   runde.stimmen.forEach((s, j) => {
     const f = MS.hz(s.midi) * (!sauber && j === runde.falsch ? 2 ** (runde.cent / 1200) : 1);
-    MS.klang(MS.INS[s.i].t, f, {dauer: DAUER, laut});
+    const start = j * EINSATZ, dauer = (n - 1 - j) * EINSATZ + DAUER;
+    const pan = n > 1 ? (j / (n - 1) * 2 - 1) * BREITE : 0;
+    MS.klang(MS.INS[s.i].t, f, {start, dauer, laut, pan, rein: true});
+    // Karte leuchtet, solange ihr Instrument klingt
+    puls.push(setTimeout(() => k[j] && k[j].classList.add('klingt'), start * 1000));
+    puls.push(setTimeout(() => k[j] && k[j].classList.remove('klingt'), (start + dauer) * 1000));
   });
-  if (!runde.t0) runde.t0 = performance.now();
-  const b = $('.vs-buehne'); b.classList.add('spielt');
-  clearTimeout(puls); puls = setTimeout(() => b.classList.remove('spielt'), DAUER * 1000);
+  // Zeit für den Schnell-Bonus zählt ab dem Moment, in dem alle klingen
+  if (!runde.t0) runde.t0 = performance.now() + (n - 1) * EINSATZ * 1000;
 }
 
 function waehle(j) {
@@ -128,7 +138,8 @@ function richtung(hoch) {
   G.stufe++;
   best.pruefe(G.punkte);
   runde.phase = 'aufloesung';
-  aufloesung((ok ? `Genau, ${c} Cent zu ${hoch ? 'hoch' : 'tief'}.` : `Fast: Es war ${c} Cent zu ${hoch ? 'tief' : 'hoch'}.`) + ` +${p} Punkte`);
+  const mehr = anzahl(G.stufe) > anzahl(G.stufe - 1) ? `. Ab Stufe ${G.stufe} spielen ${anzahl(G.stufe)} Instrumente!` : '';
+  aufloesung((ok ? `Genau, ${c} Cent zu ${hoch ? 'hoch' : 'tief'}.` : `Fast: Es war ${c} Cent zu ${hoch ? 'tief' : 'hoch'}.`) + ` +${p} Punkte` + mehr);
   info();
 }
 
