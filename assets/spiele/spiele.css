@@ -1,0 +1,79 @@
+/* Syncopa-Spiele – gemeinsamer Rahmen im Syncopa-Stil (Farben aus den Theme-Variablen, hell und dunkel).
+   Markup: includes/spiel_rahmen.php. Spielspezifisches in registerprobe.css, verstimmt.css, ventilheld.css. */
+
+/* Notenschrift für Schlüssel und Vorzeichen, lokal (SIL Open Font License, assets/fonts/NotoMusic-OFL.txt) */
+@font-face { font-family: "Noto Music"; src: url("../fonts/NotoMusic-Regular.ttf") format("truetype"); font-display: swap; }
+
+.ms * { min-width: 0; }
+
+/* Spiel-Karte */
+.ms-spiel { border-left-color: var(--c-primary); container-type: inline-size; }
+.ms-spiel .card-body { position: relative; display: flex; flex-direction: column; align-items: center; }
+.ms-kopf { width: 100%; display: flex; align-items: flex-end; justify-content: space-between; gap: 8px; margin-bottom: 12px; }
+.ms-zahl small { display: block; font-size: 11px; text-transform: uppercase; letter-spacing: .04em; color: var(--text-muted); }
+.ms-zahl b { display: block; font-size: 26px; line-height: 1.1; font-weight: 700; font-variant-numeric: tabular-nums; color: var(--text-primary); }
+.ms-best { color: var(--c-warning) !important; }
+.ms-status { flex: 1; text-align: center; align-self: center; }
+.ms-hint { font-size: 12px; color: var(--text-muted); text-align: center; margin: 12px 8px 0; max-width: 62ch; }
+.ms-hint kbd { font-size: 11px; padding: 1px 5px; }
+
+/* Infozeile über dem Spiel (Stufe, Leben …) */
+.ms-infozeile { width: 100%; display: flex; flex-wrap: wrap; gap: 4px 18px; justify-content: center; align-items: center; margin-bottom: 10px; font-size: 13px; color: var(--text-secondary); }
+.ms-infozeile b { font-size: 16px; color: var(--text-primary); margin-left: 3px; font-variant-numeric: tabular-nums; }
+
+/* Instrumenten-Symbol: Farbe und Zeichen aus den Klassen .i0 … .i7 (spiele.js) */
+.ms-sym { position: relative; display: block; border-radius: 6px; background: var(--k); box-shadow: inset 0 -3px 0 rgba(0,0,0,.18), inset 0 2px 0 rgba(255,255,255,.25); }
+.ms-sym::before { content: ""; position: absolute; inset: 16%; background: rgba(255,255,255,.95); -webkit-mask: var(--ic) center/contain no-repeat; mask: var(--ic) center/contain no-repeat; }
+
+/* Fenster über dem Spiel (Ergebnis, Start, Info) */
+.ms-over { position: absolute; inset: 0; background: rgba(26, 35, 50, .55); display: none; align-items: center; justify-content: center; z-index: 20; padding: 16px; border-radius: var(--radius-lg); }
+.ms-over.on { display: flex; }
+.ms-dialog { position: absolute; inset: 0; background: rgba(26, 35, 50, .55); display: flex; align-items: center; justify-content: center; z-index: 19; padding: 16px; border-radius: var(--radius-lg); }
+.ms-dialog[hidden] { display: none; }
+/* Fenster höher als das Spielfeld (kleine Handys): scrollen statt abschneiden, sonst mittig */
+.ms-over, .ms-dialog { overflow-y: auto; align-items: flex-start; }
+.ms-over > .ms-karte, .ms-dialog > .ms-karte { margin: auto; }
+.ms-karte { background: var(--bg-card); color: var(--text-primary); border-radius: var(--radius-lg); box-shadow: 0 10px 30px rgba(0,0,0,.25); padding: 22px 22px 18px; text-align: center; width: min(100%, 340px); max-height: 100%; overflow: auto; }
+.ms-karte-symbol { font-size: 30px; color: var(--c-primary); }
+.ms-karte h2 { margin: 4px 0 6px; font-size: 20px; font-weight: 700; }
+.ms-karte p { margin: 4px 0; font-size: 14px; }
+.ms-grund { color: var(--text-muted); }
+.ms-grund:empty { display: none; }
+.ms-platz { font-weight: 600; color: var(--c-success); min-height: 1.4em; }
+.ms-karte > .btn { margin-top: 10px; }
+/* Auswahlknöpfe in Startfenstern */
+.ms-wahl { display: grid; gap: 6px; margin: 10px 0; }
+.ms-karte .wahl { display: flex; flex-direction: column; align-items: center; width: 100%; padding: 8px 12px; line-height: 1.25; font-size: 14px; font-weight: 600;
+    background: var(--bg-body); color: var(--text-primary); border: 1px solid var(--border); border-radius: var(--radius-lg); cursor: pointer; }
+.ms-karte .wahl small { font-size: 12px; font-weight: 400; color: var(--text-muted); }
+.ms-karte .wahl[aria-pressed="true"] { border-color: var(--c-primary); background: rgba(68, 113, 163, .12); box-shadow: inset 0 0 0 1px var(--c-primary); }
+
+/* Rangliste */
+.ms-rang { border-left-color: var(--c-warning); }
+.ms-tabs .btn { min-width: 56px; }
+.ms-varianten .btn { font-size: .78rem; }
+.ms-liste { list-style: none; margin: 0; padding: 6px 0; }
+.ms-liste li { display: grid; grid-template-columns: 2.2em minmax(0, 1fr) auto; gap: 8px; align-items: center; padding: 7px 16px; font-size: 13px; }
+.ms-liste li + li { border-top: 1px solid var(--border-light); }
+.ms-liste li.ich { background: rgba(68, 113, 163, .1); font-weight: 600; box-shadow: inset 3px 0 0 var(--c-primary); }
+.ms-liste li.ms-leer { display: block; color: var(--text-muted); text-align: center; padding: 18px 16px; }
+.ms-liste .pl { font-weight: 700; text-align: center; color: var(--text-muted); font-variant-numeric: tabular-nums; }
+.ms-liste li:nth-child(-n+3) .pl { color: #fff; border-radius: 50%; width: 24px; height: 24px; line-height: 24px; font-size: 12px; justify-self: center; }
+.ms-liste li:nth-child(1) .pl { background: #D19A3E; }
+.ms-liste li:nth-child(2) .pl { background: #9aa7b4; }
+.ms-liste li:nth-child(3) .pl { background: #b07a55; }
+.ms-liste .nm { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.ms-liste .nm .st { display: block; font-size: 11px; font-weight: 400; color: var(--text-muted); }
+.ms-liste .pt { font-weight: 700; font-variant-numeric: tabular-nums; }
+.ms-ich { background: transparent; border-top: 1px solid var(--border-light); }
+.ms-ich:empty { display: none; }
+
+@media (max-width: 575.98px) {
+    .ms .page-header { margin-bottom: 10px; }
+    .ms-spiel .card-body { padding: 10px 6px 12px; }
+    .ms-kopf { padding: 0 6px; margin-bottom: 8px; }
+    .ms-zahl b { font-size: 22px; }
+    .ms-hint { font-size: 11px; }
+    .ms-liste li { padding: 7px 12px; }
+}
+@media (prefers-reduced-motion: reduce) { .ms *, .ms *::before, .ms *::after { animation-duration: .01s !important; animation-iteration-count: 1 !important; } }

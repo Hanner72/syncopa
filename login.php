@@ -12,76 +12,88 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     $benutzername = $_POST['benutzername'] ?? '';
     $passwort = $_POST['passwort'] ?? '';
     
-    if ($benutzername && $passwort) {
+    $sperre = ($benutzername && $passwort) ? Sicherheit::anmeldungGesperrt($benutzername) : 0;
+    if ($sperre > 0) {
+        // Zu viele Fehlversuche: nicht einmal prüfen, damit Raten nichts bringt
+        $error = 'Zu viele fehlgeschlagene Anmeldeversuche. Bitte in ' . $sperre . ' ' . ($sperre === 1 ? 'Minute' : 'Minuten') . ' erneut versuchen.';
+    } elseif ($benutzername && $passwort) {
         $db = Database::getInstance();
-        $user = $db->fetchOne("SELECT * FROM benutzer WHERE benutzername = ? AND aktiv = 1", [$benutzername]);
+        // Anmelden mit Benutzername oder E-Mail-Adresse
+        $user = $db->fetchOne("SELECT * FROM benutzer WHERE benutzername = ? AND aktiv = 1", [$benutzername])
+            ?: $db->fetchOne("SELECT * FROM benutzer WHERE email = ? AND email <> '' AND aktiv = 1", [trim($benutzername)]);
         
         if ($user && password_verify($passwort, $user['passwort_hash'])) {
-            Session::set('user_id', $user['id']);
-            Session::set('username', $user['benutzername']);
-            Session::set('rolle', $user['rolle']);
+            Sicherheit::anmeldungProtokollieren($benutzername, true);
+            Sicherheit::sitzungErneuern(); // neue Sitzungskennung – eine vorher untergeschobene wird wertlos
+            // Alle Rollen des Benutzers laden
+            $userRollen = $db->fetchAll(
+                "SELECT r.id, r.name, r.ist_admin
+                 FROM benutzer_rollen br
+                 JOIN rollen r ON br.rolle_id = r.id
+                 WHERE br.benutzer_id = ? AND r.aktiv = 1",
+                [$user['id']]
+            );
+            $rollenIds = array_column($userRollen, 'id');
+            $istAdmin  = !empty(array_filter($userRollen, fn($r) => $r['ist_admin']));
+
+            Session::set('user_id',   $user['id']);
+            Session::set('username',  $user['benutzername']);
+            Session::set('rolle',     $user['rolle']);      // primäre Rolle (Rückwärtskompatibilität)
+            Session::set('rollen_ids', $rollenIds);
+            Session::set('ist_admin',  $istAdmin);
+
+            // Formation automatisch setzen wenn User genau einer angehört
+            if (!$istAdmin) {
+                try {
+                    $userFormationen = $db->fetchAll(
+                        "SELECT mf.formation_id
+                         FROM mitglied_formationen mf
+                         JOIN formationen f ON mf.formation_id = f.id
+                         WHERE f.aktiv = 1
+                           AND mf.mitglied_id IN (
+                               SELECT id FROM mitglieder WHERE benutzer_id = ?
+                               UNION
+                               SELECT mitglied_id FROM benutzer WHERE id = ? AND mitglied_id IS NOT NULL
+                           )",
+                        [$user['id'], $user['id']]
+                    );
+                    if (count($userFormationen) === 1) {
+                        Session::set('active_formation_id', (int)$userFormationen[0]['formation_id']);
+                    }
+                } catch (\Throwable $e) {
+                    // Formation-Tabellen noch nicht migriert → ignorieren
+                }
+            }
+
             $db->execute("UPDATE benutzer SET letzter_login = NOW() WHERE id = ?", [$user['id']]);
-            $db->execute("INSERT INTO aktivitaetslog (benutzer_id, aktion, beschreibung, ip_adresse) VALUES (?, ?, ?, ?)",
-                [$user['id'], 'login', 'Login', $_SERVER['REMOTE_ADDR']]);
+            Protokoll::ereignis('login', 'Anmeldung', (int)$user['id'], $user['benutzername'] ?? $benutzername);
             header('Location: index.php'); exit;
-        } else { $error = 'Ungültige Anmeldedaten'; }
+        } else {
+            Sicherheit::anmeldungProtokollieren($benutzername, false);
+            Protokoll::ereignis('login_fehlgeschlagen', 'Anmeldung fehlgeschlagen (Benutzername „' . mb_substr(trim($benutzername), 0, 60) . '“)', null, mb_substr(trim($benutzername), 0, 100));
+            $error = 'Ungültige Anmeldedaten';
+        }
     } else { $error = 'Bitte alle Felder ausfüllen'; }
 }
 ?>
-<!DOCTYPE html>
-<html lang="de" data-theme="light">
-<head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Login - <?php echo APP_NAME; ?></title>
-    <link rel="icon" type="image/svg+xml" href="assets/favicon.svg">
-    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
-    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
-    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.0/font/bootstrap-icons.css">
-    <style>
-        *{font-family:'Inter',system-ui,sans-serif}
-        [data-theme="light"]{--bg:#0f172a;--card:#fff;--text:#1e293b;--muted:#64748b;--border:#e2e8f0;--input:#fff}
-        [data-theme="dark"]{--bg:#020617;--card:#1e293b;--text:#f1f5f9;--muted:#94a3b8;--border:#334155;--input:#0f172a}
-        body{min-height:100vh;display:flex;align-items:center;justify-content:center;background:var(--bg);padding:12px}
-        .card{max-width:340px;width:100%;background:var(--card);border-radius:10px;box-shadow:0 20px 40px rgba(0,0,0,.3);border:none}
-        .card-header{padding:20px 16px 12px;text-align:center;border:none;background:none}
-        .logo{width:48px;height:48px;margin-bottom:10px}
-        h1{font-size:16px;font-weight:600;color:var(--text);margin:0}
-        .sub{font-size:11px;color:var(--muted)}
-        .card-body{padding:0 16px 20px}
-        label{font-size:10px;font-weight:500;color:var(--muted);margin-bottom:3px}
-        .form-control{font-size:11px;padding:7px 9px;border-radius:5px;border:1px solid var(--border);background:var(--input);color:var(--text)}
-        .form-control:focus{border-color:#6366f1;box-shadow:0 0 0 2px rgba(99,102,241,.1);background:var(--input);color:var(--text)}
-        .input-group-text{font-size:11px;padding:7px 9px;background:var(--input);border-color:var(--border);color:var(--muted)}
-        .btn-primary{width:100%;padding:9px;background:linear-gradient(135deg,#6366f1,#4f46e5);border:none;border-radius:5px;font-size:11px;font-weight:600}
-        .btn-primary:hover{background:linear-gradient(135deg,#4f46e5,#4338ca)}
-        .btn-google{width:100%;padding:9px;background:var(--input);border:1px solid var(--border);border-radius:5px;font-size:11px;font-weight:500;color:var(--text)}
-        .btn-google:hover{background:var(--border);color:var(--text)}
-        .divider{display:flex;align-items:center;gap:8px;margin:12px 0;font-size:10px;color:var(--muted)}
-        .divider::before,.divider::after{content:'';flex:1;height:1px;background:var(--border)}
-        .alert{font-size:10px;padding:7px 9px;border-radius:5px;border:none;margin-bottom:10px}
-        .footer{text-align:center;padding-top:10px;border-top:1px solid var(--border);font-size:9px;color:var(--muted)}
-        .theme-btn{position:fixed;top:10px;right:10px;width:28px;height:28px;border-radius:5px;background:rgba(255,255,255,.1);border:none;color:#94a3b8;font-size:12px;cursor:pointer}
-        .theme-btn:hover{background:rgba(255,255,255,.15);color:#fff}
-    </style>
-</head>
-<body>
-    <button class="theme-btn" id="themeToggle"><i class="bi bi-moon"></i></button>
-    
+<?php $seitenTitel = 'Login'; include 'includes/login_kopf.php'; ?>
     <div class="card">
         <div class="card-header">
-            <img src="assets/logo.svg" alt="" class="logo">
-            <h1><?php echo APP_NAME; ?></h1>
+            <img src="assets/logo_full.png" alt="Syncopa" class="logo">
+            
             <p class="sub">Musikvereinsverwaltung</p>
         </div>
         <div class="card-body">
+            <?php $flash = Session::getFlashMessage(); if ($flash): // z. B. Fehler beim Google-Login ?>
+            <div class="alert alert-<?php echo $flash['type'] === 'success' ? 'success' : 'danger'; ?>"><i class="bi bi-info-circle me-1"></i><?php echo $flash['message']; ?></div>
+            <?php endif; ?>
             <?php if ($error): ?>
             <div class="alert alert-danger"><i class="bi bi-exclamation-circle me-1"></i><?php echo $error; ?></div>
             <?php endif; ?>
             
             <form method="POST">
                 <div class="mb-2">
-                    <label>Benutzername</label>
+                    <label>Benutzername oder E-Mail</label>
                     <div class="input-group">
                         <span class="input-group-text"><i class="bi bi-person"></i></span>
                         <input type="text" class="form-control" name="benutzername" required autofocus value="<?php echo htmlspecialchars($benutzername); ?>">
@@ -108,14 +120,13 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                 </a>
                 <?php endif; ?>
             </form>
-            <div class="footer"><strong>admin</strong> / <strong>admin123</strong></div>
+            <?php if (PasswortVergessen::aktiv()): ?>
+            <div class="link-klein"><a href="passwort_vergessen.php">Passwort vergessen?</a></div>
+            <?php endif; ?>
+            <?php if (Registrierung::aktiv()): ?>
+            <div class="link-klein">Noch kein Konto? <a href="registrieren.php">Registrieren</a></div>
+            <?php endif; ?>
         </div>
     </div>
     
-    <script>
-    const t=document.getElementById('themeToggle'),h=document.documentElement,s=localStorage.getItem('theme')||'light';
-    h.setAttribute('data-theme',s);t.querySelector('i').className=s==='light'?'bi bi-moon':'bi bi-sun';
-    t.onclick=()=>{const n=h.getAttribute('data-theme')==='light'?'dark':'light';h.setAttribute('data-theme',n);localStorage.setItem('theme',n);t.querySelector('i').className=n==='light'?'bi bi-moon':'bi bi-sun'};
-    </script>
-</body>
-</html>
+<?php include 'includes/login_fuss.php'; ?>

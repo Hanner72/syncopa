@@ -13,7 +13,7 @@ if (Session::getRole() !== 'admin' && !Session::checkPermission('ausrueckungen',
 }
 
 $db = Database::getInstance();
-$id = $_GET['id'] ?? null;
+$id = isset($_GET['id']) ? (int)$_GET['id'] : null;
 
 if (!$id) {
     Session::setFlashMessage('danger', 'Keine ID angegeben');
@@ -50,6 +50,9 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             $data['ganztaegig'], $data['ort'], $data['beschreibung'], $data['farbe'], $id
         ]);
         
+        if (isset($_POST['homepage_feld'])) {
+            $db->execute("UPDATE kalender_termine SET homepage = ? WHERE id = ?", [isset($_POST['homepage']) ? 1 : 0, $id]);
+        }
         Session::setFlashMessage('success', 'Termin aktualisiert');
         header('Location: kalender.php');
         exit;
@@ -118,6 +121,13 @@ include 'includes/header.php';
                                <?php echo $termin['ganztaegig'] ? 'checked' : ''; ?>>
                         <label class="form-check-label" for="ganztaegig">Ganztägig</label>
                     </div>
+                    <?php if (Homepage::aktiv()): ?>
+                    <div class="form-check ms-3">
+                        <input type="hidden" name="homepage_feld" value="1">
+                        <input type="checkbox" class="form-check-input" id="homepage" name="homepage" value="1" <?php echo !empty($termin['homepage']) ? 'checked' : ''; ?>>
+                        <label class="form-check-label" for="homepage" title="Erscheint öffentlich auf der Vereins-Homepage"><i class="bi bi-globe"></i> Auf der Homepage</label>
+                    </div>
+                    <?php endif; ?>
                 </div>
             </div>
             
@@ -157,7 +167,7 @@ include 'includes/header.php';
                 <textarea class="form-control" id="beschreibung" name="beschreibung" rows="3"><?php echo htmlspecialchars($termin['beschreibung'] ?? ''); ?></textarea>
             </div>
             
-            <div class="d-flex justify-content-between">
+            <div class="d-flex justify-content-between page-actions-sticky">
                 <a href="kalender.php" class="btn btn-secondary">Abbrechen</a>
                 <div>
                     <?php if (Session::getRole() === 'admin' || Session::checkPermission('ausrueckungen', 'loeschen')): ?>
@@ -179,19 +189,19 @@ include 'includes/header.php';
 document.getElementById('ganztaegig').addEventListener('change', function() {
     const startInput = document.getElementById('start_datum');
     const endeInput = document.getElementById('ende_datum');
-    
+    // Werte VOR dem Typwechsel merken – sonst leert der Browser sie (z. B. „2026-08-08T10:00“ ist kein gültiges Datum)
+    const s = startInput.value, e = endeInput.value;
+    const mitZeit = v => v ? (v.includes('T') ? v : v + 'T00:00') : '';
     if (this.checked) {
         startInput.type = 'date';
         endeInput.type = 'date';
-        // Nur Datum behalten
-        if (startInput.value.includes('T')) startInput.value = startInput.value.split('T')[0];
-        if (endeInput.value.includes('T')) endeInput.value = endeInput.value.split('T')[0];
+        startInput.value = s.split('T')[0];
+        endeInput.value = e.split('T')[0];
     } else {
         startInput.type = 'datetime-local';
         endeInput.type = 'datetime-local';
-        // Zeit hinzufügen wenn nur Datum
-        if (startInput.value && !startInput.value.includes('T')) startInput.value += 'T00:00';
-        if (endeInput.value && !endeInput.value.includes('T')) endeInput.value += 'T00:00';
+        startInput.value = mitZeit(s);
+        endeInput.value = mitZeit(e);
     }
 });
 </script>
