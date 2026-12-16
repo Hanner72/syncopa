@@ -62,6 +62,12 @@
 * **🛍️ Shop**
   * [Vereinsbekleidung](shop.md)
 
+* **🧩 Spiele**
+  * [Übersicht & Rangliste](spiele.md)
+  * [Registerprobe](spiele.md#registerprobe)
+  * [Wer ist verstimmt?](spiele.md#wer-ist-verstimmt)
+  * [Ventil-Held](spiele.md#ventil-held)
+
 * **⚙️ Administration**
   * [Benutzerverwaltung](benutzer.md)
   * [Rollen & Berechtigungen](rollen.md)

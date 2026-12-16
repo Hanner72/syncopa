@@ -78,6 +78,10 @@ Ist die Anbindung aktiv und vollständig eingerichtet, erscheint im Menü **Verb
 | „Passwort vergessen?“ anbieten | Zeigt auf der Login-Seite **Passwort vergessen?**, siehe [Passwort vergessen](benutzer.md#passwort-vergessen). Standardmäßig ein. |
 | E-Mails versenden über | Funktions-Postfach aus dem E-Mail-Programm. Ohne Postfach und ohne öffentliche Adresse von Syncopa wird beides nicht angeboten. |
 
+## Spiele
+
+Jedes Spiel einzeln ein- und ausschaltbar: **Registerprobe**, **Wer ist verstimmt?**, **Ventil-Held**. Eingeschaltete Spiele stehen im Menü in der Gruppe „Spiele“, für alle angemeldeten Benutzer. „Ranglisten zurücksetzen“ löscht alle Ergebnisse des jeweiligen Spiels. Siehe [Spiele](spiele.md).
+
 ## Google Calendar Integration
 
 Diese Funktion ist derzeit noch in Entwicklung – „Coming soon".

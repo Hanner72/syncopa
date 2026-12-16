@@ -1,0 +1,29 @@
+/* Ventil-Held – Notenzeile und Ventile. Rahmen: spiele.css */
+.vh-mult { color: var(--c-warning) !important; }
+.vh-luft-wrap { display: inline-flex; align-items: center; gap: 6px; }
+.vh-luft { display: inline-flex; gap: 3px; }
+.vh-luft i { width: 16px; height: 10px; border-radius: 3px; background: var(--c-info); }
+.vh-luft i.weg { background: var(--border); }
+
+.vh-noten { display: block; width: 100%; height: 230px; background: var(--bg-body); border: 1px solid var(--border); border-radius: var(--radius-lg); }
+
+/* Ventile 1–2–3 und Blasen: groß genug für Finger, mehrere gleichzeitig */
+.vh-ventile { width: 100%; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)) minmax(0, 1.5fr); gap: 10px; margin-top: 14px;
+    touch-action: none; user-select: none; -webkit-user-select: none; }
+.vh-ventile button { min-height: 84px; border-radius: 50% / 42%; font-size: 26px; font-weight: 700; line-height: 1; cursor: pointer;
+    display: flex; flex-direction: column; align-items: center; justify-content: center;
+    background: var(--bg-card); color: var(--text-primary); border: 2px solid var(--border); box-shadow: 0 5px 0 var(--border);
+    transition: transform .05s, box-shadow .05s, background .05s; }
+.vh-ventile button small { font-size: 11px; font-weight: 600; color: var(--text-muted); margin-top: 4px; }
+.vh-ventile button.an { transform: translateY(4px); box-shadow: 0 1px 0 var(--border); background: var(--c-primary); color: #fff; border-color: var(--c-primary); }
+.vh-ventile button.an small { color: rgba(255,255,255,.8); }
+.vh-ventile .vh-blasen { border-radius: var(--radius-lg); font-size: 20px; border-color: var(--c-warning); box-shadow: 0 5px 0 var(--c-warning); }
+.vh-ventile .vh-blasen.an { background: var(--c-warning); border-color: var(--c-warning); box-shadow: 0 1px 0 var(--c-warning); }
+
+@media (max-width: 575.98px) {
+    .vh-noten { height: 190px; }
+    .vh-ventile { gap: 6px; }
+    .vh-ventile button { min-height: 92px; font-size: 24px; }
+    .vh-ventile button small { display: none; }
+    .vh-ventile .vh-blasen { font-size: 17px; }
+}

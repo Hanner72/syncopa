@@ -1843,3 +1843,20 @@ CREATE TABLE IF NOT EXISTS `hp_register_mitglied` (
 
 INSERT IGNORE INTO `berechtigungen` (`rolle`, `modul`, `lesen`, `schreiben`, `loeschen`) VALUES
 ('admin', 'homepage', 1, 1, 1), ('obmann', 'homepage', 1, 1, 0), ('schriftfuehrer', 'homepage', 1, 1, 0);
+
+-- Spiele mit Rangliste (classes/Spiele.php): eine Zeile je Runde, für alle Spiele
+CREATE TABLE IF NOT EXISTS `spiel_runden` (
+  `id` int(10) unsigned NOT NULL AUTO_INCREMENT,
+  `spiel` varchar(30) NOT NULL,
+  `token` char(32) NOT NULL,
+  `benutzer_id` int(11) NOT NULL,
+  `gestartet` datetime NOT NULL,
+  `beendet` datetime DEFAULT NULL,
+  `punkte` int(10) unsigned DEFAULT NULL,
+  `zuege` int(10) unsigned DEFAULT NULL,
+  PRIMARY KEY (`id`),
+  UNIQUE KEY `uk_token` (`token`),
+  KEY `idx_rang` (`spiel`,`beendet`,`punkte`),
+  KEY `idx_benutzer` (`benutzer_id`,`spiel`,`beendet`),
+  CONSTRAINT `fk_spiel_runden_benutzer` FOREIGN KEY (`benutzer_id`) REFERENCES `benutzer` (`id`) ON DELETE CASCADE
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;

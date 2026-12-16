@@ -412,7 +412,7 @@ include 'includes/header.php';
             
             <?php if (BmvAbgleich::aktiv()): $bmvFix = !empty($ausrueckung['akm_gemeldet_am']); ?>
             <!-- Haken: in den BMV übertragen -->
-            <div class="border rounded p-3 mb-3">
+            <div class="border rounded p-3 mb-3 abschnitt-wichtig">
                 <?php if (!$bmvFix): ?><input type="hidden" name="bmv_feld" value="1"><?php endif; ?>
                 <div class="form-check">
                     <input class="form-check-input" type="checkbox" id="bmv_senden" name="bmv_senden" value="1" <?php echo $ausrueckung['bmv_senden'] ?? 1 ? 'checked' : ''; ?> <?php echo $bmvFix ? 'disabled' : ''; ?>>
@@ -432,7 +432,7 @@ include 'includes/header.php';
                 $akmFix = !empty($ausrueckung['akm_gemeldet_am']);
                 $eigen = array_column($db->fetchAll("SELECT schluessel, wert FROM einstellungen WHERE schluessel IN ('verein_name', 'verein_adresse', 'verein_plz', 'verein_ort')"), 'wert', 'schluessel'); ?>
             <!-- Veranstalter und AKM (wird an den BMV übertragen) -->
-            <fieldset class="border rounded p-3 mb-3" id="akm-feld" <?php echo $akmFix ? 'disabled' : ''; ?>>
+            <fieldset class="border rounded p-3 mb-3 abschnitt-wichtig" id="akm-feld" <?php echo $akmFix ? 'disabled' : ''; ?>>
                 <legend class="float-none w-auto px-2 fs-6 mb-0">Veranstalter und AKM</legend>
                 <?php if ($akmFix): ?><p class="text-muted small"><i class="bi bi-lock-fill"></i> Am <?php echo date('d.m.Y', strtotime($ausrueckung['akm_gemeldet_am'])); ?> an die AKM gemeldet, nicht mehr änderbar.</p><?php endif; ?>
                 <input type="hidden" name="akm_feld" value="1">

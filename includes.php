@@ -390,6 +390,7 @@ require_once __DIR__ . '/classes/FestVertrag.php';
 require_once __DIR__ . '/classes/FestTodo.php';
 require_once __DIR__ . '/classes/FestKopieren.php';
 require_once __DIR__ . '/classes/FestAbrechnung.php';
+require_once __DIR__ . '/classes/Spiele.php';
 
 // Migration: Festverwaltung-Tabellen (bislang nur in database.sql, nie für Bestandsinstallationen
 // nachgezogen worden – siehe fest_todos.php-Absturz "Table 'fest_todos' doesn't exist")
@@ -1646,6 +1647,32 @@ require_once __DIR__ . '/classes/FestAbrechnung.php';
   KEY `idx_email` (`email`,`erstellt_am`),
   KEY `idx_ip` (`ip`,`erstellt_am`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci");
+    // Spiele mit Rangliste (classes/Spiele.php): eine Zeile je Runde, für alle Spiele
+    $db->execute("CREATE TABLE IF NOT EXISTS `spiel_runden` (
+  `id` int(10) unsigned NOT NULL AUTO_INCREMENT,
+  `spiel` varchar(30) NOT NULL,
+  `token` char(32) NOT NULL,
+  `benutzer_id` int(11) NOT NULL,
+  `gestartet` datetime NOT NULL,
+  `beendet` datetime DEFAULT NULL,
+  `punkte` int(10) unsigned DEFAULT NULL,
+  `zuege` int(10) unsigned DEFAULT NULL,
+  PRIMARY KEY (`id`),
+  UNIQUE KEY `uk_token` (`token`),
+  KEY `idx_rang` (`spiel`,`beendet`,`punkte`),
+  KEY `idx_benutzer` (`benutzer_id`,`spiel`,`beendet`),
+  CONSTRAINT `fk_spiel_runden_benutzer` FOREIGN KEY (`benutzer_id`) REFERENCES `benutzer` (`id`) ON DELETE CASCADE
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci");
+    // Vorabversion der Registerprobe (eigene Tabelle, Schalter modul_registerprobe) übernehmen
+    try {
+        if ($db->fetchOne("SHOW TABLES LIKE 'registerprobe_runden'")) {
+            $db->execute("INSERT IGNORE INTO spiel_runden (spiel, token, benutzer_id, gestartet, beendet, punkte, zuege)
+                SELECT 'registerprobe', token, benutzer_id, gestartet, beendet, punkte, zuege FROM registerprobe_runden");
+            $db->execute("DROP TABLE registerprobe_runden");
+        }
+        $db->execute("INSERT IGNORE INTO einstellungen (schluessel, wert) SELECT 'spiel_registerprobe', wert FROM einstellungen WHERE schluessel = 'modul_registerprobe'");
+        $db->execute("DELETE FROM einstellungen WHERE schluessel = 'modul_registerprobe'");
+    } catch (\Throwable $e) { error_log('Migration Spiele: ' . $e->getMessage()); }
 })();
 
 // Schutz-Kopfzeilen senden und POST-Anfragen angemeldeter Benutzer auf das Prüfzeichen prüfen

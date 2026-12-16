@@ -18,6 +18,19 @@ foreach ($einstellungen as $e) {
     $settings[$e['schluessel']] = $e['wert'];
 }
 
+// Spiele: alle Ergebnisse eines Spiels löschen (eigenes Formular, nicht mit den Einstellungen speichern)
+if ($_SERVER['REQUEST_METHOD'] === 'POST' && ($_POST['aktion'] ?? '') === 'spiel_zuruecksetzen') {
+    $spiel = (string)($_POST['spiel'] ?? '');
+    if (isset(Spiele::SPIELE[$spiel])) {
+        $n = (new Spiele())->zuruecksetzen($spiel);
+        $titel = Spiele::SPIELE[$spiel]['titel'];
+        Protokoll::ereignis('spiel_zuruecksetzen', 'Ranglisten von „' . $titel . '“ zurückgesetzt (' . $n . ' Runden gelöscht)');
+        Session::setFlashMessage('success', 'Ranglisten von „' . $titel . '“ zurückgesetzt.');
+    }
+    header('Location: einstellungen.php');
+    exit;
+}
+
 // Speichern
 $bmvStandardUrl = 'https://datenservice.blasmusik.at';
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
@@ -79,7 +92,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && !isset($error)) {
 
         // Checkboxen (die nicht in POST sind wenn nicht angeklickt)
         $bmvHolen = array_map(fn($modul) => 'bmv_holen_' . $modul, array_keys(BmvDaten::HOLEN_MODULE));
-        $checkboxen = array_merge(['telemetry_enabled', 'bmv_aktiv', 'bmv_ausrueckungen_abgleich', 'registrierung_aktiv', 'passwort_vergessen_aktiv'], $bmvHolen);
+        $checkboxen = array_merge(['telemetry_enabled', 'bmv_aktiv', 'bmv_ausrueckungen_abgleich', 'registrierung_aktiv', 'passwort_vergessen_aktiv'], $bmvHolen, array_map([Spiele::class, 'schalter'], array_keys(Spiele::SPIELE)));
         foreach ($checkboxen as $checkbox) {
             $wert = isset($_POST[$checkbox]) ? '1' : '0';
             $db->execute(
@@ -374,6 +387,42 @@ include 'includes/header.php';
         </div>
     </div>
 
+    <!-- Spiele -->
+    <div class="card mb-3">
+        <div class="card-header">
+            <h5 class="mb-0">Spiele</h5>
+        </div>
+        <div class="card-body">
+            <p class="text-muted small mb-3">
+                Spiele für alle angemeldeten Benutzer, jedes mit eigener Rangliste für die Woche, das Jahr und ewig.
+                Eingeschaltete Spiele stehen im Menü in der Gruppe „Spiele“.
+            </p>
+            <?php $spielRunden = (new Spiele())->anzahlRunden(); ?>
+            <?php foreach (Spiele::SPIELE as $spielKey => $spielInfo):
+                $schalter = Spiele::schalter($spielKey);
+                $runden = $spielRunden[$spielKey] ?? 0; ?>
+            <div class="mb-3">
+                <div class="form-check form-switch mb-0">
+                    <input class="form-check-input" type="checkbox" id="<?php echo $schalter; ?>" name="<?php echo $schalter; ?>" value="1"
+                           <?php echo ($settings[$schalter] ?? '0') === '1' ? 'checked' : ''; ?>>
+                    <label class="form-check-label fw-semibold" for="<?php echo $schalter; ?>">
+                        <i class="bi <?php echo htmlspecialchars($spielInfo['icon']); ?>"></i> <?php echo htmlspecialchars($spielInfo['titel']); ?>
+                    </label>
+                </div>
+                <div class="small text-muted ms-5">
+                    <?php echo htmlspecialchars($spielInfo['text']); ?>
+                    <?php if ($runden > 0): ?>
+                    <br><?php echo $runden; ?> gewertete <?php echo $runden === 1 ? 'Runde' : 'Runden'; ?> ·
+                    <button type="submit" form="spiel-zuruecksetzen" name="spiel" value="<?php echo htmlspecialchars($spielKey); ?>"
+                            class="btn btn-link btn-sm p-0 align-baseline text-danger"
+                            onclick="return confirm('Alle Ergebnisse von „<?php echo htmlspecialchars($spielInfo['titel']); ?>“ löschen? Die Ranglisten beginnen dann von vorne.')">Ranglisten zurücksetzen</button>
+                    <?php endif; ?>
+                </div>
+            </div>
+            <?php endforeach; ?>
+        </div>
+    </div>
+
     <!-- Google Calendar -->
     <div class="card mb-3">
         <div class="card-header">
@@ -646,6 +695,10 @@ include 'includes/header.php';
             <i class="bi bi-save"></i> Einstellungen speichern
         </button>
     </div>
+</form>
+
+<form method="POST" id="spiel-zuruecksetzen" class="d-none">
+    <input type="hidden" name="aktion" value="spiel_zuruecksetzen">
 </form>
 
 <?php include 'includes/footer.php'; ?>

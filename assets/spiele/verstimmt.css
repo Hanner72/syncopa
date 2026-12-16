@@ -1,0 +1,36 @@
+/* Wer ist verstimmt? – Bühne, Instrumentenkarten und Antwortfeld. Rahmen: spiele.css */
+.vs-leben { color: var(--c-danger) !important; letter-spacing: 2px; }
+
+/* Bühne: Instrumente im Halbkreis */
+.vs-buehne { width: 100%; min-height: 180px; display: flex; justify-content: center; align-items: flex-end; gap: clamp(6px, 2cqw, 14px);
+    padding: 26px 10px 24px; border-radius: var(--radius-lg); border: 1px solid var(--border);
+    background: radial-gradient(ellipse 75% 45% at 50% 100%, rgba(209, 154, 62, .22) 0 98%, transparent 100%), var(--bg-body); }
+.vs-karte { display: flex; flex-direction: column; align-items: center; gap: 6px; width: clamp(60px, 17cqw, 112px); padding: 10px 6px 8px;
+    border-radius: var(--radius-lg); background: var(--bg-card); color: var(--text-primary); border: 2px solid var(--border);
+    cursor: pointer; font: inherit; font-weight: 600; transform: translateY(var(--y, 0)); box-shadow: 0 3px 8px rgba(0,0,0,.08);
+    transition: transform .15s, border-color .15s; }
+.vs-karte:hover:not(:disabled) { transform: translateY(calc(var(--y, 0px) - 4px)); border-color: var(--c-primary); }
+.vs-karte:focus-visible { outline: 3px solid var(--c-primary-light); outline-offset: 2px; }
+.vs-karte:disabled { cursor: default; }
+.vs-karte .ms-sym { width: 100%; aspect-ratio: 1; }
+.vs-karte span { font-size: clamp(11px, 2.4cqw, 14px); line-height: 1.1; text-align: center; }
+.vs-karte kbd { font-size: 11px; padding: 0 5px; background: var(--bg-body); color: var(--text-secondary); border: 1px solid var(--border); }
+.vs-karte.richtig { border-color: var(--c-success); background: rgba(91, 138, 114, .15); }
+.vs-karte.falsch { border-color: var(--c-danger); background: rgba(244, 67, 54, .12); }
+.vs-buehne.spielt .ms-sym { animation: vs-puls .45s ease-in-out infinite alternate; }
+@keyframes vs-puls { to { transform: scale(1.08); } }
+
+/* Antwortfeld */
+.vs-panel { width: 100%; margin-top: 12px; background: var(--bg-body); border: 1px solid var(--border); border-radius: var(--radius-lg);
+    padding: 12px 14px; text-align: center; min-height: 108px; display: flex; flex-direction: column; justify-content: center; gap: 10px; }
+.vs-msg { margin: 0; font-size: 15px; line-height: 1.35; font-weight: 600; }
+.vs-knoepfe { display: flex; flex-wrap: wrap; gap: 8px; justify-content: center; }
+.vs-knoepfe .btn { min-height: 40px; }
+.vs-tools { width: 100%; display: flex; justify-content: center; margin-top: 10px; }
+
+@media (max-width: 575.98px) {
+    .vs-buehne { min-height: 150px; padding: 18px 6px 16px; gap: 5px; }
+    .vs-karte { padding: 8px 4px 6px; }
+    .vs-karte kbd { display: none; }
+    .vs-knoepfe .btn { flex: 1 1 40%; min-height: 46px; }
+}
