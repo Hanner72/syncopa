@@ -35,7 +35,7 @@ st.textContent = INS.map((x, j) => {
 document.head.appendChild(st);
 
 /* Zustand */
-let S = null, best = 0, sound = true, ac = null, drag = null;
+let S = null, best = 0, sound = true, drag = null;
 try { best = +localStorage.getItem(KEY + '-best') || 0; } catch (e) {}
 
 const bEl = $('.rp-board'), tEl = $('.rp-tray'), cells = [], base = [];
@@ -76,7 +76,7 @@ const drehErlaubt = p => { const j = S.stufe || 0; return j === 0 || (j === 1 &&
 function drehen(i) {
   const p = S.tray[i]; if (!p || !drehErlaubt(p)) return;
   p.m = gedreht(form(p)); p.d = (p.d || 0) + 1;
-  ton(INS[p.i], 0, .1, .04); save(); draw();
+  ton(p.i, {kurz: true}); save(); draw();
 }
 const fits = (p, r0, c0) => form(p).every((row, r) => row.every((v, c) =>
   !v || (r0 + r >= 0 && c0 + c >= 0 && r0 + r < N && c0 + c < N && !S.board[(r0 + r) * 9 + c0 + c])));
@@ -179,26 +179,38 @@ function staenderAufstellen(anzahl) {
   return neu;
 }
 
-/* Klang (Web Audio, ohne Dateien) */
-function ton(x, t0 = 0, dauer = .28, laut = .09) {
+/* Klang: gemeinsame Klangfarben aus spiele.js (MS.klang). Jedes Instrument spielt in seiner Lage einen Ton aus
+   einer kleinen Melodie (Dur-Akkord), Schlagwerk trommelt; abgeräumte Reihen bringen eine Fanfare. */
+const KLANG = ['trompete', 'posaune', 'tuba', 'klarinette', 'floete', 'saxophon'];   // Index wie INS, 6 = Schlagwerk
+// Alle in C-Dur, jedes in seiner Lage (MIDI): Trompete/Klarinette/Saxophon c', Posaune c, Tuba C, Flöte c''
+const LAGE = [60, 48, 36, 60, 72, 60];
+const FANFARE_LAGE = [60, 48, 36, 60, 60, 60];
+const MELODIE = [0, 4, 7, 12, 7, 9, 7, 4];        // Tonfolge der Züge: c e g c' g a g e
+function ton(i, {kurz = false} = {}) {
   if (!sound) return;
-  try {
-    ac = ac || new AudioContext();
-    const now = ac.currentTime + t0, g = ac.createGain();
-    g.connect(ac.destination);
-    if (x.w === 'noise') {
-      const len = ac.sampleRate * .18 | 0, buf = ac.createBuffer(1, len, ac.sampleRate), data = buf.getChannelData(0);
-      for (let j = 0; j < len; j++) data[j] = (Math.random() * 2 - 1) * (1 - j / len) ** 3;
-      const s = ac.createBufferSource(); s.buffer = buf; g.gain.value = .3; s.connect(g); s.start(now); return;
-    }
-    const o = ac.createOscillator(), f = ac.createBiquadFilter();
-    o.type = x.w; o.frequency.value = x.f; f.type = 'lowpass'; f.frequency.value = Math.max(600, x.f * 4);
-    g.gain.setValueAtTime(0, now); g.gain.linearRampToValueAtTime(laut, now + .03); g.gain.exponentialRampToValueAtTime(.0001, now + dauer);
-    o.connect(f); f.connect(g); o.start(now); o.stop(now + dauer + .05);
-  } catch (e) {}
+  if (i === 6) { MS.geraeusch('trommel', {laut: kurz ? .35 : 1}); return; }
+  if (!KLANG[i]) return;
+  const m = LAGE[i] + MELODIE[(S ? S.zuege : 0) % MELODIE.length];
+  MS.klang(KLANG[i], MS.hz(m), kurz ? {dauer: .14, laut: .05} : {dauer: .5, laut: .13});
 }
-const fanfare = n => [261.6, 329.6, 392, 523.3, 659.3, 784].slice(0, Math.min(6, n + 2))
-  .forEach((f, j) => ton({f, w: 'sawtooth'}, j * .09, .4, .07));
+/** Fanfare beim Abräumen: je mehr Reihen, desto länger; beim Registerbonus in der Klangfarbe des Registers */
+function fanfare(n, reg = -1) {
+  if (!sound) return;
+  const tone = [0, 4, 7, 12, 16, 19].slice(0, Math.min(6, n + 2));
+  if (reg === 6) { tone.forEach((_, j) => MS.geraeusch('trommel', {start: j * .1})); MS.geraeusch('pauke', {start: tone.length * .1}); return; }
+  const farbe = KLANG[reg] || 'trompete', basis = KLANG[reg] ? FANFARE_LAGE[reg] : 60;
+  tone.forEach((t, j) => MS.klang(farbe, MS.hz(basis + t), {start: j * .09, dauer: j === tone.length - 1 ? .9 : .3, laut: .1}));
+  // Bass und Pauke als Fundament unter dem Schlusston
+  const ende = (tone.length - 1) * .09;
+  if (reg !== 2) MS.klang('tuba', MS.hz(36), {start: ende, dauer: .9, laut: .12});
+  MS.geraeusch('pauke', {start: ende, laut: .6});
+}
+/** Spielende: absteigende Posaune */
+function schlussTon() {
+  if (!sound) return;
+  [55, 54, 53].forEach((m, j) => MS.klang('posaune', MS.hz(m), {start: j * .35, dauer: .33, laut: .12, vib: 0}));
+  MS.klang('posaune', MS.hz(52), {start: 1.05, dauer: 1.1, laut: .12, vib: .012});
+}
 
 /* Ziehen mit Maus, Stift oder Finger */
 tEl.addEventListener('pointerdown', e => {
@@ -215,7 +227,7 @@ tEl.addEventListener('pointerdown', e => {
   document.body.appendChild(gh); sl.classList.add('drag');
   drag = {i, p, gh, sl, step: cs + g, w: m[0].length, h: m.length, lift: e.pointerType === 'touch' ? 70 : 24, pos: null,
           x0: e.clientX, y0: e.clientY, weit: false};
-  bewegen(e); ton(INS[p.i], 0, .12, .04);
+  bewegen(e); ton(p.i, {kurz: true});
 });
 function bewegen(e) {
   if (!drag) return;
@@ -261,15 +273,16 @@ function setzen(p, [r, c], i) {
   form(p).forEach((row, rr) => row.forEach((v, cc) => { if (v) { S.board[(r + rr) * 9 + c + cc] = p.i + 1; n++; } }));
   S.zuege++;
   const g = gruppen(S.board);
-  const rein = g.filter(ks => S.board[ks[0]] !== STAENDER && ks.every(k => S.board[k] === S.board[ks[0]])).length;
+  const reinGr = g.filter(ks => S.board[ks[0]] !== STAENDER && ks.every(k => S.board[k] === S.board[ks[0]]));
+  const rein = reinGr.length, reinIns = rein ? S.board[reinGr[0][0]] - 1 : -1;
   const weg = new Set(g.flat());
   let gewinn = n;
   if (g.length) {
     S.combo++;
     gewinn += g.length ** 2 * 10 + (S.combo - 1) * 10 + rein * STUFEN[S.stufe || 0].bonus;
     weg.forEach(k => { S.board[k] = 0; });
-    fanfare(g.length + rein);
-  } else { S.combo = 0; ton(INS[p.i]); }
+    fanfare(g.length + rein, reinIns);
+  } else { S.combo = 0; ton(p.i); }
   S.score += gewinn;
   if (S.score > best) best = S.score;
   // Aufstieg: neue Stufe oder Zugabe
@@ -317,7 +330,7 @@ async function pruefen() {
   $('.ms-grund').textContent = 'Kein Instrument hat mehr Platz auf dem Pult.';
   $('.ms-res').textContent = `${S.score.toLocaleString('de')} Punkte in ${S.zuege} Zügen · Stufe ${(S.stufe || 0) + 1}: ${STUFEN[S.stufe || 0].n}` + (S.zugabe ? `, Zugabe ${S.zugabe}` : '');
   $('.ms-platz').textContent = !S.token ? 'Übungsrunde – nicht in der Rangliste' : S.zuege < 1 ? 'Kein Zug gespielt – nicht gewertet' : 'Wird gewertet …';
-  setTimeout(() => { $('.ms-ende').classList.add('on'); ton({f: 196, w: 'sawtooth'}, 0, .5, .05); }, 500);
+  setTimeout(() => { $('.ms-ende').classList.add('on'); schlussTon(); }, 500);
   const r = await abgeben();
   if (r) $('.ms-platz').textContent = MS.platzText(r);
 }

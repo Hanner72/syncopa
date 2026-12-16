@@ -17,7 +17,8 @@
 .vs-karte kbd { font-size: 11px; padding: 0 5px; background: var(--bg-body); color: var(--text-secondary); border: 1px solid var(--border); }
 .vs-karte.richtig { border-color: var(--c-success); background: rgba(91, 138, 114, .15); }
 .vs-karte.falsch { border-color: var(--c-danger); background: rgba(244, 67, 54, .12); }
-.vs-buehne.spielt .ms-sym { animation: vs-puls .45s ease-in-out infinite alternate; }
+.vs-karte.klingt { border-color: var(--c-warning); }
+.vs-karte.klingt .ms-sym { animation: vs-puls .45s ease-in-out infinite alternate; }
 @keyframes vs-puls { to { transform: scale(1.08); } }
 
 /* Antwortfeld */

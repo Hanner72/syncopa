@@ -18,7 +18,10 @@ include 'includes/header.php';
                         <span>Serie <b class="vh-serie">0</b> <b class="vh-mult">×1</b></span>
                         <span class="vh-luft-wrap">Luft <span class="vh-luft" aria-label="5 von 5"></span></span>
                     </div>
-                    <canvas class="vh-noten" aria-label="Notenzeile mit heranlaufenden Noten"></canvas>
+                    <div class="vh-feld">
+                        <canvas class="vh-noten" aria-label="Notenzeile mit heranlaufenden Noten"></canvas>
+                        <div class="vh-blitz" role="status" aria-live="polite"></div>
+                    </div>
                     <div class="vh-ventile">
                         <button type="button" class="vh-v" data-v="1">1<small>J</small></button>
                         <button type="button" class="vh-v" data-v="2">2<small>K</small></button>
@@ -38,11 +41,18 @@ include 'includes/header.php';
                                 <button type="button" class="wahl" data-i="bariton" aria-pressed="false">Bassschlüssel klingend<small>Bariton, Tenorhorn</small></button>
                                 <button type="button" class="wahl" data-i="tuba" aria-pressed="false">Tuba in B<small>Bassschlüssel klingend</small></button>
                             </div>
-                            <button type="button" class="wahl vh-hilfe" aria-pressed="false">Griffhilfe anzeigen<small>zum Lernen, halbe Punkte</small></button>
+                            <button type="button" class="wahl vh-hilfe" aria-pressed="false">Griffhilfe anzeigen<small>zum Lernen, nur ein Drittel der Punkte</small></button>
+                            <div class="vh-seite-wahl">
+                                <span class="small text-muted">Blasen-Knopf</span>
+                                <div class="ms-wahl vh-seiten">
+                                    <button type="button" class="wahl" data-s="links" aria-pressed="false">links<small>Ventile rechte Hand</small></button>
+                                    <button type="button" class="wahl" data-s="rechts" aria-pressed="true">rechts<small>Ventile linke Hand</small></button>
+                                </div>
+                            </div>
                             <button type="button" class="btn btn-primary w-100 vh-los"><i class="bi bi-play-fill"></i> Los geht's</button>
                         </div>
                     </div>
-<?php spielEnde(); ?>
+<?php spielEnde(Spiele::varianten('ventilheld')); ?>
 
 <?php include 'includes/footer.php'; ?>
 <script src="<?php echo spielDatei('spiele.js'); ?>"></script>

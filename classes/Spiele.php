@@ -28,6 +28,8 @@ class Spiele {
             'icon'  => 'bi-music-note-beamed',
             'text'  => 'Noten lesen und den richtigen Griff spielen, bevor die Note vorbei ist.',
             'max_punkte_pro_zug' => 50,
+            // eigene Rangliste je Variante ('' = Standard)
+            'varianten' => ['' => 'Ohne Griffhilfe', 'hilfe' => 'Mit Griffhilfe'],
         ],
     ];
 
@@ -83,6 +85,17 @@ class Spiele {
         return 'Stufe ' . $nr . ' · ' . $name;
     }
 
+    /** Varianten eines Spiels mit eigener Rangliste (Schlüssel => Bezeichnung); Standard ist '' */
+    public static function varianten(string $spiel): array {
+        return self::SPIELE[$spiel]['varianten'] ?? ['' => ''];
+    }
+
+    /** Prüft eine Variante; unbekannte Werte werden abgelehnt */
+    public static function variante(string $spiel, string $variante): string {
+        if (!array_key_exists($variante, self::varianten($spiel))) throw new InvalidArgumentException('Unbekannte Variante.');
+        return $variante;
+    }
+
     /** Anzeigename eines Benutzers: Vor- und Nachname des verknüpften Mitglieds, sonst der Benutzername */
     public function name(int $benutzerId): string {
         $r = $this->db->fetchOne(
@@ -97,8 +110,9 @@ class Spiele {
     }
 
     /** Neue Runde: liefert das Token. Wirft bei zu vielen Starts. */
-    public function starten(string $spiel, int $benutzerId): string {
+    public function starten(string $spiel, int $benutzerId, string $variante = ''): string {
         if (!isset(self::SPIELE[$spiel])) throw new InvalidArgumentException('Unbekanntes Spiel.');
+        $variante = self::variante($spiel, $variante);
         $n = $this->db->fetchOne(
             "SELECT COUNT(*) AS n FROM spiel_runden WHERE benutzer_id = ? AND gestartet > NOW() - INTERVAL 1 MINUTE",
             [$benutzerId]);
@@ -108,8 +122,8 @@ class Spiele {
         // nie beendete Runden nach einer Woche wegräumen
         $this->db->execute("DELETE FROM spiel_runden WHERE beendet IS NULL AND gestartet < NOW() - INTERVAL 7 DAY");
         $token = bin2hex(random_bytes(16));
-        $this->db->execute("INSERT INTO spiel_runden (spiel, token, benutzer_id, gestartet) VALUES (?, ?, ?, NOW())",
-            [$spiel, $token, $benutzerId]);
+        $this->db->execute("INSERT INTO spiel_runden (spiel, variante, token, benutzer_id, gestartet) VALUES (?, ?, ?, ?, NOW())",
+            [$spiel, $variante, $token, $benutzerId]);
         return $token;
     }
 
@@ -119,7 +133,7 @@ class Spiele {
             throw new InvalidArgumentException('Ungültige Daten.');
         }
         $runde = $this->db->fetchOne(
-            "SELECT id FROM spiel_runden WHERE token = ? AND spiel = ? AND benutzer_id = ? AND beendet IS NULL",
+            "SELECT id, variante FROM spiel_runden WHERE token = ? AND spiel = ? AND benutzer_id = ? AND beendet IS NULL",
             [$token, $spiel, $benutzerId]);
         if (!$runde) {
             throw new RuntimeException('Spiel unbekannt oder schon gewertet.');
@@ -127,53 +141,72 @@ class Spiele {
         if ($punkte > $zuege * self::SPIELE[$spiel]['max_punkte_pro_zug']) {
             throw new InvalidArgumentException('Ergebnis nicht plausibel.');
         }
-        $alt = $this->platz($spiel, $benutzerId, 'ewig');
+        $v = (string)$runde['variante'];
+        $alt = $this->platz($spiel, $benutzerId, 'ewig', $v);
         $this->db->execute("UPDATE spiel_runden SET beendet = NOW(), punkte = ?, zuege = ? WHERE id = ?",
             [$punkte, $zuege, (int)$runde['id']]);
-        $neu = $this->platz($spiel, $benutzerId, 'ewig') ?? ['platz' => 1, 'best' => $punkte];
+        $neu = $this->platz($spiel, $benutzerId, 'ewig', $v) ?? ['platz' => 1, 'best' => $punkte];
         return $neu + [
             'neuerBestwert' => !$alt || $punkte > $alt['best'],
-            'woche' => $this->platz($spiel, $benutzerId, 'woche'),
+            'woche' => $this->platz($spiel, $benutzerId, 'woche', $v),
+            'variante' => $v,
+            'varianteText' => count(self::varianten($spiel)) > 1 ? (self::varianten($spiel)[$v] ?? '') : '',
         ];
     }
 
     /** Bestwert und Platz eines Benutzers im Zeitraum, null wenn noch kein gewertetes Spiel */
-    public function platz(string $spiel, int $benutzerId, string $zeitraum): ?array {
+    public function platz(string $spiel, int $benutzerId, string $zeitraum, string $variante = ''): ?array {
         $wo = self::ZEITRAEUME[$zeitraum] ?? self::ZEITRAEUME['ewig'];
         $r = $this->db->fetchOne(
-            "SELECT MAX(r.punkte) AS best FROM spiel_runden r WHERE r.spiel = ? AND r.beendet IS NOT NULL AND $wo AND r.benutzer_id = ?", // nosemgrep: Bedingung kommt aus der festen Liste ZEITRAEUME
-            [$spiel, $benutzerId]);
+            "SELECT MAX(r.punkte) AS best FROM spiel_runden r WHERE r.spiel = ? AND r.variante = ? AND r.beendet IS NOT NULL AND $wo AND r.benutzer_id = ?", // nosemgrep: Bedingung kommt aus der festen Liste ZEITRAEUME
+            [$spiel, $variante, $benutzerId]);
         if (!$r || $r['best'] === null) return null;
         $best = (int)$r['best'];
         $vor = $this->db->fetchOne(
             "SELECT COUNT(*) AS n FROM (SELECT MAX(r.punkte) AS b FROM spiel_runden r
-             WHERE r.spiel = ? AND r.beendet IS NOT NULL AND $wo GROUP BY r.benutzer_id HAVING b > ?) x", // nosemgrep: Bedingung kommt aus der festen Liste ZEITRAEUME
-            [$spiel, $best]);
+             WHERE r.spiel = ? AND r.variante = ? AND r.beendet IS NOT NULL AND $wo GROUP BY r.benutzer_id HAVING b > ?) x", // nosemgrep: Bedingung kommt aus der festen Liste ZEITRAEUME
+            [$spiel, $variante, $best]);
         return ['platz' => (int)($vor['n'] ?? 0) + 1, 'best' => $best];
     }
 
+    /** "Simon Holzer" → "Sxxx HXXX" (Schreibweise wie bei den Geburtstagen im Dashboard) */
+    public static function initialen(string $name): string {
+        $teile = preg_split('/\s+/u', trim($name)) ?: [];
+        $aus = [];
+        foreach ($teile as $i => $t) {
+            if ($t === '') continue;
+            $aus[] = mb_substr($t, 0, 1) . ($i === array_key_last($teile) && count($teile) > 1 ? 'XXX' : 'xxx');
+        }
+        return $aus ? implode(' ', $aus) : 'xxx';
+    }
+
     /** Rangliste: bester Wert je Benutzer im Zeitraum; bei Gleichstand liegt vorne, wer früher gespielt hat */
-    public function rangliste(string $spiel, string $zeitraum, int $ichId): array {
+    public function rangliste(string $spiel, string $zeitraum, int $ichId, int $laenge = self::RANGLISTE_LAENGE, string $variante = ''): array {
+        $laenge = max(1, min($laenge, self::RANGLISTE_LAENGE));
         $wo = self::ZEITRAEUME[$zeitraum] ?? self::ZEITRAEUME['ewig'];
         $zeilen = $this->db->fetchAll(
             "SELECT r.benutzer_id, MAX(r.punkte) AS best, COUNT(*) AS runden
              FROM spiel_runden r
-             WHERE r.spiel = ? AND r.beendet IS NOT NULL AND $wo
+             WHERE r.spiel = ? AND r.variante = ? AND r.beendet IS NOT NULL AND $wo
              GROUP BY r.benutzer_id
              ORDER BY best DESC, MIN(r.beendet)
-             LIMIT " . self::RANGLISTE_LAENGE, // nosemgrep: Bedingung aus der festen Liste ZEITRAEUME, Länge ist eine Konstante
-            [$spiel]);
+             LIMIT " . (int)$laenge, // nosemgrep: Bedingung aus der festen Liste ZEITRAEUME, Länge ist eine Ganzzahl
+            [$spiel, $variante]);
+        // Noch nicht freigeschaltete Benutzer (Rolle "user") sehen von anderen nur Initialen, wie bei den Geburtstagen
+        $maskieren = Session::getRole() === 'user';
         $liste = [];
         foreach ($zeilen as $z) {
+            $istIch = (int)$z['benutzer_id'] === $ichId;
+            $name = $this->name((int)$z['benutzer_id']);
             $liste[] = [
-                'name'   => $this->name((int)$z['benutzer_id']),
+                'name'   => $maskieren && !$istIch ? self::initialen($name) : $name,
                 'punkte' => (int)$z['best'],
                 'stufe'  => self::stufe($spiel, (int)$z['best']),
                 'runden' => (int)$z['runden'],
-                'ich'    => (int)$z['benutzer_id'] === $ichId,
+                'ich'    => $istIch,
             ];
         }
-        return ['liste' => $liste, 'ich' => $this->platz($spiel, $ichId, $zeitraum)];
+        return ['liste' => $liste, 'ich' => $this->platz($spiel, $ichId, $zeitraum, $variante)];
     }
 
     /** Anzahl gewerteter Runden je Spiel */

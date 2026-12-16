@@ -1,5 +1,26 @@
 # Changelog
 
+## [2.40.0]
+
+### Hinzugefügt
+
+- Dashboard: Für jedes eingeschaltete Spiel zeigt eine Karte die ersten 5 der ewigen Rangliste mit Link zum Spiel; wer nicht darunter ist, sieht den eigenen Platz
+- Ventil-Held: eigene Ranglisten ohne und mit Griffhilfe, umschaltbar über Reiter (auf der Spielseite und am Dashboard); wer mit Griffhilfe startet, sieht automatisch die passende Liste
+- Ventil-Held: Blasen-Knopf wahlweise links oder rechts (für Instrumente mit Ventilen in der rechten bzw. linken Hand), wird im Browser gemerkt
+- Ventil-Held: Eine neue Stufe blitzt kurz über der Notenzeile auf
+- Wer ist verstimmt?: Die Instrumente setzen nacheinander ein, die Karte leuchtet, solange ihr Instrument klingt, und mit Kopfhörern klingt jedes Instrument von seinem Platz auf der Bühne (Stereo)
+
+### Geändert
+
+- Spiele: Noch nicht freigeschaltete Benutzer (Rolle „user“) sehen in den Ranglisten von den anderen nur Initialen, wie bei den Geburtstagen
+- Ventil-Held: Mit Griffhilfe gibt es ein Drittel statt der Hälfte der Punkte
+- Wer ist verstimmt?: leichterer Einstieg und mehr Stufen – Start bei ±90 Cent, je Stufe 8 % feiner (rund 40 Stufen bis 3 Cent); 4 Instrumente ab Stufe 10, 5 ab Stufe 20
+- Schönerer Klang in allen Spielen: eigene Spielweise je Instrument (Einschwingen, zwei Stimmen, Vibrato, Atemgeräusch bei der Flöte), leichter Hall, neue Trommel und Pauke. Die Registerprobe nutzt diese Klangfarben: Melodie in C-Dur in der Lage des Instruments, Fanfare mit Tuba und Pauke beim Abräumen, absteigende Posaune am Ende
+
+### Bugs
+
+- Spiele am Handy: Ton wird bei der ersten Berührung freigegeben (iPhone blieb sonst oft stumm); langes Halten der Ventile öffnet keine Lupe bzw. kein Menü mehr; auf niedrigen und quer gehaltenen Bildschirmen passen Notenzeile und Ventile gemeinsam ins Bild; Start- und Ergebnisfenster lassen sich scrollen statt abgeschnitten zu werden
+
 ## [2.39.0]
 
 ### Hinzugefügt

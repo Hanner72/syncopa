@@ -29,6 +29,7 @@ const LUFT = 5;
 const cv = $('.vh-noten'), g = cv.getContext('2d');
 let W = 0, H = 240, LG = 13, HX = 130;
 let G = null, wahl = MS.speicher.get('ventilheld-instrument', 'trompete'), hilfe = false;
+let seite = MS.speicher.get('ventilheld-blasen', 'rechts') === 'links' ? 'links' : 'rechts';   // Blasen-Knopf links oder rechts
 if (!INSTR[wahl]) wahl = 'trompete';
 const gedrueckt = {1: false, 2: false, 3: false};
 
@@ -122,10 +123,12 @@ async function starten() {
   $('.vh-setup').hidden = true;
   $('.ms-ende').classList.remove('on');
   if (document.activeElement) document.activeElement.blur();
+  // am Handy: Notenzeile und Ventile ganz ins Bild holen
+  if (innerWidth < 992 || innerHeight < 600) $('.vh-info').scrollIntoView?.({block: 'start', behavior: 'smooth'});
   G = {instr: wahl, punkte: 0, treffer: 0, zuege: 0, serie: 0, stufe: 1, luft: LUFT, noten: [], laeuft: true, letzt: 0, token: null, text: null};
   info();
   requestAnimationFrame(schritt);
-  try { G.token = await R.start(); $('.ms-status').textContent = ''; }
+  try { G.token = await R.start(hilfe ? 'hilfe' : ''); $('.ms-status').textContent = ''; }
   catch (e) { $('.ms-status').textContent = 'Übungsrunde – ' + e.message; }
 }
 
@@ -162,19 +165,32 @@ function blasen() {
   if (griff === GRIFF[vorne.w]) {
     const I = INSTR[G.instr];
     vorne.status = 'treffer'; vorne.t = t;
+    const alteStufe = G.stufe;
     G.serie++; G.treffer++; G.zuege++;
-    let p = 10 * mult(); if (hilfe) p = Math.ceil(p / 2);
+    let p = 10 * mult(); if (hilfe) p = Math.round(p / 3);   // Griffhilfe: ein Drittel der Punkte
     G.punkte += p;
     G.stufe = Math.min(STUFEN.length, 1 + Math.floor(G.treffer / 10));
     G.text = {s: `+${p}`, farbe: GRUEN, t};
     MS.klang(I.farbe, MS.hz(vorne.w + I.klang), {dauer: .4, laut: .22});
     best.pruefe(G.punkte);
     info();
+    if (G.stufe > alteStufe) stufeBlitz();
   } else {
     vorne.wackeln = t; vorne.zeigen = true;
     G.zuege++;
     verlust('Kiekser!', t);
   }
+}
+
+/** Neue Stufe: kurz über der Notenzeile aufblitzen lassen, mit kleinem Signal */
+function stufeBlitz() {
+  const b = $('.vh-blitz');
+  b.textContent = '';
+  const t = document.createElement('b'); t.textContent = `Stufe ${G.stufe}`;
+  const u = document.createElement('small'); u.textContent = G.stufe >= STUFEN.length ? 'Alle Töne dabei – jetzt wird es schneller!' : 'Neue Töne kommen dazu';
+  b.append(t, u);
+  b.classList.remove('on'); void b.offsetWidth; b.classList.add('on');
+  [0, 4, 7].forEach((s, j) => MS.klang('trompete', MS.hz(72 + s), {start: .12 + j * .08, dauer: j === 2 ? .45 : .18, laut: .06}));
 }
 
 function ende() {
@@ -184,7 +200,7 @@ function ende() {
   MS.abschluss(root, R, token, {
     titel: 'Luft ist aus!',
     grund: `${LUFT} Fehler – die Luft reicht nicht mehr.`,
-    text: `${G.punkte.toLocaleString('de')} Punkte · ${G.treffer} Noten richtig · Stufe ${G.stufe}`,
+    text: `${G.punkte.toLocaleString('de')} Punkte · ${G.treffer} Noten richtig · Stufe ${G.stufe}${hilfe ? ' · mit Griffhilfe (⅓ Punkte)' : ''}`,
     punkte: G.punkte, zuege: G.zuege,
   });
 }
@@ -211,7 +227,8 @@ document.addEventListener('keyup', e => {
 });
 addEventListener('blur', () => { ['1', '2', '3'].forEach(v => ventil(v, false)); });
 
-/* Bedienung: Maus und Finger (mehrere Finger gleichzeitig möglich) */
+/* Bedienung: Maus und Finger (mehrere Finger gleichzeitig möglich); langes Drücken öffnet kein Menü */
+$('.vh-ventile').addEventListener('contextmenu', e => e.preventDefault());
 root.querySelectorAll('.vh-v').forEach(b => {
   const v = b.dataset.v;
   b.addEventListener('pointerdown', e => { e.preventDefault(); b.setPointerCapture(e.pointerId); ventil(v, true); });
@@ -225,12 +242,17 @@ bl.addEventListener('pointerdown', e => { e.preventDefault(); bl.classList.add('
 function wahlZeigen() {
   root.querySelectorAll('.vh-wahl .wahl').forEach(b => b.setAttribute('aria-pressed', b.dataset.i === wahl));
   $('.vh-hilfe').setAttribute('aria-pressed', hilfe);
+  root.querySelectorAll('.vh-seiten .wahl').forEach(b => b.setAttribute('aria-pressed', b.dataset.s === seite));
+  $('.vh-ventile').classList.toggle('links', seite === 'links');
   zeichnen();
 }
 root.querySelectorAll('.vh-wahl .wahl').forEach(b => b.addEventListener('click', () => {
   wahl = b.dataset.i; MS.speicher.set('ventilheld-instrument', wahl); wahlZeigen();
 }));
 $('.vh-hilfe').addEventListener('click', () => { hilfe = !hilfe; wahlZeigen(); });
+root.querySelectorAll('.vh-seiten .wahl').forEach(b => b.addEventListener('click', () => {
+  seite = b.dataset.s; MS.speicher.set('ventilheld-blasen', seite); wahlZeigen();
+}));
 $('.vh-los').addEventListener('click', starten);
 $('.ms-again').addEventListener('click', () => { $('.ms-ende').classList.remove('on'); $('.vh-setup').hidden = false; G = null; zeichnen(); });
 

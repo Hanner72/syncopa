@@ -1848,6 +1848,7 @@ INSERT IGNORE INTO `berechtigungen` (`rolle`, `modul`, `lesen`, `schreiben`, `lo
 CREATE TABLE IF NOT EXISTS `spiel_runden` (
   `id` int(10) unsigned NOT NULL AUTO_INCREMENT,
   `spiel` varchar(30) NOT NULL,
+  `variante` varchar(20) NOT NULL DEFAULT '',
   `token` char(32) NOT NULL,
   `benutzer_id` int(11) NOT NULL,
   `gestartet` datetime NOT NULL,

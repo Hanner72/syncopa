@@ -50,7 +50,7 @@ function spielAnfang(string $spiel, string $knoepfe = ''): void {
 }
 
 /** Schließt den Spielrahmen: Ergebnis-Fenster und Rangliste */
-function spielEnde(): void {
+function spielEnde(array $varianten = []): void {
     ?>
                     <div class="ms-over ms-ende" role="dialog" aria-modal="true" aria-labelledby="ms-ende-titel">
                         <div class="ms-karte">
@@ -75,6 +75,13 @@ function spielEnde(): void {
                         <button type="button" class="btn btn-outline-primary" role="tab" data-z="jahr" aria-selected="false">Jahr</button>
                         <button type="button" class="btn btn-outline-primary" role="tab" data-z="ewig" aria-selected="false">Ewig</button>
                     </div>
+                    <?php if (count($varianten) > 1): ?>
+                    <div class="btn-group btn-group-sm w-100 ms-varianten" role="tablist" aria-label="Rangliste">
+                        <?php $erste = true; foreach ($varianten as $vKey => $vText): ?>
+                        <button type="button" class="btn btn-outline-secondary<?= $erste ? ' active' : '' ?>" role="tab" data-v="<?= htmlspecialchars((string)$vKey) ?>" aria-selected="<?= $erste ? 'true' : 'false' ?>"><?= htmlspecialchars($vText) ?></button>
+                        <?php $erste = false; endforeach; ?>
+                    </div>
+                    <?php endif; ?>
                 </div>
                 <ol class="ms-liste"><li class="ms-leer">Wird geladen …</li></ol>
                 <div class="card-footer ms-ich small text-muted"></div>

@@ -30,6 +30,9 @@
 .ms-over.on { display: flex; }
 .ms-dialog { position: absolute; inset: 0; background: rgba(26, 35, 50, .55); display: flex; align-items: center; justify-content: center; z-index: 19; padding: 16px; border-radius: var(--radius-lg); }
 .ms-dialog[hidden] { display: none; }
+/* Fenster höher als das Spielfeld (kleine Handys): scrollen statt abschneiden, sonst mittig */
+.ms-over, .ms-dialog { overflow-y: auto; align-items: flex-start; }
+.ms-over > .ms-karte, .ms-dialog > .ms-karte { margin: auto; }
 .ms-karte { background: var(--bg-card); color: var(--text-primary); border-radius: var(--radius-lg); box-shadow: 0 10px 30px rgba(0,0,0,.25); padding: 22px 22px 18px; text-align: center; width: min(100%, 340px); max-height: 100%; overflow: auto; }
 .ms-karte-symbol { font-size: 30px; color: var(--c-primary); }
 .ms-karte h2 { margin: 4px 0 6px; font-size: 20px; font-weight: 700; }
@@ -48,6 +51,7 @@
 /* Rangliste */
 .ms-rang { border-left-color: var(--c-warning); }
 .ms-tabs .btn { min-width: 56px; }
+.ms-varianten .btn { font-size: .78rem; }
 .ms-liste { list-style: none; margin: 0; padding: 6px 0; }
 .ms-liste li { display: grid; grid-template-columns: 2.2em minmax(0, 1fr) auto; gap: 8px; align-items: center; padding: 7px 16px; font-size: 13px; }
 .ms-liste li + li { border-top: 1px solid var(--border-light); }

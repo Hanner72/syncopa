@@ -1,8 +1,8 @@
 <?php
 // api/spiele.php
 // JSON-Schnittstelle der Spiele (classes/Spiele.php)
-//   GET  ?spiel=…&aktion=rangliste&zeitraum=woche|jahr|ewig
-//   POST ?spiel=…&aktion=start                      -> {token}
+//   GET  ?spiel=…&aktion=rangliste&zeitraum=woche|jahr|ewig[&variante=…]
+//   POST ?spiel=…&aktion=start  [{variante}]        -> {token}
 //   POST ?spiel=…&aktion=ende  {token,punkte,zuege} -> {platz,best,woche,neuerBestwert}
 // POST nur als JSON und mit Prüfzeichen (csrf.js hängt es automatisch an).
 require_once __DIR__ . '/../config.php';
@@ -39,11 +39,12 @@ try {
         case 'rangliste':
             $zeitraum = (string)($_GET['zeitraum'] ?? 'woche');
             if (!isset(Spiele::ZEITRAEUME[$zeitraum])) $zeitraum = 'woche';
-            spAntwort($sp->rangliste($spiel, $zeitraum, $ich));
+            $variante = Spiele::variante($spiel, (string)($_GET['variante'] ?? ''));
+            spAntwort($sp->rangliste($spiel, $zeitraum, $ich, Spiele::RANGLISTE_LAENGE, $variante));
 
         case 'start':
-            spEingabe();
-            spAntwort(['token' => $sp->starten($spiel, $ich)]);
+            $d = spEingabe();
+            spAntwort(['token' => $sp->starten($spiel, $ich, is_string($d['variante'] ?? null) ? $d['variante'] : '')]);
 
         case 'ende':
             $d = spEingabe();
