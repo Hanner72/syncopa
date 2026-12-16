@@ -346,6 +346,15 @@ function isActive($page, $pages, $current) {
             background: var(--bg-card) !important;
             color: var(--text-primary) !important;
         }
+        /* Wichtige Abschnitte in Formularen dezent hervorheben (z. B. BMV-Übertragung, AKM) */
+        .abschnitt-wichtig {
+            background: rgba(68, 113, 163, .06);
+            border-color: rgba(68, 113, 163, .3) !important;
+            border-left: 3px solid var(--c-primary) !important;
+        }
+        [data-theme="dark"] .abschnitt-wichtig { background: rgba(84, 150, 203, .16); border-color: rgba(84, 150, 203, .5) !important; border-left: 4px solid var(--c-primary-light) !important; }
+        [data-theme="dark"] .abschnitt-wichtig > legend { color: var(--c-primary-light); }
+        .abschnitt-wichtig > legend { color: var(--c-primary); font-weight: 600; }
         .card-header {
             background: transparent;
             border-bottom: 1px solid var(--border-light);
@@ -742,6 +751,22 @@ function isActive($page, $pages, $current) {
                         <i class="bi bi-file-earmark-text"></i> BMV-Jahresbericht
                     </a></li>
                     <?php endif; ?>
+                </ul>
+            </div>
+            <?php endif; ?>
+
+            <?php
+            // Spiele: nur die eingeschalteten (Einstellungen → Spiele), für alle angemeldeten Benutzer
+            $navSpiele = Spiele::aktive();
+            if ($navSpiele): ?>
+            <div class="nav-group">
+                <div class="nav-label">Spiele</div>
+                <ul class="nav flex-column">
+                    <?php foreach ($navSpiele as $spielKey => $spielNav): ?>
+                    <li><a class="nav-link <?php echo $currentPage === $spielKey ? 'active' : ''; ?>" href="<?php echo htmlspecialchars($spielKey); ?>.php">
+                        <i class="bi <?php echo htmlspecialchars($spielNav['icon']); ?>"></i> <?php echo htmlspecialchars($spielNav['titel']); ?>
+                    </a></li>
+                    <?php endforeach; ?>
                 </ul>
             </div>
             <?php endif; ?>

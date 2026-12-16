@@ -1,5 +1,19 @@
 # Changelog
 
+## [2.39.0]
+
+### Hinzugefügt
+
+- Spiele für die Mitglieder, jedes unter Einstellungen → Spiele einzeln ein- und ausschaltbar, im Menü in der neuen Gruppe „Spiele“. Jedes Spiel hat eine eigene Rangliste für die Woche, das Jahr und ewig; Ergebnisse werden am Server geprüft (einmaliges Kennzeichen je Runde, Plausibilität der Punkte, Züge unbegrenzt) und lassen sich je Spiel zurücksetzen
+- Registerprobe: Block-Puzzle mit Musikinstrumenten. Die Schwierigkeit steigt im laufenden Spiel mit den Punkten in fünf Stufen (Einspielen bis Konzert, danach Zugaben): größere Formen, Notenständer als Hindernis, höherer Registerbonus; beim Aufstieg erklärt eine Karte die neuen Regeln. Drehen in Stufe 1 beliebig oft, in Stufe 2 einmal je Instrument. Hinweise „kein Platz“ bzw. „drehen!“ bei den Instrumenten und am Spielende
+- Wer ist verstimmt?: Gehörtraining – im Akkord das verstimmte Instrument finden und sagen, ob es zu hoch oder zu tief war; die Verstimmung wird von Stufe zu Stufe feiner
+- Ventil-Held: Noten lesen und mit den Ventilen 1–2–3 greifen, bevor die Note die Linie erreicht (Violinschlüssel in B, Bassschlüssel, Tuba), wahlweise mit Griffhilfe
+- Einheitliches Aussehen im Syncopa-Stil (hell und dunkel), für Handys optimiert; Notenschrift lokal statt von Google Fonts
+
+### Geändert
+
+- Ausrückung bearbeiten: Die Abschnitte „In den BMV übertragen“ und „Veranstalter und AKM“ sind dezent farbig hervorgehoben (im dunklen Design etwas kräftiger)
+
 ## [2.38.0]
 
 ### Hinzugefügt
