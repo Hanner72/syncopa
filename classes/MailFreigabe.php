@@ -8,6 +8,7 @@ class MailFreigabe {
     public const MAX_GROESSE = 2147483648;        // 2 GB je Datei
     private const RESERVE    = 1073741824;        // 1 GB Speicher bleibt immer frei
     public const TAGE        = [7, 14, 30, 90];
+    public const EINTRAG_TAGE = 90;               // so lange bleibt nach dem Löschen der Datei der Eintrag sichtbar
 
     private static function db(): Database { return Database::getInstance(); }
 
@@ -86,6 +87,7 @@ class MailFreigabe {
         $liste = [];
         foreach (array_unique(array_map('intval', $ids)) as $id) {
             $f = self::eigene($id);
+            if ($f['geloescht_am'] !== null) throw new RuntimeException('„' . $f['dateiname'] . '“ wurde bereits gelöscht. Bitte die Datei neu anhängen.');
             if (!$f['fertig']) throw new RuntimeException('„' . $f['dateiname'] . '“ ist noch nicht fertig hochgeladen.');
             $bis = date('Y-m-d H:i:s', strtotime("+$tage days"));
             self::db()->execute("UPDATE mail_freigaben SET gueltig_bis = GREATEST(COALESCE(gueltig_bis, ?), ?) WHERE id = ?", [$bis, $bis, $id]);
@@ -147,6 +149,12 @@ class MailFreigabe {
         return $f && is_file(self::pfad($f)) ? $f : null;
     }
 
+    /** Öffentlich: Ablaufdatum eines nicht mehr gültigen Links, null bei unbekanntem Schlüssel */
+    public static function abgelaufenAm(string $token): ?string {
+        if (!preg_match('/^[a-f0-9]{40}$/', $token)) return null;
+        return self::db()->fetchOne("SELECT gueltig_bis FROM mail_freigaben WHERE token = ? AND gueltig_bis <= NOW()", [$token])['gueltig_bis'] ?? null;
+    }
+
     public static function ausliefern(array $f): void {
         self::db()->execute("UPDATE mail_freigaben SET downloads = downloads + 1, letzter_download = NOW() WHERE id = ?", [$f['id']]);
         @set_time_limit(0);
@@ -162,25 +170,44 @@ class MailFreigabe {
 
     /** Eigene Freigaben (für „Mein Konto“) */
     public static function meine(): array {
+        self::aufraeumen(); // auch ohne Cronjob: Die Liste zeigt immer den wahren Stand
         return self::db()->fetchAll("SELECT * FROM mail_freigaben WHERE erstellt_von = ? AND fertig = 1 ORDER BY erstellt_am DESC", [(int)Session::getUserId()]);
     }
 
-    public static function loeschen(int $id): void {
-        $f = Session::isAdmin() ? self::db()->fetchOne("SELECT * FROM mail_freigaben WHERE id = ?", [$id]) : self::eigene($id);
-        if (!$f) return;
-        @unlink(self::pfad($f));
-        self::db()->execute("DELETE FROM mail_freigaben WHERE id = ?", [$id]);
+    /** Datei vom Server löschen. false, wenn sie danach noch da ist (z. B. fehlende Rechte). */
+    private static function dateiLoeschen(array $f): bool {
+        $pfad = self::pfad($f);
+        if (is_file($pfad)) @unlink($pfad);
+        clearstatcache(true, $pfad);
+        if (!is_file($pfad)) return true;
+        error_log('Syncopa: Datei des Download-Links ' . (int)$f['id'] . ' lässt sich nicht löschen');
+        return false;
     }
 
-    /** Abgelaufene Freigaben und abgebrochene Uploads (älter als 1 Tag) entfernen */
+    /** Link samt Datei löschen. Liefert true, wenn die Datei erst jetzt gelöscht wurde, false, wenn sie schon weg war. */
+    public static function loeschen(int $id): bool {
+        $f = Session::isAdmin() ? self::db()->fetchOne("SELECT * FROM mail_freigaben WHERE id = ?", [$id]) : self::eigene($id);
+        if (!$f) return false;
+        $da = is_file(self::pfad($f));
+        if (!self::dateiLoeschen($f)) throw new RuntimeException('„' . $f['dateiname'] . '“ konnte nicht vom Server gelöscht werden. Der Link bleibt deshalb in der Liste. Bitte einen Administrator verständigen.');
+        self::db()->execute("DELETE FROM mail_freigaben WHERE id = ?", [$id]);
+        return $da;
+    }
+
+    /**
+     * Abgelaufene Dateien löschen; der Eintrag bleibt mit dem Löschdatum noch EINTRAG_TAGE sichtbar.
+     * Nie versendete und abgebrochene Uploads (älter als 1 Tag) verschwinden ganz. Liefert die Anzahl gelöschter Dateien.
+     */
     public static function aufraeumen(): int {
         $n = 0;
-        foreach (self::db()->fetchAll("SELECT * FROM mail_freigaben WHERE (gueltig_bis IS NOT NULL AND gueltig_bis < NOW())
-                                       OR (gueltig_bis IS NULL AND erstellt_am < NOW() - INTERVAL 1 DAY)") as $f) {
-            @unlink(self::pfad($f));
-            self::db()->execute("DELETE FROM mail_freigaben WHERE id = ?", [$f['id']]);
+        foreach (self::db()->fetchAll("SELECT * FROM mail_freigaben WHERE geloescht_am IS NULL AND ((gueltig_bis IS NOT NULL AND gueltig_bis < NOW())
+                                       OR (gueltig_bis IS NULL AND erstellt_am < NOW() - INTERVAL 1 DAY))") as $f) {
+            if (!self::dateiLoeschen($f)) continue; // beim nächsten Mal erneut versuchen
+            if ($f['gueltig_bis'] !== null) self::db()->execute("UPDATE mail_freigaben SET geloescht_am = NOW() WHERE id = ?", [$f['id']]);
+            else self::db()->execute("DELETE FROM mail_freigaben WHERE id = ?", [$f['id']]);
             $n++;
         }
+        self::db()->execute("DELETE FROM mail_freigaben WHERE geloescht_am < NOW() - INTERVAL " . self::EINTRAG_TAGE . " DAY");
         return $n;
     }
 }
