@@ -15,7 +15,11 @@ Das Protokoll schreibt mit, **wer wann was gemacht hat** – automatisch in alle
 
 Jeder Eintrag hat Zeit, Benutzer, Bereich (Mitglieder, Kassabuch …), eine Beschreibung, die Seite und die IP-Adresse.
 
-**Nicht** gespeichert werden Inhalte: weder die geänderten Werte noch Passwörter oder Mailtexte – nur, *welcher* Datensatz betroffen war. Bloßes Ansehen von Seiten wird nicht mitgeschrieben. Wird ein Vorgang abgebrochen (z. B. ein Import mit Fehler), erscheint er nicht im Protokoll, weil auch nichts gespeichert wurde.
+**So werden Datensätze benannt:** Mitglieder mit Name und Mitgliedsnummer, Zuordnungen mit beiden Seiten, z. B. „Instrument beim Mitglied „Huber Max (Nr. 123) – Trompete“ neu“ oder „Anwesenheit „Huber Max (Nr. 123) – Gesamtprobe (13.11.2026)“ geändert“. Betrifft eine Aktion viele Datensätze, stehen die Anzahl und die ersten 5 Namen dabei. Einträge aus der Zeit vor 2.41.0 zeigen bei Zuordnungen nur eine interne Nummer (#…).
+
+**Geänderte Felder** stehen in Klammern, z. B. „Mitglied „Huber Max (Nr. 123)“ geändert (Telefon, Straße)“. Ohne Klammer wurde gespeichert, ohne dass sich ein sichtbares Feld geändert hat (etwa nur der Stand des BMV-Abgleichs). „u. a.“ heißt: Es waren mehr Felder oder Datensätze, als verglichen wurden.
+
+**Nicht** gespeichert werden Inhalte: weder die alten oder neuen Werte noch Passwörter oder Mailtexte – nur, *welcher* Datensatz und welche Felder betroffen waren. Bloßes Ansehen von Seiten wird nicht mitgeschrieben. Wird ein Vorgang abgebrochen (z. B. ein Import mit Fehler), erscheint er nicht im Protokoll, weil auch nichts gespeichert wurde.
 
 ## Ansehen und filtern
 

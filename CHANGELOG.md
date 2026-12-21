@@ -1,5 +1,16 @@
 # Changelog
 
+## [2.41.0]
+
+### Geändert
+
+- Protokoll: Einträge nennen Name und Mitgliedsnummer statt einer internen Nummer, z. B. „Instrument beim Mitglied „Huber Max (Nr. 123) – Trompete“ neu“. Auch Laufbahn, Anwesenheit, Beiträge, Rollen, Noten, Instrumente, Uniformen, Feste, Kassabuch, Shop und Homepage zeigen, welcher Datensatz betroffen war, auch beim Löschen; bei vielen Datensätzen die Anzahl und die ersten 5 Namen
+- Protokoll: Bei Änderungen stehen die geänderten Felder dabei, z. B. „(Telefon, Straße)“. Die Werte selbst werden weiterhin nicht gespeichert
+
+### Bugs
+
+- Protokoll: Geänderte Einstellungen wurden als „neu“ und doppelt gezählt; derselbe Datensatz zählte bei mehreren Änderungen in einer Anfrage mehrfach
+
 ## [2.40.0]
 
 ### Hinzugefügt
