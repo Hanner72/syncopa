@@ -1000,6 +1000,12 @@ require_once __DIR__ . '/classes/Spiele.php';
         UNIQUE KEY uk_token (token),
         KEY idx_ersteller (erstellt_von)
     ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci");
+    // Wann die Datei nach dem Ablauf vom Server gelöscht wurde (der Eintrag bleibt noch eine Weile sichtbar)
+    try {
+        if (!Database::getInstance()->fetchOne("SHOW COLUMNS FROM mail_freigaben LIKE 'geloescht_am'")) {
+            Database::getInstance()->execute("ALTER TABLE mail_freigaben ADD COLUMN geloescht_am DATETIME NULL");
+        }
+    } catch (\Throwable $e) { /* schon vorhanden */ }
     // Postfach aufs Handy: kurzlebige Links zu handy.php (QR-Code)
     Database::getInstance()->execute("CREATE TABLE IF NOT EXISTS mail_handy_links (
         token CHAR(40) NOT NULL PRIMARY KEY,

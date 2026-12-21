@@ -67,7 +67,8 @@ Beim Schreiben schlägt das **Adressbuch** Mitglieder und Gruppen vor, z. B. „
 - **Größere Dateien** (über 10 MB je Datei oder über 20 MB zusammen, bis 2 GB) verschickt Syncopa automatisch als **Download-Link**. Am Anhang steht dann „Download-Link“. Beim Senden wird die Datei in Stücken hochgeladen (mit Fortschrittsanzeige), und in die Mail kommt ein Kasten „Dateien zum Herunterladen“.
 - Unten im Schreibfenster wählt man, wie lange der Link gilt: 7, 14, 30 oder 90 Tage. Danach löscht Syncopa die Datei automatisch.
 - Der Empfänger braucht keine Anmeldung. Der Link enthält einen langen Zufallsschlüssel.
-- Unter **Mein Konto → Meine Download-Links** sieht man, wie oft eine Datei heruntergeladen wurde, kann den Link kopieren oder vorzeitig löschen.
+- Unter **Mein Konto → Meine Download-Links** sieht man, wie oft eine Datei heruntergeladen wurde, kann den Link kopieren oder vorzeitig löschen. Beim Löschen wird **auch die Datei** vom Server gelöscht.
+- **Nach dem Ablauf** löscht Syncopa die Datei automatisch: über den Cronjob, beim Öffnen von „Mein Konto“ und beim nächsten großen Anhang. In der Liste steht dann „Datei am … automatisch vom Server gelöscht“; der Eintrag verschwindet nach 90 Tagen. Lässt sich eine Datei nicht löschen, steht dort eine Warnung.
 - **Voraussetzung:** Syncopa muss von außen erreichbar sein. Ein Administrator trägt die öffentliche Adresse unter **E-Mail → Funktions-Postfächer → Große Dateien als Download-Link** ein (z. B. `https://verein.at/syncopa`). Solange dort eine interne Adresse steht, verschickt Syncopa keine Links, die draußen nicht funktionieren würden.
 
 ### Entwürfe
@@ -147,7 +148,7 @@ Der Filter prüft neue Nachrichten im Posteingang in dieser Reihenfolge:
 */5 * * * * www-data /usr/bin/php /var/www/html/syncopa/cron/mail_spamfilter.php >/dev/null 2>&1
 ```
 
-Der Cronjob lernt außerdem laufend dazu und löscht abgelaufene Download-Links. Gelesene Nachrichten, die im Posteingang bleiben, gelten als erwünscht.
+Der Cronjob lernt außerdem laufend dazu und löscht die Dateien abgelaufener Download-Links. Gelesene Nachrichten, die im Posteingang bleiben, gelten als erwünscht.
 
 ---
 

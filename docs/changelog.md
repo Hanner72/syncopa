@@ -1,5 +1,18 @@
 # Changelog
 
+## [2.42.0]
+
+### Geändert
+
+- Download-Links für große Anhänge: Nach dem Ablauf bleibt der Eintrag unter „Mein Konto → Meine Download-Links“ 90 Tage sichtbar und zeigt, wann die Datei automatisch vom Server gelöscht wurde (bisher verschwand er ohne Hinweis)
+- Download-Links: Beim Löschen von Hand sagen Rückfrage und Meldung, dass auch die Datei vom Server gelöscht wird
+- Download-Links: Empfänger sehen bei einem abgelaufenen Link das Ablaufdatum
+
+### Bugs
+
+- Download-Links: Abgelaufene Dateien werden auch ohne Cronjob gelöscht, beim Öffnen von „Mein Konto“
+- Download-Links: Lässt sich eine Datei nicht löschen, bleibt der Eintrag mit einer Warnung stehen, statt als gelöscht zu gelten
+
 ## [2.41.0]
 
 ### Geändert

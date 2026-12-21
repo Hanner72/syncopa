@@ -40,8 +40,8 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                 Session::setFlashMessage('success', 'Postfach entfernt.');
                 break;
             case 'freigabe_loeschen':
-                MailFreigabe::loeschen((int)($_POST['id'] ?? 0));
-                Session::setFlashMessage('success', 'Download-Link gelöscht.');
+                $dateiWeg = MailFreigabe::loeschen((int)($_POST['id'] ?? 0));
+                Session::setFlashMessage('success', $dateiWeg ? 'Download-Link und Datei wurden vom Server gelöscht.' : 'Eintrag entfernt. Die Datei war bereits gelöscht.');
                 break;
         }
     } catch (RuntimeException $e) {
@@ -159,25 +159,30 @@ include 'includes/header.php';
         <div class="card mb-3" id="freigaben">
             <div class="card-header"><h5 class="mb-0"><i class="bi bi-link-45deg"></i> Meine Download-Links</h5></div>
             <ul class="list-group list-group-flush">
-                <?php foreach ($freigaben as $fr): $abgelaufen = $fr['gueltig_bis'] && strtotime($fr['gueltig_bis']) < time(); ?>
+                <?php foreach ($freigaben as $fr): $abgelaufen = $fr['gueltig_bis'] && strtotime($fr['gueltig_bis']) < time(); $dateiWeg = $fr['geloescht_am'] !== null; ?>
                 <li class="list-group-item d-flex flex-wrap align-items-center gap-2 px-3 py-2">
                     <div class="flex-grow-1" style="min-width:200px">
-                        <div class="text-truncate"><i class="bi bi-file-earmark me-1"></i> <?php echo htmlspecialchars($fr['dateiname']); ?></div>
+                        <div class="text-truncate"><i class="bi <?php echo $dateiWeg ? 'bi-file-earmark-x text-muted' : 'bi-file-earmark'; ?> me-1"></i> <span<?php echo $dateiWeg ? ' class="text-muted text-decoration-line-through"' : ''; ?>><?php echo htmlspecialchars($fr['dateiname']); ?></span></div>
                         <div class="small text-muted"><?php echo MailFreigabe::groesseText((int)$fr['groesse']); ?> ·
-                            <?php echo $fr['gueltig_bis'] ? ($abgelaufen ? 'abgelaufen' : 'gültig bis ' . date('d.m.Y', strtotime($fr['gueltig_bis']))) : 'noch nicht versendet'; ?> ·
+                            <?php echo $fr['gueltig_bis'] ? ($abgelaufen ? 'abgelaufen am ' . date('d.m.Y', strtotime($fr['gueltig_bis'])) : 'gültig bis ' . date('d.m.Y', strtotime($fr['gueltig_bis']))) : 'noch nicht versendet'; ?> ·
                             <?php echo (int)$fr['downloads']; ?>× heruntergeladen</div>
+                        <?php if ($dateiWeg): ?>
+                        <div class="small text-success"><i class="bi bi-check-circle me-1"></i>Datei am <?php echo date('d.m.Y', strtotime($fr['geloescht_am'])); ?> automatisch vom Server gelöscht</div>
+                        <?php elseif ($abgelaufen): ?>
+                        <div class="small text-danger"><i class="bi bi-exclamation-triangle me-1"></i>Datei liegt noch am Server und konnte nicht gelöscht werden</div>
+                        <?php endif; ?>
                     </div>
                     <?php if ($fr['gueltig_bis'] && !$abgelaufen): ?>
                     <button type="button" class="btn btn-sm btn-outline-secondary" onclick="navigator.clipboard.writeText('<?php echo htmlspecialchars(MailFreigabe::link($fr['token'])); ?>').then(() => window.showToast && showToast('Link kopiert', 'success'))" title="Link kopieren"><i class="bi bi-clipboard"></i></button>
                     <?php endif; ?>
-                    <form method="POST" class="d-inline" onsubmit="return confirm('Download-Link löschen? Die Datei ist danach nicht mehr abrufbar.')">
+                    <form method="POST" class="d-inline" onsubmit="return confirm('<?php echo $dateiWeg ? 'Eintrag aus der Liste entfernen? Die Datei ist bereits gelöscht.' : 'Download-Link löschen? Die Datei wird dabei auch vom Server gelöscht.'; ?>')">
                         <input type="hidden" name="aktion" value="freigabe_loeschen"><input type="hidden" name="id" value="<?php echo $fr['id']; ?>">
-                        <button class="btn btn-sm btn-outline-danger" title="Löschen"><i class="bi bi-trash"></i></button>
+                        <button class="btn btn-sm btn-outline-danger" title="<?php echo $dateiWeg ? 'Eintrag entfernen' : 'Link und Datei löschen'; ?>"><i class="bi bi-trash"></i></button>
                     </form>
                 </li>
                 <?php endforeach; ?>
             </ul>
-            <div class="card-footer small text-muted">Abgelaufene Links und ihre Dateien löscht Syncopa automatisch.</div>
+            <div class="card-footer small text-muted">Nach Ablauf löscht Syncopa die Datei automatisch vom Server. Der Eintrag bleibt noch <?php echo MailFreigabe::EINTRAG_TAGE; ?> Tage sichtbar. Wer einen Link selbst löscht, löscht auch die Datei.</div>
         </div>
         <?php endif; ?>
     </div>

@@ -144,7 +144,7 @@ class Protokoll {
         'kalender_token' => 'Kalender-Schlüssel', 'google_id' => 'Google-Konto', 'google_email' => 'Google-Konto', 'veranstalter_strasse' => 'Veranstalter', 'veranstalter_plz' => 'Veranstalter', 'veranstalter_ort' => 'Veranstalter',
         'akm_pflichtig' => 'AKM-pflichtig', 'akm_gemeldet_am' => 'AKM gemeldet', 'bmv_senden' => 'In den BMV übertragen', 'bmv_nicht_uebertragen' => 'Nicht in den BMV übertragen',
         'bmv_telefon2' => 'Telefon 2', 'bmv_telefon_firma' => 'Telefon Firma', 'bmv_email2' => 'E-Mail 2', 'bmv_titeln' => 'Titel nachgestellt', 'gezaehlt_von' => 'Gezählt von', 'zaehlung' => 'Zählung',
-        'pruefer1' => 'Prüfer 1', 'pruefer2' => 'Prüfer 2', 'pruef_datum' => 'Prüfdatum',
+        'geloescht_am' => 'Datei gelöscht', 'pruefer1' => 'Prüfer 1', 'pruefer2' => 'Prüfer 2', 'pruef_datum' => 'Prüfdatum',
     ];
 
     /** Felder, die sich nebenbei mitändern (Zeitstempel, Stand des BMV-Abgleichs) – werden nicht genannt */

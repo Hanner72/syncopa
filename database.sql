@@ -1510,6 +1510,7 @@ CREATE TABLE IF NOT EXISTS `mail_freigaben` (
   `gueltig_bis` datetime DEFAULT NULL,
   `downloads` int NOT NULL DEFAULT '0',
   `letzter_download` datetime DEFAULT NULL,
+  `geloescht_am` datetime DEFAULT NULL,
   PRIMARY KEY (`id`),
   UNIQUE KEY `uk_token` (`token`),
   KEY `idx_ersteller` (`erstellt_von`)

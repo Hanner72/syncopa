@@ -39,7 +39,8 @@ if (!$f) http_response_code(404);
     <?php else: ?>
     <div class="symbol">⌛</div>
     <h1>Dieser Link ist nicht mehr gültig</h1>
-    <div class="info">Die Datei ist abgelaufen oder wurde entfernt. Bitte beim Absender nachfragen.</div>
+    <?php $ablauf = MailFreigabe::abgelaufenAm((string)($_GET['t'] ?? '')); ?>
+    <div class="info"><?php echo $ablauf ? 'Der Link ist am ' . date('d.m.Y', strtotime($ablauf)) . ' abgelaufen, die Datei steht nicht mehr zur Verfügung.' : 'Die Datei ist abgelaufen oder wurde entfernt.'; ?> Bitte beim Absender nachfragen.</div>
     <?php endif; ?>
 </div>
 </body>
