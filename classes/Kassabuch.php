@@ -184,6 +184,11 @@ class Kassabuch {
     // ------------------------------------------------------------------ Buchungen
 
     /** Buchungen mit Konto- und Kategorienamen. Filter: jahr, konto_id, typ, kategorie_id, formation (Bedingung aus Formation::getFilterCondition) */
+    /** Anzahl der Beiträge in einer Sammelbuchung */
+    public static function sammelAnzahl(int $finanzId): int {
+        return (int)(self::db()->fetchOne("SELECT COUNT(*) n FROM beitraege WHERE finanz_id = ?", [$finanzId])['n'] ?? 0);
+    }
+
     public static function buchungen(array $f = []): array {
         $w = ['1=1'];
         $p = [];
@@ -193,7 +198,8 @@ class Kassabuch {
         if (!empty($f['kategorie_id'])) { $w[] = 'f.kategorie_id = ?'; $p[] = (int)$f['kategorie_id']; }
         if (!empty($f['formation']['condition'])) { $w[] = $f['formation']['condition']; $p = array_merge($p, $f['formation']['params']); }
         return self::db()->fetchAll(
-            "SELECT f.*, k.name AS konto_name, k.art AS konto_art, g.name AS gegenkonto_name, c.name AS kategorie_name, b.benutzername AS erstellt_von_name
+            "SELECT f.*, k.name AS konto_name, k.art AS konto_art, g.name AS gegenkonto_name, c.name AS kategorie_name, b.benutzername AS erstellt_von_name,
+                    (SELECT COUNT(*) FROM beitraege x WHERE x.finanz_id = f.id) AS sammel_beitraege
              FROM finanzen f
              LEFT JOIN finanz_konten k ON k.id = f.konto_id
              LEFT JOIN finanz_konten g ON g.id = f.gegenkonto_id
@@ -276,6 +282,8 @@ class Kassabuch {
         if (!$b) return;
         if (self::istGesperrt((int)substr($b['datum'], 0, 4))) throw new RuntimeException('Diese Buchung gehört zu einem abgeschlossenen Jahr und kann nicht gelöscht werden.');
         self::belegEntfernen($b);
+        // Beiträge einer Sammelbuchung gelten danach wieder als „nicht im Kassabuch“
+        self::db()->execute("UPDATE beitraege SET finanz_id = NULL WHERE finanz_id = ?", [$id]);
         self::db()->execute("DELETE FROM finanzen WHERE id = ?", [$id]);
     }
 
@@ -294,7 +302,8 @@ class Kassabuch {
     /** Prüft eine hochgeladene Belegdatei. Liefert die Dateiendung oder null, wenn keine Datei gewählt wurde. */
     public static function belegPruefen(array $datei): ?string {
         if (($datei['error'] ?? UPLOAD_ERR_NO_FILE) === UPLOAD_ERR_NO_FILE) return null;
-        if (in_array($datei['error'], [UPLOAD_ERR_INI_SIZE, UPLOAD_ERR_FORM_SIZE], true) || ($datei['size'] ?? 0) > 10 * 1024 * 1024) throw new RuntimeException('Der Beleg ist größer als 10 MB.');
+        $max = min(10 * 1024 * 1024, Sicherheit::uploadGrenze());
+        if (in_array($datei['error'], [UPLOAD_ERR_INI_SIZE, UPLOAD_ERR_FORM_SIZE], true) || ($datei['size'] ?? 0) > $max) throw new RuntimeException('Der Beleg ist zu groß. Dieser Server nimmt höchstens ' . Sicherheit::mb($max) . ' an. Fotos werden beim Auswählen automatisch verkleinert; bei einem PDF bitte eine kleinere Datei wählen.');
         if ($datei['error'] !== UPLOAD_ERR_OK || !is_uploaded_file($datei['tmp_name'])) throw new RuntimeException('Der Beleg konnte nicht hochgeladen werden.');
         $endung = strtolower(pathinfo((string)$datei['name'], PATHINFO_EXTENSION));
         if (!isset(self::BELEG_ENDUNGEN[$endung])) throw new RuntimeException('Belege bitte als PDF, JPG, PNG oder WEBP hochladen.');
@@ -398,12 +407,72 @@ class Kassabuch {
 
     // ------------------------------------------------------------------ Verbindungen: Beiträge und Feste
 
+    /** Kommen bezahlte Beiträge sofort ins Kassabuch? Einstellung beitrag_kassabuch: 'automatisch' (Standard) oder 'selbst' */
+    public static function beitraegeAutomatisch(): bool {
+        return (self::db()->fetchOne("SELECT wert FROM einstellungen WHERE schluessel = 'beitrag_kassabuch'")['wert'] ?? 'automatisch') !== 'selbst';
+    }
+
+    /** Ist ein Beitrag im Kassabuch – einzeln (finanzen.beitrag_id) oder in einer Sammelbuchung (beitraege.finanz_id)? */
+    public static function beitragGebucht(array $b): ?array {
+        $f = self::db()->fetchOne("SELECT id, datum, beleg_nummer FROM finanzen WHERE beitrag_id = ?", [(int)$b['id']]);
+        if ($f) return $f + ['sammel' => false];
+        if (!empty($b['finanz_id'])) {
+            $f = self::db()->fetchOne("SELECT id, datum, beleg_nummer FROM finanzen WHERE id = ?", [(int)$b['finanz_id']]);
+            if ($f) return $f + ['sammel' => true];
+        }
+        return null;
+    }
+
+    /**
+     * Bezahlte, noch nicht gebuchte Beiträge ins Kassabuch übernehmen.
+     * $sammel: eine Buchung über $betrag (frei wählbar, z. B. was tatsächlich abgegeben wurde), sonst je Beitrag eine Buchung
+     * mit seinem Betrag und Zahldatum. Liefert die Anzahl übernommener Beiträge.
+     */
+    public static function beitraegeUebernehmen(array $ids, bool $sammel, int $kontoId, string $datum, ?float $betrag, string $beschreibung): int {
+        $db = self::db();
+        $ids = array_values(array_unique(array_filter(array_map('intval', $ids))));
+        if (!$ids) throw new RuntimeException('Bitte mindestens einen bezahlten Beitrag auswählen.');
+        $in = implode(',', array_fill(0, count($ids), '?'));
+        $liste = $db->fetchAll("SELECT b.*, m.vorname, m.nachname FROM beitraege b JOIN mitglieder m ON m.id = b.mitglied_id
+                                WHERE b.id IN ($in) AND b.bezahlt = 1 ORDER BY m.nachname, m.vorname", $ids);
+        $liste = array_values(array_filter($liste, fn($b) => !self::beitragGebucht($b)));
+        if (!$liste) throw new RuntimeException('Die ausgewählten Beiträge sind schon im Kassabuch oder nicht bezahlt.');
+        $kategorie = self::kategorieNachName('Mitgliedsbeiträge');
+        $db->beginTransaction();
+        try {
+            if ($sammel) {
+                $summe = array_sum(array_map(fn($b) => (float)$b['betrag'], $liste));
+                $jahre = array_unique(array_column($liste, 'jahr'));
+                $text = trim($beschreibung) !== '' ? trim($beschreibung)
+                      : 'Mitgliedsbeiträge ' . implode('/', $jahre) . ' (' . count($liste) . ' ' . (count($liste) === 1 ? 'Mitglied' : 'Mitglieder') . ')';
+                $fid = self::speichern(['typ' => 'einnahme', 'datum' => $datum, 'betrag' => $betrag ?? $summe, 'konto_id' => $kontoId,
+                                        'kategorie_id' => $kategorie, 'beschreibung' => mb_substr($text, 0, 255)]);
+                $db->execute("UPDATE beitraege SET finanz_id = ? WHERE id IN (" . implode(',', array_fill(0, count($liste), '?')) . ")",
+                    array_merge([$fid], array_map(fn($b) => (int)$b['id'], $liste)));
+            } else {
+                foreach ($liste as $b) {
+                    if ((float)$b['betrag'] <= 0) continue;
+                    self::speichern(['typ' => 'einnahme', 'datum' => $b['bezahlt_am'] ?: $datum, 'betrag' => $b['betrag'], 'konto_id' => $kontoId,
+                        'kategorie_id' => $kategorie, 'beitrag_id' => (int)$b['id'],
+                        'beschreibung' => 'Mitgliedsbeitrag ' . $b['jahr'] . ': ' . $b['nachname'] . ' ' . $b['vorname']]);
+                }
+            }
+            $db->commit();
+        } catch (\Throwable $e) {
+            $db->rollback();
+            throw $e;
+        }
+        return count($liste);
+    }
+
     /** Bezahlten Mitgliedsbeitrag ins Kassabuch buchen bzw. die Buchung wieder entfernen */
     public static function beitragBuchen(int $beitragId, bool $bezahlt): void {
         $db = self::db();
         $vorhanden = $db->fetchOne("SELECT id FROM finanzen WHERE beitrag_id = ?", [$beitragId]);
         if (!$bezahlt) {
             if ($vorhanden) self::loeschen((int)$vorhanden['id']);
+            // aus einer Sammelbuchung lösen; die Sammelbuchung selbst bleibt (ihr Betrag ist frei gewählt)
+            $db->execute("UPDATE beitraege SET finanz_id = NULL WHERE id = ? AND finanz_id IS NOT NULL", [$beitragId]);
             return;
         }
         if ($vorhanden) return;

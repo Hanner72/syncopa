@@ -137,7 +137,23 @@ Für jedes Mitglied zeigt die Liste Mitgliedsnummer, Name, Status, Betrag und ak
 2. Klicke auf **„Bezahlt"**, sobald der Beitrag eingelangt ist – das Datum wird automatisch auf heute gesetzt
 3. Falls ein Beitrag versehentlich als bezahlt markiert wurde, kann er über **„Unbezahlt"** wieder zurückgesetzt werden
 
-> 💰 **Automatisch im Kassabuch:** Wird ein Beitrag als bezahlt markiert, bucht Syncopa ihn als Einnahme (Kategorie „Mitgliedsbeiträge“): bei Barzahlung in die Kassa, sonst aufs erste Bankkonto. Beim Zurücksetzen auf „Unbezahlt“ wird die Buchung wieder entfernt.
+> 💰 **Ins Kassabuch – automatisch oder selbst:** Unter **Einstellungen → Mitgliedsbeiträge → Bezahlte Beiträge ins Kassabuch** wählst du:
+> - **Automatisch** (Standard): Wird ein Beitrag als bezahlt markiert, bucht Syncopa ihn sofort als Einnahme (Kategorie „Mitgliedsbeiträge“): bei Barzahlung in die Kassa, sonst aufs erste Bankkonto. Beim Zurücksetzen auf „Unbezahlt“ wird die Buchung wieder entfernt.
+> - **Selbst übernehmen:** Beiträge werden nur als bezahlt markiert. Ins Kassabuch kommen sie erst, wenn du sie übernimmst (siehe unten).
+
+### Bezahlte Beiträge selbst ins Kassabuch übernehmen
+
+Sind bezahlte Beiträge noch nicht im Kassabuch, erscheint über der Liste der Kasten **„Ins Kassabuch übernehmen“**. Die Spalte **Kassabuch** zeigt je Beitrag „gebucht“, „Sammelbuchung“ (mit Belegnummer) oder „noch nicht gebucht“.
+
+1. Die Beiträge in der Liste anhaken, oder **„alle noch nicht gebuchten auswählen“** (wirkt über alle Seiten der Liste). Anzahl und Summe der Auswahl stehen im Kasten.
+2. **Art** wählen:
+   - **Eine Sammelbuchung:** eine Einnahme mit Datum, Konto und **Betrag**. Der Betrag ist mit der Summe vorbelegt und lässt sich ändern, z. B. auf das Geld, das tatsächlich abgegeben wurde. Die Beschreibung ist frei wählbar (leer: „Mitgliedsbeiträge 2026 (12 Mitglieder)“).
+   - **Je Mitglied eine Buchung:** jeder Beitrag mit seinem Betrag und Zahldatum.
+3. **Übernehmen.** Bereits gebuchte Beiträge werden nie doppelt übernommen.
+
+Im Kassabuch steht bei einer Sammelbuchung „Sammelbuchung für N Mitgliedsbeiträge“. Wird sie gelöscht, gelten ihre Beiträge wieder als „noch nicht gebucht“, bleiben aber bezahlt. Wird ein Beitrag aus einer Sammelbuchung auf „Unbezahlt“ gesetzt, bleibt die Sammelbuchung unverändert; Syncopa weist darauf hin, dass ihr Betrag geprüft werden sollte.
+
+Auch im Modus „Automatisch“ erscheint der Kasten, wenn eine automatische Buchung nicht möglich war (z. B. weil das Jahr abgeschlossen ist).
 
 Über das Brief-Symbol lässt sich direkt eine E-Mail an das Mitglied öffnen, über das Personen-Symbol gelangt man zur Mitgliederdetailseite.
 

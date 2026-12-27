@@ -52,6 +52,10 @@ include 'includes/header.php';
 .konto-karte .stand { font-size: 1.45rem; font-weight: 700; font-variant-numeric: tabular-nums; }
 .buchungen td { vertical-align: middle; }
 .buchungen .betrag { font-variant-numeric: tabular-nums; white-space: nowrap; text-align: right; }
+/* Linker Farbstreifen je Buchungsart: Einnahme grün, Ausgabe rot, Umbuchung hellblau */
+.buchungen tr.typ-einnahme > td:first-child { border-left: 4px solid var(--c-success, #5b8a72); }
+.buchungen tr.typ-ausgabe > td:first-child { border-left: 4px solid var(--c-danger, #F44336); }
+.buchungen tr.typ-umbuchung > td:first-child { border-left: 4px solid var(--c-info, #77bad7); }
 .buchungen .unterzeile { font-size: .78rem; color: var(--text-muted, #6c757d); }
 .bericht-karte { height: 100%; }
 .bericht-karte .card-body { display: flex; flex-direction: column; gap: 6px; }
@@ -176,7 +180,7 @@ include 'includes/header.php';
                 $betrag = $filterKonto ? Kassabuch::betragFuerKonto($b, $kontoId) : ($b['typ'] === 'ausgabe' ? -$b['betrag'] : (float)$b['betrag']);
                 $saldo += $betrag;
             ?>
-                <tr>
+                <tr class="typ-<?php echo htmlspecialchars($b['typ']); ?>" title="<?php echo htmlspecialchars(Kassabuch::TYPEN[$b['typ']] ?? ''); ?>">
                     <td><?php echo date('d.m.Y', strtotime($b['datum'])); ?></td>
                     <td class="small text-nowrap"><?php echo htmlspecialchars($b['beleg_nummer'] ?? '–'); ?></td>
                     <td>
@@ -188,6 +192,7 @@ include 'includes/header.php';
                             <?php echo htmlspecialchars($b['kategorie_name'] ?? $b['kategorie'] ?? 'Ohne Kategorie'); ?>
                             <?php endif; ?>
                             <?php if ($b['beitrag_id']): ?> · <i class="bi bi-person-check"></i> Mitgliedsbeitrag<?php endif; ?>
+                            <?php if ($b['sammel_beitraege']): ?> · <a href="beitraege_verwalten.php?jahr=<?php echo substr($b['datum'], 0, 4); ?>" class="text-reset"><i class="bi bi-people"></i> Sammelbuchung für <?php echo (int)$b['sammel_beitraege']; ?> Mitgliedsbeiträge</a><?php endif; ?>
                             <?php if ($b['fest_id']): ?> · <i class="bi bi-stars"></i> Fest-Abrechnung<?php endif; ?>
                         </div>
                     </td>

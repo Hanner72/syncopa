@@ -45,6 +45,13 @@ class Sicherheit {
         if (($_SERVER['REQUEST_METHOD'] ?? 'GET') !== 'POST') return;
         Session::start();
         if (!Session::isLoggedIn()) return; // Anmeldung selbst, öffentliche Seiten
+        // Größer als post_max_size: PHP verwirft dann alle Formulardaten (auch das Prüfzeichen) – das ehrlich melden
+        $laenge = (int)($_SERVER['CONTENT_LENGTH'] ?? 0);
+        $grenze = self::iniBytes('post_max_size');
+        if ($grenze > 0 && $laenge > $grenze && !$_POST && !$_FILES) {
+            self::abweisen('Die gesendeten Daten sind zu groß (' . self::mb($laenge) . '). Dieser Server nimmt höchstens '
+                . self::mb($grenze) . ' auf einmal an. Bitte eine kleinere Datei wählen, z. B. das Foto in geringerer Auflösung oder ein kleineres PDF.', 413);
+        }
         if (!self::pruefzeichenGueltig()) {
             self::abweisen();
         }
@@ -84,9 +91,26 @@ class Sicherheit {
         return is_string($soll) && $soll !== '' && $ist !== '' && hash_equals($soll, $ist);
     }
 
-    private static function abweisen(): void {
-        http_response_code(403);
-        $text = 'Die Anfrage wurde aus Sicherheitsgründen abgelehnt (fehlendes oder veraltetes Prüfzeichen). Bitte die Seite neu laden und noch einmal versuchen.';
+    /** Wert einer PHP-Einstellung wie „8M“ in Bytes */
+    public static function iniBytes(string $schluessel): int {
+        $w = trim((string)ini_get($schluessel));
+        $n = (int)$w;
+        return match (strtolower(substr($w, -1))) { 'g' => $n * 1073741824, 'm' => $n * 1048576, 'k' => $n * 1024, default => $n };
+    }
+
+    /** Größte Datei, die dieser Server bei einem Formular annimmt (upload_max_filesize bzw. post_max_size) */
+    public static function uploadGrenze(): int {
+        $werte = array_filter([self::iniBytes('upload_max_filesize'), self::iniBytes('post_max_size')]);
+        return $werte ? min($werte) : 2097152;
+    }
+
+    public static function mb(int $bytes): string {
+        return number_format($bytes / 1048576, $bytes < 10485760 ? 1 : 0, ',', '.') . ' MB';
+    }
+
+    private static function abweisen(?string $grund = null, int $code = 403): void {
+        http_response_code($code);
+        $text = $grund ?? 'Die Anfrage wurde aus Sicherheitsgründen abgelehnt (fehlendes oder veraltetes Prüfzeichen). Bitte die Seite neu laden und noch einmal versuchen.';
         $erwartetJson = str_contains((string)($_SERVER['HTTP_ACCEPT'] ?? ''), 'application/json')
             || str_contains((string)($_SERVER['SCRIPT_NAME'] ?? ''), '/api/')
             || !empty($_SERVER['HTTP_X_CSRF_TOKEN'])
@@ -96,9 +120,9 @@ class Sicherheit {
             echo json_encode(['success' => false, 'error' => $text, 'message' => $text]);
         } else {
             header('Content-Type: text/html; charset=utf-8');
-            echo '<!DOCTYPE html><html lang="de"><meta charset="utf-8"><title>Abgelehnt</title>'
+            echo '<!DOCTYPE html><html lang="de"><meta charset="utf-8"><title>' . ($code === 413 ? 'Zu groß' : 'Abgelehnt') . '</title>'
                . '<body style="font-family:system-ui,sans-serif;max-width:560px;margin:60px auto;padding:0 16px;color:#2c3e50">'
-               . '<h1 style="font-size:20px">Anfrage abgelehnt</h1><p>' . htmlspecialchars($text) . '</p>'
+               . '<h1 style="font-size:20px">' . ($code === 413 ? 'Datei zu groß' : 'Anfrage abgelehnt') . '</h1><p>' . htmlspecialchars($text) . '</p>'
                . '<p><a href="javascript:history.back()">Zurück</a></p></body></html>';
         }
         exit;

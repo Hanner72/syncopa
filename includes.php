@@ -914,6 +914,10 @@ require_once __DIR__ . '/classes/Spiele.php';
             try { $db->execute("ALTER TABLE finanzen ADD COLUMN $s $def"); } catch (\Throwable $e) {}
         }
     }
+    // Beiträge in einer Sammelbuchung (Einstellung beitrag_kassabuch = selbst)
+    if (!$spalte('beitraege', 'finanz_id')) {
+        try { $db->execute("ALTER TABLE beitraege ADD COLUMN finanz_id INT NULL, ADD KEY idx_finanz (finanz_id)"); } catch (\Throwable $e) {}
+    }
 
     // Aus Freitext übernommene Kategorien (Reihenfolge 500, „beides“): Typ aus den Buchungen ableiten
     $db->execute("UPDATE finanz_kategorien c
