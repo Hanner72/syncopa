@@ -1,5 +1,22 @@
 # Changelog
 
+## [2.43.0]
+
+### Hinzugefügt
+
+- Mitgliedsbeiträge: Neue Einstellung „Ins Kassabuch: selbst übernehmen“. Bezahlte Beiträge werden dann nur als bezahlt markiert und erst auf Wunsch übernommen – als Sammelbuchung mit frei wählbarem Betrag (z. B. „Mitgliedsbeiträge 2026 (25 Mitglieder)“) oder einzeln je Beitrag
+- Mitgliedsbeiträge: Auswahl der Beiträge per Häkchen (auch über mehrere Seiten), „alle noch nicht gebuchten“ und Spalte „Kassabuch“ mit der zugehörigen Buchung
+- Kassabuch: Farbige Linie links je Buchung – grün Einnahme, rot Ausgabe, hellblau Umbuchung
+
+### Geändert
+
+- Kassabuch: Beleg-Fotos werden am Handy vor dem Senden automatisch verkleinert; zu große PDFs werden gleich beim Auswählen gemeldet
+- Wird ein Beitrag aus einer Sammelbuchung wieder auf offen gesetzt, erscheint ein Hinweis, den Betrag der Sammelbuchung zu prüfen; wird die Sammelbuchung gelöscht, gelten ihre Beiträge wieder als nicht gebucht
+
+### Bugs
+
+- Zu große Uploads (über der Server-Grenze) zeigten „Anfrage abgelehnt“; jetzt kommt „Datei zu groß“ mit der erlaubten Größe
+
 ## [2.42.0]
 
 ### Geändert

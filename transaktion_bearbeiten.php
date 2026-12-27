@@ -50,6 +50,9 @@ include 'includes/header.php';
 
 <?php if (!empty($fehler)): ?><div class="alert alert-danger alert-permanent"><?php echo htmlspecialchars($fehler); ?></div><?php endif; ?>
 <?php if ($gesperrt): ?><div class="alert alert-secondary alert-permanent"><i class="bi bi-lock-fill"></i> Diese Buchung gehört zu einem abgeschlossenen Jahr und kann nicht geändert werden.</div><?php endif; ?>
+<?php if ($buchung && ($sammelN = Kassabuch::sammelAnzahl((int)$buchung['id']))): ?>
+<div class="alert alert-info alert-permanent small"><i class="bi bi-people"></i> Sammelbuchung für <?php echo $sammelN; ?> Mitgliedsbeiträge. Der Betrag darf vom Gesamtbetrag der Beiträge abweichen. Wird die Buchung gelöscht, gelten die Beiträge wieder als „nicht im Kassabuch“ (bleiben aber bezahlt).</div>
+<?php endif; ?>
 <?php if ($buchung && ($buchung['beitrag_id'] || $buchung['fest_id'])): ?>
 <div class="alert alert-info alert-permanent small"><i class="bi bi-link-45deg"></i> Diese Buchung wurde automatisch erzeugt (<?php echo $buchung['beitrag_id'] ? 'Mitgliedsbeitrag' : 'Fest-Abrechnung'; ?>). Änderungen am Betrag besser dort vornehmen.</div>
 <?php endif; ?>
@@ -127,8 +130,9 @@ include 'includes/header.php';
                     <label class="form-check-label small" for="beleg_entfernen">Beleg entfernen</label>
                 </div>
                 <?php endif; ?>
-                <input type="file" class="form-control" name="beleg" accept=".pdf,.jpg,.jpeg,.png,.webp,image/*,application/pdf" capture="environment">
-                <div class="form-text">Rechnung oder Quittung als PDF oder Foto (max. 10 MB). Am Handy kann direkt fotografiert werden.</div>
+                <?php $belegMax = min(10 * 1024 * 1024, Sicherheit::uploadGrenze()); ?>
+                <input type="file" class="form-control" name="beleg" id="beleg" accept=".pdf,.jpg,.jpeg,.png,.webp,image/*,application/pdf" capture="environment" data-max="<?php echo $belegMax; ?>">
+                <div class="form-text" id="beleg-info">Rechnung oder Quittung als PDF oder Foto. Am Handy kann direkt fotografiert werden; Fotos werden automatisch verkleinert. PDF höchstens <?php echo Sicherheit::mb($belegMax); ?>.</div>
             </div>
         </div>
         <div class="card">
@@ -163,5 +167,55 @@ include 'includes/header.php';
     }
     [].forEach.call(radios, function (r) { r.addEventListener('change', anpassen); });
     anpassen();
+})();
+
+// Beleg-Foto vor dem Senden verkleinern (Handyfotos sind oft 3–10 MB, der Server nimmt nur wenige MB an)
+(function () {
+    var feld = document.getElementById('beleg'), info = document.getElementById('beleg-info'), form = feld && feld.form;
+    if (!feld) return;
+    var MAX = parseInt(feld.dataset.max, 10) || 2097152, KANTE = 2200, infoText = info.textContent, laeuft = null;
+    var mb = function (b) { return (b / 1048576).toLocaleString('de-AT', { maximumFractionDigits: 1 }) + ' MB'; };
+    function verkleinern(datei) {
+        return new Promise(function (fertig) {
+            var url = URL.createObjectURL(datei), img = new Image();
+            img.onload = function () {
+                URL.revokeObjectURL(url);
+                var f = Math.min(1, KANTE / Math.max(img.naturalWidth, img.naturalHeight)), c = document.createElement('canvas');
+                c.width = Math.round(img.naturalWidth * f); c.height = Math.round(img.naturalHeight * f);
+                var g = c.getContext('2d'); g.fillStyle = '#fff'; g.fillRect(0, 0, c.width, c.height); g.drawImage(img, 0, 0, c.width, c.height);
+                c.toBlob(function (b) {
+                    if (!b || b.size >= datei.size) return fertig(datei);
+                    fertig(new File([b], (datei.name || 'beleg').replace(/\.[^.]*$/, '') + '.jpg', { type: 'image/jpeg', lastModified: Date.now() }));
+                }, 'image/jpeg', 0.85);
+            };
+            img.onerror = function () { URL.revokeObjectURL(url); fertig(datei); };
+            img.src = url;
+        });
+    }
+    feld.addEventListener('change', function () {
+        var d = feld.files && feld.files[0];
+        info.classList.remove('text-danger'); info.textContent = infoText; feld.setCustomValidity('');
+        if (!d) return;
+        var bild = /^image\//.test(d.type) && !/svg/.test(d.type);
+        laeuft = (bild && (d.size > 1048576 || d.size > MAX) ? (info.textContent = 'Foto wird verkleinert …', verkleinern(d)) : Promise.resolve(d)).then(function (neu) {
+            if (neu !== d && window.DataTransfer) {
+                try { var dt = new DataTransfer(); dt.items.add(neu); feld.files = dt.files; } catch (e) { neu = d; }
+            }
+            if (neu.size > MAX) {
+                feld.setCustomValidity('zu groß');
+                info.classList.add('text-danger');
+                info.textContent = '„' + d.name + '“ ist ' + mb(neu.size) + ' groß, der Server nimmt höchstens ' + mb(MAX) + ' an. Bitte eine kleinere Datei wählen.';
+            } else {
+                info.textContent = neu !== d ? 'Foto verkleinert: ' + mb(d.size) + ' → ' + mb(neu.size) + '.' : infoText;
+            }
+            laeuft = null;
+        });
+    });
+    // Nicht senden, solange das Verkleinern noch läuft
+    form.addEventListener('submit', function (e) {
+        if (!laeuft) return;
+        e.preventDefault();
+        laeuft.then(function () { if (form.reportValidity()) form.requestSubmit ? form.requestSubmit() : form.submit(); });
+    });
 })();
 </script>

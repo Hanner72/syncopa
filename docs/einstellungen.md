@@ -27,6 +27,7 @@ Hier wird festgelegt, wie hoch der jährliche Mitgliedsbeitrag ist und für welc
 | Beitrag für aktive Mitglieder pro Jahr (€) | Standardbetrag |
 | Beitrag für Passive (€) | Abweichender Betrag, falls gewünscht |
 | Fälligkeit im Monat | Monat, in dem der Beitrag fällig wird |
+| Bezahlte Beiträge ins Kassabuch | **Automatisch** (jeder bezahlte Beitrag wird sofort gebucht) oder **Selbst übernehmen** (nur als bezahlt markieren, später gesammelt oder ausgewählt buchen, siehe [Kassabuch](finanzen.md)) |
 | Beitragspflicht nach Status | Häkchen bei „Aktive", „Passive", „Ehrenmitglieder", „Ausgetretene" – nur angehakte Kategorien erhalten automatisch generierte Beiträge |
 
 > 💡 **Tipp:** Nur bei dem Mitgliedsstatus, der hier ein Häkchen bekommt, werden im Modul **Finanzen → Kassabuch → Beiträge verwalten** automatisch Beiträge generiert.

@@ -312,6 +312,16 @@ include 'includes/header.php';
                         <?php endfor; ?>
                     </select>
                 </div>
+
+                <div class="col-12 mb-3">
+                    <label for="beitrag_kassabuch" class="form-label">Bezahlte Beiträge ins Kassabuch</label>
+                    <?php $beitragKassa = ($settings['beitrag_kassabuch'] ?? 'automatisch') === 'selbst' ? 'selbst' : 'automatisch'; ?>
+                    <select class="form-select" id="beitrag_kassabuch" name="beitrag_kassabuch">
+                        <option value="automatisch" <?php echo $beitragKassa === 'automatisch' ? 'selected' : ''; ?>>Automatisch – jeder als bezahlt markierte Beitrag wird sofort einzeln gebucht</option>
+                        <option value="selbst" <?php echo $beitragKassa === 'selbst' ? 'selected' : ''; ?>>Selbst übernehmen – nur als bezahlt markieren, ins Kassabuch später gesammelt oder ausgewählt</option>
+                    </select>
+                    <small class="text-muted">Bei „Selbst übernehmen“ wählst du unter Beiträge verwalten die bezahlten Beiträge aus und buchst sie als eine Sammelbuchung (mit frei wählbarem Betrag) oder einzeln.</small>
+                </div>
             </div>
         </div>
     </div>

@@ -67,6 +67,21 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['generate_beitraege'])
     }
 }
 
+// Bezahlte Beiträge ins Kassabuch übernehmen (gesammelt oder einzeln)
+if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['kassabuch_uebernehmen'])) {
+    try {
+        $sammel = ($_POST['art'] ?? 'sammel') !== 'einzeln';
+        $betragEingabe = trim((string)($_POST['betrag'] ?? ''));
+        $n = Kassabuch::beitraegeUebernehmen((array)($_POST['beitraege'] ?? []), $sammel, (int)($_POST['konto_id'] ?? 0),
+            (string)($_POST['datum'] ?? '') ?: date('Y-m-d'), $sammel && $betragEingabe !== '' ? (float)str_replace(',', '.', $betragEingabe) : null, (string)($_POST['beschreibung'] ?? ''));
+        Session::setFlashMessage('success', $sammel ? "$n Beiträge als Sammelbuchung ins Kassabuch übernommen." : "$n Beiträge einzeln ins Kassabuch übernommen.");
+    } catch (RuntimeException $e) {
+        Session::setFlashMessage('danger', 'Nicht übernommen: ' . $e->getMessage());
+    }
+    header('Location: beitraege_verwalten.php?jahr=' . $jahr);
+    exit;
+}
+
 // Beitrag als bezahlt markieren
 if (isset($_GET['bezahlt']) && isset($_GET['beitrag_id'])) {
     Protokoll::starten(true); // Änderung über einen Link (GET) – trotzdem mitschreiben
@@ -75,13 +90,17 @@ if (isset($_GET['bezahlt']) && isset($_GET['beitrag_id'])) {
         $datum = $bezahlt ? date('Y-m-d') : null;
         
         // Kassabuch: Buchung zuerst entfernen (scheitert bei abgeschlossenem Jahr), beim Bezahlen danach anlegen
+        $vorher = $db->fetchOne("SELECT * FROM beitraege WHERE id = ?", [(int)$_GET['beitrag_id']]);
+        $warGebucht = $vorher ? Kassabuch::beitragGebucht($vorher) : null;
         if (!$bezahlt) Kassabuch::beitragBuchen((int)$_GET['beitrag_id'], false);
         $db->execute(
             "UPDATE beitraege SET bezahlt = ?, bezahlt_am = ? WHERE id = ?",
             [$bezahlt, $datum, $_GET['beitrag_id']]
         );
         $hinweis = '';
-        if ($bezahlt) {
+        if ($bezahlt && !Kassabuch::beitraegeAutomatisch()) {
+            $hinweis = ' – noch nicht im Kassabuch';
+        } elseif ($bezahlt) {
             try {
                 Kassabuch::beitragBuchen((int)$_GET['beitrag_id'], true);
                 $hinweis = ' und im Kassabuch gebucht';
@@ -90,7 +109,11 @@ if (isset($_GET['bezahlt']) && isset($_GET['beitrag_id'])) {
             }
         }
 
-        Session::setFlashMessage('success', ($bezahlt ? 'Als bezahlt markiert' : 'Als unbezahlt markiert, Buchung im Kassabuch entfernt') . $hinweis);
+        $text = $bezahlt ? 'Als bezahlt markiert'
+            : ('Als unbezahlt markiert' . (!$warGebucht ? '' : ($warGebucht['sammel']
+                ? '. Achtung: Der Beitrag war in der Sammelbuchung ' . ($warGebucht['beleg_nummer'] ?? '') . ' vom ' . date('d.m.Y', strtotime($warGebucht['datum'])) . ' enthalten – deren Betrag bitte im Kassabuch prüfen'
+                : ', Buchung im Kassabuch entfernt')));
+        Session::setFlashMessage('success', $text . $hinweis);
         header('Location: beitraege_verwalten.php?jahr=' . $jahr);
         exit;
     } catch (Exception $e) {
@@ -100,8 +123,11 @@ if (isset($_GET['bezahlt']) && isset($_GET['beitrag_id'])) {
 
 // Alle Beiträge des Jahres laden
 $beitraege = $db->fetchAll("
-    SELECT b.*, m.vorname, m.nachname, m.mitgliedsnummer, m.mitgliedsart_code, m.email
+    SELECT b.*, m.vorname, m.nachname, m.mitgliedsnummer, m.mitgliedsart_code, m.email,
+           COALESCE(fe.id, fs.id) AS gebucht_id, COALESCE(fe.beleg_nummer, fs.beleg_nummer) AS gebucht_beleg, fs.id IS NOT NULL AND fe.id IS NULL AS gebucht_sammel
     FROM beitraege b
+    LEFT JOIN finanzen fe ON fe.beitrag_id = b.id
+    LEFT JOIN finanzen fs ON fs.id = b.finanz_id
     JOIN mitglieder m ON b.mitglied_id = m.id
     WHERE b.jahr = ?
     ORDER BY b.bezahlt ASC, m.nachname, m.vorname
@@ -119,6 +145,13 @@ $stats = $db->fetchOne("
     FROM beitraege
     WHERE jahr = ?
 ", [$jahr]);
+
+// Bezahlt, aber noch nicht im Kassabuch
+$ungebucht = array_values(array_filter($beitraege, fn($b) => $b['bezahlt'] && !$b['gebucht_id']));
+$ungebuchtSumme = array_sum(array_map(fn($b) => (float)$b['betrag'], $ungebucht));
+$automatisch = Kassabuch::beitraegeAutomatisch();
+$konten = Kassabuch::konten();
+$kontoStandard = Kassabuch::standardKonto(false);
 
 include 'includes/header.php';
 ?>
@@ -226,6 +259,55 @@ include 'includes/header.php';
 </div>
 <?php else: ?>
 
+<?php if ($ungebucht): ?>
+<!-- Bezahlt, aber noch nicht im Kassabuch -->
+<form method="POST" class="card mb-4 border-warning" id="uebernahme">
+    <input type="hidden" name="kassabuch_uebernehmen" value="1">
+    <div class="card-header d-flex flex-wrap justify-content-between align-items-center gap-2">
+        <h5 class="mb-0"><i class="bi bi-journal-plus"></i> Ins Kassabuch übernehmen</h5>
+        <span class="small text-muted"><?php echo count($ungebucht); ?> bezahlte Beiträge (€ <?php echo number_format($ungebuchtSumme, 2, ',', '.'); ?>) sind noch nicht im Kassabuch<?php echo $automatisch ? ' – z. B. weil die Buchung nicht möglich war' : ''; ?></span>
+    </div>
+    <div class="card-body">
+        <p class="small mb-3">In der Liste unten die Beiträge anhaken (<a href="#" id="alle-ungebucht">alle noch nicht gebuchten auswählen</a>), dann übernehmen.
+            Ausgewählt: <strong id="auswahl-anzahl">0</strong> · <strong id="auswahl-summe">€ 0,00</strong></p>
+        <div class="row g-3 align-items-end">
+            <div class="col-md-3">
+                <label class="form-label">Art</label>
+                <select class="form-select" name="art" id="uebernahme-art">
+                    <option value="sammel">Eine Sammelbuchung</option>
+                    <option value="einzeln">Je Mitglied eine Buchung</option>
+                </select>
+            </div>
+            <div class="col-md-3">
+                <label class="form-label">Konto</label>
+                <select class="form-select" name="konto_id" required>
+                    <?php foreach ($konten as $k): ?>
+                    <option value="<?php echo (int)$k['id']; ?>" <?php echo (int)$k['id'] === (int)$kontoStandard ? 'selected' : ''; ?>><?php echo htmlspecialchars($k['name']); ?></option>
+                    <?php endforeach; ?>
+                </select>
+            </div>
+            <div class="col-md-2 sammel-feld">
+                <label class="form-label">Datum</label>
+                <input type="date" class="form-control" name="datum" value="<?php echo date('Y-m-d'); ?>" required>
+            </div>
+            <div class="col-md-2 sammel-feld">
+                <label class="form-label">Betrag (€)</label>
+                <input type="number" step="0.01" min="0.01" class="form-control" name="betrag" id="uebernahme-betrag" placeholder="Summe der Auswahl">
+            </div>
+            <div class="col-md-2">
+                <button type="submit" class="btn btn-primary w-100" id="uebernahme-los" disabled><i class="bi bi-journal-plus"></i> Übernehmen</button>
+            </div>
+            <div class="col-12 sammel-feld">
+                <input type="text" class="form-control" name="beschreibung" maxlength="255" placeholder="Beschreibung (leer: „Mitgliedsbeiträge <?php echo $jahr; ?> (… Mitglieder)“)">
+                <small class="text-muted">Der Betrag ist vorausgefüllt mit der Summe der Auswahl und kann geändert werden, z. B. auf das tatsächlich abgegebene Geld.</small>
+            </div>
+            <div class="col-12 einzeln-feld" hidden><small class="text-muted">Jeder Beitrag wird mit seinem Betrag und dem Datum der Zahlung gebucht.</small></div>
+        </div>
+        <div id="auswahl-felder"></div>
+    </div>
+</form>
+<?php endif; ?>
+
 <!-- Beitragsliste -->
 <div class="card">
     <div class="card-header">
@@ -236,12 +318,14 @@ include 'includes/header.php';
             <table class="table table-hover" id="beitraegeTable">
                 <thead>
                     <tr>
+                        <th class="text-center" style="width:32px" title="Zum Übernehmen ins Kassabuch auswählen"><i class="bi bi-check2-square"></i></th>
                         <th>Mitgliedsnr.</th>
                         <th>Name</th>
                         <th>Mitgliedsart</th>
                         <th>Betrag</th>
                         <th>Bezahlt</th>
                         <th>Bezahlt am</th>
+                        <th>Kassabuch</th>
                         <th>E-Mail</th>
                         <th class="text-end">Aktionen</th>
                     </tr>
@@ -249,6 +333,11 @@ include 'includes/header.php';
                 <tbody>
                     <?php foreach ($beitraege as $b): ?>
                     <tr class="<?php echo $b['bezahlt'] ? 'table-success' : ''; ?>">
+                        <td class="text-center">
+                            <?php if ($b['bezahlt'] && !$b['gebucht_id']): ?>
+                            <input type="checkbox" class="form-check-input beitrag-wahl" value="<?php echo (int)$b['id']; ?>" data-betrag="<?php echo htmlspecialchars((string)$b['betrag']); ?>" aria-label="Auswählen">
+                            <?php endif; ?>
+                        </td>
                         <td><?php echo htmlspecialchars($b['mitgliedsnummer']); ?></td>
                         <td>
                             <strong><?php echo htmlspecialchars($b['nachname'] . ' ' . $b['vorname']); ?></strong>
@@ -267,6 +356,15 @@ include 'includes/header.php';
                         <td>
                             <?php if ($b['bezahlt_am']): ?>
                             <small><?php echo date('d.m.Y', strtotime($b['bezahlt_am'])); ?></small>
+                            <?php else: ?>
+                            <small class="text-muted">-</small>
+                            <?php endif; ?>
+                        </td>
+                        <td>
+                            <?php if ($b['gebucht_id']): ?>
+                            <small><i class="bi bi-journal-check text-success"></i> <?php echo $b['gebucht_sammel'] ? 'Sammelbuchung' : 'gebucht'; ?> <?php echo htmlspecialchars((string)$b['gebucht_beleg']); ?></small>
+                            <?php elseif ($b['bezahlt']): ?>
+                            <span class="badge bg-warning-subtle text-warning-emphasis">noch nicht gebucht</span>
                             <?php else: ?>
                             <small class="text-muted">-</small>
                             <?php endif; ?>
@@ -312,8 +410,41 @@ include 'includes/header.php';
 <script>
 // jQuery und DataTables kommen erst mit dem Footer – deshalb auf DOMContentLoaded warten
 document.addEventListener('DOMContentLoaded', function() {
-    $('#beitraegeTable').DataTable({
-        order: [[4, 'asc'], [1, 'asc']] // Erst nach Status (offen zuerst), dann Name
+    const tabelle = $('#beitraegeTable').DataTable({
+        order: [[5, 'asc'], [2, 'asc']], // Erst nach Status (offen zuerst), dann Name
+        columnDefs: [{ targets: 0, orderable: false, searchable: false }]
+    });
+
+    // Auswahl fürs Kassabuch – über alle Seiten der Tabelle
+    const form = document.getElementById('uebernahme');
+    if (!form) return;
+    const alle = () => tabelle.$('input.beitrag-wahl'), gewaehlt = () => tabelle.$('input.beitrag-wahl:checked');
+    const euro = n => '€ ' + n.toLocaleString('de-AT', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+    const betrag = document.getElementById('uebernahme-betrag');
+    function aktualisieren() {
+        let summe = 0; gewaehlt().each(function () { summe += parseFloat(this.dataset.betrag) || 0; });
+        document.getElementById('auswahl-anzahl').textContent = gewaehlt().length;
+        document.getElementById('auswahl-summe').textContent = euro(summe);
+        betrag.placeholder = summe ? summe.toFixed(2) : 'Summe der Auswahl';
+        if (!betrag.dataset.geaendert) betrag.value = summe ? summe.toFixed(2) : '';
+        document.getElementById('uebernahme-los').disabled = !gewaehlt().length;
+    }
+    betrag.addEventListener('input', () => { betrag.dataset.geaendert = betrag.value ? '1' : ''; });
+    $('#beitraegeTable').on('change', 'input.beitrag-wahl', aktualisieren);
+    document.getElementById('alle-ungebucht').addEventListener('click', e => {
+        e.preventDefault();
+        const an = gewaehlt().length < alle().length;
+        alle().prop('checked', an); aktualisieren();
+    });
+    const art = document.getElementById('uebernahme-art');
+    art.addEventListener('change', () => {
+        const sammel = art.value === 'sammel';
+        form.querySelectorAll('.sammel-feld').forEach(el => { el.hidden = !sammel; el.querySelectorAll('input').forEach(i => i.disabled = !sammel); });
+        form.querySelectorAll('.einzeln-feld').forEach(el => { el.hidden = sammel; });
+    });
+    form.addEventListener('submit', () => {
+        const ziel = document.getElementById('auswahl-felder'); ziel.textContent = '';
+        gewaehlt().each(function () { const i = document.createElement('input'); i.type = 'hidden'; i.name = 'beitraege[]'; i.value = this.value; ziel.appendChild(i); });
     });
 });
 </script>
