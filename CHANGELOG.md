@@ -1,5 +1,21 @@
 # Changelog
 
+## [2.44.0]
+
+### Hinzugefügt
+
+- Kassabuch: Suche über den Buchungen – filtert schon beim Tippen (ohne Enter) nach Buchungstext, Beleg, Kategorie, Konto oder Betrag; zeigt Anzahl und Summe der Treffer, `Esc` leert die Suche
+- Fest-Abrechnung: Neuer Reiter „Kassa zählen“ – Kassastand nach Scheinen und Münzen zählen und mit Datum und Uhrzeit speichern, je Hauptkassa oder Station, optional mit Wechselgeld (zeigt die Einnahmen), „Gezählt von“ und Bemerkung; Liste aller Zählungen und Protokoll zum Drucken mit Unterschriftsfeldern
+
+### Geändert
+
+- Fest-Abrechnung: Die Reiter Übersicht, Einnahmen, Ausgaben und Kassa zählen sind als klar abgegrenzte Schaltflächen gestaltet
+- Kassabuch: Suchfeld am Anfang der Filterzeile
+
+### Bugs
+
+- Fest-Abrechnung: Die Kennzahl-Karten passten am Handy nicht in die Seitenbreite
+
 ## [2.43.0]
 
 ### Hinzugefügt

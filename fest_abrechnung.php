@@ -30,6 +30,26 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && ($_POST['action'] ?? '') === 'kassa
     exit;
 }
 
+// POST: Kassa zählen – speichern / löschen
+if ($_SERVER['REQUEST_METHOD'] === 'POST' && in_array($_POST['action'] ?? '', ['kassa_speichern', 'kassa_loeschen'], true)) {
+    $ziel = 'fest_abrechnung.php?fest_id=' . $festId . '&tab=kassa';
+    if ($_POST['action'] === 'kassa_speichern' && Session::checkPermission('fest', 'schreiben')) {
+        try {
+            $neu = $abrObj->kassaZaehlungSpeichern($festId, (int)($_POST['station_id'] ?? 0) ?: null, (array)($_POST['anzahl'] ?? []),
+                (string)($_POST['datum'] ?? ''), (string)($_POST['wechselgeld'] ?? ''), (string)($_POST['gezaehlt_von'] ?? ''), (string)($_POST['bemerkung'] ?? ''));
+            Session::setFlashMessage('success', 'Kassazählung gespeichert.');
+            $ziel .= '&zaehlung=' . $neu;
+        } catch (RuntimeException $e) {
+            Session::setFlashMessage('danger', $e->getMessage());
+        }
+    } elseif ($_POST['action'] === 'kassa_loeschen' && Session::checkPermission('fest', 'loeschen')) {
+        $abrObj->kassaZaehlungLoeschen((int)($_POST['zaehlung_id'] ?? 0), $festId);
+        Session::setFlashMessage('success', 'Kassazählung gelöscht.');
+    }
+    header('Location: ' . $ziel);
+    exit;
+}
+
 // POST: Posten speichern / löschen
 if ($_SERVER['REQUEST_METHOD'] === 'POST' && Session::checkPermission('fest', 'schreiben')) {
     $action = $_POST['action'] ?? '';
@@ -77,8 +97,13 @@ foreach ($einkaeufe as $e) {
 $katEin = FestAbrechnung::kategorienEinnahmen();
 $katAus = FestAbrechnung::kategorienAusgaben();
 
-$abrTabs = ['uebersicht' => 'Übersicht', 'einnahmen' => 'Einnahmen', 'ausgaben' => 'Ausgaben'];
+$abrTabs = ['uebersicht' => 'Übersicht', 'einnahmen' => 'Einnahmen', 'ausgaben' => 'Ausgaben', 'kassa' => 'Kassa zählen'];
 $abrTab  = isset($abrTabs[$_GET['tab'] ?? '']) ? $_GET['tab'] : 'uebersicht';
+
+$zaehlungen  = $abrTab === 'kassa' ? $abrObj->kassaZaehlungen($festId) : [];
+$zaehlungAuf = $abrTab === 'kassa' && !empty($_GET['zaehlung']) ? $abrObj->kassaZaehlung((int)$_GET['zaehlung'], $festId) : null;
+$darfLoeschen = Session::checkPermission('fest', 'loeschen');
+$stueckName = fn($w) => $w >= 5 ? (int)$w . ' €-Schein' : ($w >= 1 ? (int)$w . ' €' : (int)round($w * 100) . ' Cent');
 
 $ergebnisPositiv = $summary['ergebnis'] >= 0;
 // Voraussichtlich, solange Einkäufe oder Honorare noch nicht bezahlt sind
@@ -97,7 +122,7 @@ include 'includes/header.php';
     </button>
 </div>
 
-<ul class="nav nav-tabs mb-4 no-print">
+<ul class="nav abr-reiter mb-4 no-print">
     <li class="nav-item">
         <a class="nav-link <?php echo $abrTab === 'uebersicht' ? 'active' : ''; ?>" href="?fest_id=<?php echo $festId; ?>&tab=uebersicht">
             <i class="bi bi-speedometer2"></i> Übersicht
@@ -118,11 +143,16 @@ include 'includes/header.php';
             <?php endif; ?>
         </a>
     </li>
+    <li class="nav-item">
+        <a class="nav-link <?php echo $abrTab === 'kassa' ? 'active' : ''; ?>" href="?fest_id=<?php echo $festId; ?>&tab=kassa">
+            <i class="bi bi-coin"></i> Kassa zählen
+        </a>
+    </li>
 </ul>
 
 <?php if ($abrTab === 'uebersicht'): ?>
 <!-- ═══ ÜBERSICHT ═════════════════════════════════════════════════════════ -->
-<div class="row mb-4">
+<div class="row mb-4 abr-karten">
     <div class="col-6 col-md-3 mb-2">
         <div class="card stat-card border-success h-100">
             <div class="card-body">
@@ -148,7 +178,7 @@ include 'includes/header.php';
             </div>
         </div>
     </div>
-    <div class="col-6 col-md-3 mb-2">
+    <div class="col-12 col-sm-6 col-md-3 mb-2">
         <div class="card stat-card border-<?php echo $ergebnisPositiv ? 'success' : 'danger'; ?> h-100">
             <div class="card-body">
                 <div>
@@ -162,7 +192,7 @@ include 'includes/header.php';
             </div>
         </div>
     </div>
-    <div class="col-6 col-md-3 mb-2">
+    <div class="col-12 col-sm-6 col-md-3 mb-2">
         <div class="card stat-card border-secondary h-100">
             <div class="card-body">
                 <?php
@@ -170,7 +200,7 @@ include 'includes/header.php';
                 $kostendeckung = $summary['ausgaben'] > 0 ? round($summary['einnahmen'] / $summary['ausgaben'] * 100) : null;
                 $gewinnspanne  = $summary['einnahmen'] > 0 ? round($summary['ergebnis'] / $summary['einnahmen'] * 100) : null;
                 ?>
-                <div class="d-flex gap-4 w-100">
+                <div class="d-flex flex-wrap column-gap-4 row-gap-2 w-100">
                     <div title="Einnahmen ÷ Ausgaben. Ab 100 % sind alle Kosten gedeckt.">
                         <h6>Kostendeckung</h6>
                         <h2><?php echo $kostendeckung !== null ? $kostendeckung . ' %' : '–'; ?></h2>
@@ -407,7 +437,7 @@ include 'includes/header.php';
     </div>
 </div>
 
-<?php else: ?>
+<?php elseif ($abrTab === 'ausgaben'): ?>
 <!-- ═══ AUSGABEN ══════════════════════════════════════════════════════════ -->
 
 <!-- Einkäufe nach Lieferant: bezahlt markieren, bezahlten Betrag anpassen -->
@@ -617,6 +647,136 @@ include 'includes/header.php';
         <strong class="text-danger"><?php echo $euro($summary['ausgaben']); ?></strong>
     </div>
 </div>
+<?php elseif ($abrTab === 'kassa'): ?>
+<!-- ═══ KASSA ZÄHLEN ══════════════════════════════════════════════════════ -->
+<?php if ($zaehlungAuf): $z = $zaehlungAuf; $stueck = json_decode((string)$z['zaehlung'], true) ?: []; ?>
+<div class="card mb-4 zaehl-protokoll">
+    <div class="card-header d-flex flex-wrap justify-content-between align-items-center gap-2">
+        <h5 class="mb-0"><i class="bi bi-coin"></i> Kassazählung <?php echo htmlspecialchars($fest['name']); ?></h5>
+        <div class="d-flex gap-2 no-print">
+            <button type="button" class="btn btn-sm btn-outline-primary" onclick="window.print()"><i class="bi bi-printer"></i> Protokoll drucken</button>
+            <a href="?fest_id=<?php echo $festId; ?>&tab=kassa" class="btn btn-sm btn-outline-secondary"><i class="bi bi-plus-lg"></i> Neue Zählung</a>
+        </div>
+    </div>
+    <div class="card-body">
+        <p class="mb-3">
+            <strong>Gezählt am <?php echo date('d.m.Y', strtotime($z['datum'])); ?> um <?php echo date('H:i', strtotime($z['datum'])); ?> Uhr</strong>
+            · <?php echo htmlspecialchars($z['station_name'] ?? 'Hauptkassa'); ?>
+            <?php if ($z['gezaehlt_von']): ?> · gezählt von <?php echo htmlspecialchars($z['gezaehlt_von']); ?><?php endif; ?>
+            <br><span class="small text-muted">Erfasst <?php echo date('d.m.Y H:i', strtotime($z['erstellt_am'])); ?><?php echo $z['erstellt_von_name'] ? ' von ' . htmlspecialchars($z['erstellt_von_name']) : ''; ?></span>
+        </p>
+        <table class="table table-sm zaehl-tabelle" style="max-width:480px">
+            <thead class="table-light"><tr><th>Wert</th><th class="text-end">Anzahl</th><th class="text-end">Summe</th></tr></thead>
+            <tbody>
+            <?php foreach (Kassabuch::STUECKELUNG as $w): $n = (int)($stueck[(string)$w] ?? 0); if (!$n) continue; ?>
+            <tr><td><?php echo $stueckName($w); ?></td><td class="text-end"><?php echo $n; ?></td><td class="text-end"><?php echo $euro($n * $w); ?></td></tr>
+            <?php endforeach; ?>
+            </tbody>
+            <tfoot class="fw-bold">
+                <tr><td colspan="2">Gezählt</td><td class="text-end"><?php echo $euro($z['ist_betrag']); ?></td></tr>
+                <?php if ($z['wechselgeld'] !== null): ?>
+                <tr class="fw-normal"><td colspan="2">abzüglich Wechselgeld</td><td class="text-end">− <?php echo $euro($z['wechselgeld']); ?></td></tr>
+                <tr><td colspan="2">Einnahmen bis dahin</td><td class="text-end"><?php echo $euro($z['ist_betrag'] - $z['wechselgeld']); ?></td></tr>
+                <?php endif; ?>
+            </tfoot>
+        </table>
+        <?php if ($z['bemerkung']): ?><div class="border rounded p-2 small mb-3" style="max-width:480px"><?php echo nl2br(htmlspecialchars($z['bemerkung'])); ?></div><?php endif; ?>
+        <div class="d-none d-print-flex gap-5 mt-5">
+            <div style="border-top:1px solid #000;width:200px;padding-top:4px" class="small">Gezählt (Unterschrift)</div>
+            <div style="border-top:1px solid #000;width:200px;padding-top:4px" class="small">Kontrolliert (Unterschrift)</div>
+        </div>
+    </div>
+</div>
+<?php elseif ($darfSchreiben): ?>
+<form method="POST" class="card mb-4" id="kassa-form">
+    <input type="hidden" name="action" value="kassa_speichern">
+    <div class="card-header"><h5 class="mb-0"><i class="bi bi-coin"></i> Kassastand zählen</h5></div>
+    <div class="card-body row g-3">
+        <div class="col-md-6 col-lg-7">
+            <table class="table table-sm mb-0 zaehl-tabelle">
+                <thead class="table-light"><tr><th>Wert</th><th style="width:120px">Anzahl</th><th class="text-end">Summe</th></tr></thead>
+                <tbody>
+                <?php foreach (Kassabuch::STUECKELUNG as $w): ?>
+                <tr>
+                    <td class="text-nowrap"><i class="bi <?php echo $w >= 5 ? 'bi-cash' : 'bi-coin'; ?> text-muted"></i> <?php echo $stueckName($w); ?></td>
+                    <td><input type="number" min="0" step="1" class="form-control form-control-sm" name="anzahl[<?php echo $w; ?>]" data-wert="<?php echo $w; ?>" inputmode="numeric" aria-label="Anzahl <?php echo $stueckName($w); ?>"></td>
+                    <td class="text-end summe" data-summe="<?php echo $w; ?>">0,00 €</td>
+                </tr>
+                <?php endforeach; ?>
+                </tbody>
+            </table>
+        </div>
+        <div class="col-md-6 col-lg-5">
+            <div class="kassa-stand mb-3">
+                <div class="small text-muted">Gezählt</div>
+                <div class="fs-3 fw-bold" id="kassa-ist">0,00 €</div>
+                <div class="small" id="kassa-netto" hidden></div>
+            </div>
+            <div class="mb-2">
+                <label class="form-label" for="kassa-datum">Datum und Uhrzeit</label>
+                <input type="datetime-local" class="form-control" id="kassa-datum" name="datum" value="<?php echo date('Y-m-d\TH:i'); ?>" required>
+            </div>
+            <div class="mb-2">
+                <label class="form-label" for="kassa-station">Kassa</label>
+                <select class="form-select" id="kassa-station" name="station_id">
+                    <option value="">Hauptkassa</option>
+                    <?php foreach ($stationen as $st): ?><option value="<?php echo (int)$st['id']; ?>"><?php echo htmlspecialchars($st['name']); ?></option><?php endforeach; ?>
+                </select>
+            </div>
+            <div class="mb-2">
+                <label class="form-label" for="kassa-wechselgeld">Wechselgeld (Startbetrag)</label>
+                <div class="input-group"><input type="text" class="form-control" id="kassa-wechselgeld" name="wechselgeld" inputmode="decimal" placeholder="optional, z. B. 300"><span class="input-group-text">€</span></div>
+                <div class="form-text">Wird vom gezählten Betrag abgezogen, um die Einnahmen zu sehen.</div>
+            </div>
+            <div class="mb-2">
+                <label class="form-label" for="kassa-von">Gezählt von</label>
+                <input type="text" class="form-control" id="kassa-von" name="gezaehlt_von" maxlength="150" placeholder="z. B. Kassier und Obmann">
+            </div>
+            <div class="mb-3">
+                <label class="form-label" for="kassa-bemerkung">Bemerkung</label>
+                <textarea class="form-control" id="kassa-bemerkung" name="bemerkung" rows="2" placeholder="z. B. Zwischenzählung Samstag, Geld in Tresor"></textarea>
+            </div>
+            <button type="submit" class="btn btn-primary w-100"><i class="bi bi-save"></i> Zählung speichern</button>
+        </div>
+    </div>
+</form>
+<?php endif; ?>
+
+<div class="card mb-4 no-print-wenn-protokoll">
+    <div class="card-header"><h5 class="mb-0"><i class="bi bi-clock-history"></i> Gespeicherte Zählungen</h5></div>
+    <?php if ($zaehlungen): ?>
+    <div class="table-responsive">
+    <table class="table table-sm table-hover mb-0 abrechnung-liste">
+        <thead class="table-light"><tr><th>Datum / Uhrzeit</th><th>Kassa</th><th>Gezählt von</th><th class="text-end">Gezählt</th><th class="text-end">Wechselgeld</th><th class="text-end">Einnahmen</th><th class="no-print" style="width:90px"></th></tr></thead>
+        <tbody>
+        <?php foreach ($zaehlungen as $z): ?>
+        <tr class="<?php echo $zaehlungAuf && (int)$zaehlungAuf['id'] === (int)$z['id'] ? 'table-active' : ''; ?>">
+            <td class="text-nowrap"><a href="?fest_id=<?php echo $festId; ?>&tab=kassa&zaehlung=<?php echo (int)$z['id']; ?>"><?php echo date('d.m.Y H:i', strtotime($z['datum'])); ?></a>
+                <?php if ($z['bemerkung']): ?><div class="unterzeile"><?php echo htmlspecialchars(mb_strimwidth($z['bemerkung'], 0, 60, '…')); ?></div><?php endif; ?></td>
+            <td><?php echo htmlspecialchars($z['station_name'] ?? 'Hauptkassa'); ?></td>
+            <td class="small"><?php echo htmlspecialchars($z['gezaehlt_von'] ?? ''); ?></td>
+            <td class="text-end fw-semibold"><?php echo $euro($z['ist_betrag']); ?></td>
+            <td class="text-end text-muted"><?php echo $z['wechselgeld'] !== null ? $euro($z['wechselgeld']) : '–'; ?></td>
+            <td class="text-end"><?php echo $z['wechselgeld'] !== null ? $euro($z['ist_betrag'] - $z['wechselgeld']) : '–'; ?></td>
+            <td class="no-print text-end text-nowrap">
+                <a href="?fest_id=<?php echo $festId; ?>&tab=kassa&zaehlung=<?php echo (int)$z['id']; ?>" class="btn btn-sm btn-outline-primary" title="Ansehen und drucken"><i class="bi bi-eye"></i></a>
+                <?php if ($darfLoeschen): ?>
+                <form method="POST" class="d-inline" onsubmit="return confirm('Kassazählung vom <?php echo date('d.m.Y H:i', strtotime($z['datum'])); ?> löschen?')">
+                    <input type="hidden" name="action" value="kassa_loeschen">
+                    <input type="hidden" name="zaehlung_id" value="<?php echo (int)$z['id']; ?>">
+                    <button class="btn btn-sm btn-outline-danger" title="Löschen"><i class="bi bi-trash"></i></button>
+                </form>
+                <?php endif; ?>
+            </td>
+        </tr>
+        <?php endforeach; ?>
+        </tbody>
+    </table>
+    </div>
+    <?php else: ?>
+    <div class="card-body text-muted small">Noch keine Zählung gespeichert.<?php echo $darfSchreiben ? ' Oben Scheine und Münzen eintragen und speichern.' : ''; ?></div>
+    <?php endif; ?>
+</div>
 <?php endif; ?>
 
 <?php include 'includes/footer.php'; ?>
@@ -630,6 +790,33 @@ include 'includes/header.php';
 .abrechnung-liste tfoot .summe td { font-weight: 700; border-top: 2px solid var(--border, #dee2e6); }
 .einkauf-zeile.ist-bezahlt td:first-child { color: var(--text-muted, #6c757d); }
 .einkauf-zeile.speichert { opacity: .6; }
+/* Unter-Reiter der Abrechnung: eigene, klar abgegrenzte Schaltflächen (Abstand zu den Fest-Reitern darüber) */
+.abr-reiter { display: flex; flex-wrap: wrap; gap: 6px; padding: 5px; background: var(--bs-tertiary-bg, #f3f5f8);
+    border: 1px solid var(--border, #dee2e6); border-radius: 10px; }
+.abr-reiter .nav-item { flex: 1 1 auto; }
+.abr-reiter .nav-link { display: flex; align-items: center; justify-content: center; gap: 6px; flex-wrap: wrap; height: 100%;
+    padding: 8px 14px; border: 1px solid var(--border, #dee2e6); border-radius: 7px; background: var(--bg-card, #fff);
+    color: var(--text-primary, #2c3e50); font-weight: 500; transition: background .15s, border-color .15s, box-shadow .15s; }
+.abr-reiter .nav-link:hover { border-color: var(--c-primary, #4471A3); color: var(--c-primary, #4471A3); }
+.abr-reiter .nav-link.active { background: var(--c-primary, #4471A3); border-color: var(--c-primary, #4471A3); color: #fff;
+    font-weight: 600; box-shadow: 0 2px 6px rgba(0,0,0,.15); }
+.abr-reiter .nav-link.active .bi { color: #fff !important; }
+.abr-reiter .nav-link.active .badge:not(.bg-warning) { background: rgba(255,255,255,.22) !important; color: #fff !important; }
+[data-theme="dark"] .abr-reiter { background: rgba(255,255,255,.03); }
+@media (max-width: 575.98px) { .abr-reiter .nav-item { flex: 1 1 calc(50% - 6px); } .abr-reiter .nav-link { padding: 7px 8px; font-size: .9rem; } }
+/* Kennzahl-Karten: am Handy kleiner, damit sie in die Seitenbreite passen */
+.abr-karten .stat-card, .abr-karten .stat-card .card-body > div { min-width: 0; }
+.abr-karten .stat-card h2 { overflow-wrap: anywhere; }
+@media (max-width: 575.98px) {
+    .abr-karten { --bs-gutter-x: .6rem; }
+    .abr-karten .stat-card .card-body { padding: 12px; }
+    .abr-karten .stat-card h2 { font-size: 19px; }
+    .abr-karten .stat-card h6 { font-size: 10px; letter-spacing: .3px; }
+    .abr-karten .stat-card .stat-icon { display: none; }
+}
+.zaehl-tabelle td { vertical-align: middle; }
+.zaehl-tabelle .summe, .kassa-stand { font-variant-numeric: tabular-nums; }
+.kassa-stand { background: var(--bs-tertiary-bg, #f3f5f8); border-radius: var(--radius, 8px); padding: .75rem 1rem; }
 @media print {
     .no-print, .topbar, .sidebar, .sidebar-overlay,
     .fest-tabs-header, .page-header .btn { display: none !important; }
@@ -637,10 +824,37 @@ include 'includes/header.php';
     .main-content { padding: 10px !important; }
     .card { box-shadow: none !important; break-inside: avoid; }
     .einkauf-betrag { border: none !important; }
+    .zaehl-protokoll ~ .no-print-wenn-protokoll, .zaehl-protokoll .card-header .btn { display: none !important; }
     * { -webkit-print-color-adjust: exact !important; print-color-adjust: exact !important; }
 }
 </style>
 <script>
+// Kassa zählen: Summen sofort beim Tippen
+(function () {
+    var form = document.getElementById('kassa-form');
+    if (!form) return;
+    var fmt = function (b) { return b.toLocaleString('de-AT', { minimumFractionDigits: 2, maximumFractionDigits: 2 }) + ' €'; };
+    var wg = document.getElementById('kassa-wechselgeld'), netto = document.getElementById('kassa-netto');
+    function rechnen() {
+        var ist = 0;
+        form.querySelectorAll('[data-wert]').forEach(function (i) {
+            var s = Math.max(0, parseInt(i.value, 10) || 0) * parseFloat(i.dataset.wert);
+            ist += s; form.querySelector('[data-summe="' + i.dataset.wert + '"]').textContent = fmt(s);
+        });
+        ist = Math.round(ist * 100) / 100;
+        document.getElementById('kassa-ist').textContent = fmt(ist);
+        var w = parseFloat(String(wg.value).replace(/\./g, '').replace(',', '.'));
+        netto.hidden = isNaN(w);
+        if (!isNaN(w)) netto.textContent = 'abzüglich Wechselgeld ' + fmt(w) + ' = Einnahmen ' + fmt(Math.round((ist - w) * 100) / 100);
+    }
+    form.addEventListener('input', rechnen);
+    form.addEventListener('submit', function (e) {
+        var leer = [].every.call(form.querySelectorAll('[data-wert]'), function (i) { return !(parseInt(i.value, 10) > 0); });
+        if (leer) { e.preventDefault(); if (window.showToast) showToast('Bitte mindestens einen Schein oder eine Münze eintragen.', 'danger'); else alert('Bitte mindestens einen Schein oder eine Münze eintragen.'); }
+    });
+    rechnen();
+})();
+
 // Posten bearbeiten – Felder vorausfüllen
 document.querySelectorAll('.btn-edit-posten').forEach(function (btn) {
     btn.addEventListener('click', function () {

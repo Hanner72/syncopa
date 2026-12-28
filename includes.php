@@ -540,6 +540,23 @@ require_once __DIR__ . '/classes/Spiele.php';
         FOREIGN KEY (zustaendig_id) REFERENCES benutzer(id) ON DELETE SET NULL
     ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci");
 
+    // Kassa zählen beim Fest: Bargeld nach Scheinen/Münzen mit Datum und Uhrzeit dokumentieren
+    $db->execute("CREATE TABLE IF NOT EXISTS fest_kassazaehlungen (
+        id           INT AUTO_INCREMENT PRIMARY KEY,
+        fest_id      INT NOT NULL,
+        station_id   INT NULL,
+        datum        DATETIME NOT NULL,
+        zaehlung     TEXT NULL,
+        ist_betrag   DECIMAL(10,2) NOT NULL DEFAULT 0,
+        wechselgeld  DECIMAL(10,2) NULL,
+        gezaehlt_von VARCHAR(150) NULL,
+        bemerkung    TEXT NULL,
+        erstellt_von INT NULL,
+        erstellt_am  DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+        KEY idx_fest_datum (fest_id, datum),
+        FOREIGN KEY (fest_id)    REFERENCES feste(id) ON DELETE CASCADE,
+        FOREIGN KEY (station_id) REFERENCES fest_stationen(id) ON DELETE SET NULL
+    ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci");
     $db->execute("CREATE TABLE IF NOT EXISTS fest_abrechnung_posten (
         id           INT AUTO_INCREMENT PRIMARY KEY,
         fest_id      INT NOT NULL,

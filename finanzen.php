@@ -129,21 +129,28 @@ include 'includes/header.php';
 <!-- Filter -->
 <form method="GET" class="row g-2 align-items-end mb-3">
     <input type="hidden" name="jahr" value="<?php echo $jahr; ?>">
-    <div class="col-sm-4 col-lg-3">
+    <div class="col-sm-12 col-lg-4">
+        <label class="form-label small mb-1" for="f-suche">Suche</label>
+        <div class="input-group">
+            <span class="input-group-text"><i class="bi bi-search"></i></span>
+            <input type="search" name="q" id="f-suche" class="form-control" autocomplete="off" placeholder="Text, Beleg, Kategorie, Betrag …" value="<?php echo htmlspecialchars(mb_substr((string)($_GET['q'] ?? ''), 0, 100)); ?>">
+        </div>
+    </div>
+    <div class="col-sm-4 col-lg-2">
         <label class="form-label small mb-1" for="f-konto">Konto</label>
         <select name="konto" id="f-konto" class="form-select form-select-sm" onchange="this.form.submit()">
             <option value="">Alle Konten</option>
             <?php foreach ($konten as $k): ?><option value="<?php echo $k['id']; ?>" <?php echo (int)$k['id'] === $kontoId ? 'selected' : ''; ?>><?php echo htmlspecialchars($k['name']); ?></option><?php endforeach; ?>
         </select>
     </div>
-    <div class="col-sm-4 col-lg-3">
+    <div class="col-sm-4 col-lg-2">
         <label class="form-label small mb-1" for="f-typ">Art</label>
         <select name="typ" id="f-typ" class="form-select form-select-sm" onchange="this.form.submit()">
             <option value="">Alle</option>
             <?php foreach (Kassabuch::TYPEN as $tv => $tl): ?><option value="<?php echo $tv; ?>" <?php echo $typ === $tv ? 'selected' : ''; ?>><?php echo $tl; ?>en</option><?php endforeach; ?>
         </select>
     </div>
-    <div class="col-sm-4 col-lg-3">
+    <div class="col-sm-4 col-lg-2">
         <label class="form-label small mb-1" for="f-kategorie">Kategorie</label>
         <select name="kategorie" id="f-kategorie" class="form-select form-select-sm" onchange="this.form.submit()">
             <option value="">Alle Kategorien</option>
@@ -157,6 +164,7 @@ include 'includes/header.php';
 
 <div class="card">
     <div class="table-responsive">
+        <div id="suche-info" class="small text-muted px-3 py-2 border-bottom" hidden></div>
         <table class="table table-hover mb-0 buchungen">
             <thead class="table-light">
                 <tr>
@@ -171,7 +179,7 @@ include 'includes/header.php';
             </thead>
             <tbody>
             <?php if ($filterKonto && !$typ && !$kategorie): ?>
-                <tr class="table-light">
+                <tr class="table-light bestand">
                     <td><?php echo "01.01.$jahr"; ?></td><td></td><td colspan="2"><strong>Anfangsbestand</strong></td>
                     <td class="betrag fw-bold"><?php echo Kassabuch::euro($anfangKonto); ?></td><td></td>
                 </tr>
@@ -180,7 +188,7 @@ include 'includes/header.php';
                 $betrag = $filterKonto ? Kassabuch::betragFuerKonto($b, $kontoId) : ($b['typ'] === 'ausgabe' ? -$b['betrag'] : (float)$b['betrag']);
                 $saldo += $betrag;
             ?>
-                <tr class="typ-<?php echo htmlspecialchars($b['typ']); ?>" title="<?php echo htmlspecialchars(Kassabuch::TYPEN[$b['typ']] ?? ''); ?>">
+                <tr class="buchung typ-<?php echo htmlspecialchars($b['typ']); ?>" data-betrag="<?php echo $betrag; ?>" data-summe="<?php echo $b['typ'] === 'umbuchung' && !$filterKonto ? 0 : $betrag; ?>" title="<?php echo htmlspecialchars(Kassabuch::TYPEN[$b['typ']] ?? ''); ?>">
                     <td><?php echo date('d.m.Y', strtotime($b['datum'])); ?></td>
                     <td class="small text-nowrap"><?php echo htmlspecialchars($b['beleg_nummer'] ?? '–'); ?></td>
                     <td>
@@ -222,7 +230,7 @@ include 'includes/header.php';
             <?php endif; ?>
             </tbody>
             <?php if ($filterKonto && !$typ && !$kategorie): ?>
-            <tfoot><tr class="table-light"><td><?php echo $jahr == date('Y') ? date('d.m.Y') : "31.12.$jahr"; ?></td><td></td><td colspan="2"><strong>Endbestand</strong></td>
+            <tfoot><tr class="table-light bestand"><td><?php echo $jahr == date('Y') ? date('d.m.Y') : "31.12.$jahr"; ?></td><td></td><td colspan="2"><strong>Endbestand</strong></td>
                 <td class="betrag fw-bold"><?php echo Kassabuch::euro($saldo); ?></td><td></td></tr></tfoot>
             <?php endif; ?>
         </table>
@@ -317,4 +325,48 @@ $berichte = [
 $(function () {
     if ($('#beitraegeTable').length) $('#beitraegeTable').DataTable({ order: [[3, 'asc'], [0, 'asc']] });
 });
+
+// Suche im Kassabuch: filtert sofort beim Tippen (ohne Enter)
+(function () {
+    var feld = document.getElementById('f-suche');
+    if (!feld) return;
+    var zeilen = [].slice.call(document.querySelectorAll('table.buchungen tr.buchung')),
+        bestand = [].slice.call(document.querySelectorAll('table.buchungen tr.bestand')),
+        info = document.getElementById('suche-info'), keine = null;
+    var norm = function (t) { return t.toLowerCase().replace(/\s+/g, ' ').replace(/[−–]/g, '-'); };
+    // Suchtext je Zeile einmal merken: sichtbarer Text plus Betrag ohne Tausenderpunkt (12,5 / 1250 / 1.250,00)
+    zeilen.forEach(function (z) {
+        var kopie = z.cloneNode(true);
+        [].forEach.call(kopie.querySelectorAll('td:last-child'), function (td) { td.remove(); });
+        var b = Math.abs(parseFloat(z.dataset.betrag) || 0).toFixed(2);
+        z._suche = norm(kopie.textContent + ' ' + z.title + ' ' + b.replace('.', ',') + ' ' + b);
+    });
+    var euro = function (v) { return (v < 0 ? '− ' : '') + '€ ' + Math.abs(v).toLocaleString('de-AT', { minimumFractionDigits: 2, maximumFractionDigits: 2 }); };
+    function filtern() {
+        var woerter = norm(feld.value.trim()).split(' ').filter(Boolean), n = 0, summe = 0;
+        zeilen.forEach(function (z) {
+            var treffer = woerter.every(function (w) { return z._suche.indexOf(w) !== -1 || z._suche.indexOf(w.replace(/\./g, '')) !== -1; });
+            z.hidden = !treffer;
+            if (treffer) { n++; summe += parseFloat(z.dataset.summe) || 0; } // Umbuchungen zählen nur bei gewähltem Konto
+        });
+        var aktiv = woerter.length > 0;
+        bestand.forEach(function (z) { z.hidden = aktiv; }); // Anfangs-/Endbestand passen nicht zu einer Auswahl
+        info.hidden = !aktiv;
+        if (aktiv) info.textContent = n + (n === 1 ? ' Buchung' : ' Buchungen') + ' gefunden · Summe ' + euro(summe);
+        if (aktiv && !n && zeilen.length) {
+            if (!keine) {
+                keine = document.createElement('tr');
+                keine.innerHTML = '<td colspan="7" class="text-center text-muted py-4">Keine Buchung passt zur Suche.</td>';
+                zeilen[0].parentNode.appendChild(keine);
+            }
+            keine.hidden = false;
+        } else if (keine) keine.hidden = true;
+    }
+    feld.addEventListener('input', filtern);
+    feld.addEventListener('keydown', function (e) {
+        if (e.key === 'Enter') e.preventDefault(); // kein Neuladen der Seite
+        if (e.key === 'Escape') { feld.value = ''; filtern(); }
+    });
+    if (feld.value) filtern();
+})();
 </script>

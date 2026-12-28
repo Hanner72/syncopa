@@ -17,7 +17,7 @@ Oben stehen alle **Konten** mit ihrem Stand am Jahresende (bzw. heute) und dem A
 
 Drei Reiter gliedern die Seite:
 
-- **Buchungen** – alle Buchungen des Jahres, filterbar nach Konto, Art und Kategorie
+- **Buchungen** – alle Buchungen des Jahres, filterbar nach Konto, Art und Kategorie. Das Feld **Suche** filtert schon beim Tippen (ohne Enter) nach Buchungstext, Beleg, Kategorie, Konto oder Betrag (z. B. `12,50`); mehrere Wörter müssen alle vorkommen. Darüber stehen Anzahl und Summe der Treffer. `Esc` leert die Suche.
 - **Mitgliedsbeiträge** – Beitragsstatus je Mitglied
 - **Berichte & Abschluss** – Ausdrucke, Jahresabschluss, Kassasturz, Voranschlag und CSV-Export
 

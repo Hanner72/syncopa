@@ -299,7 +299,7 @@ In der Todo-Liste muss man dafür nicht extra ins Bearbeiten-Formular wechseln: 
 **Datei:** `fest_abrechnung.php`  
 **Berechtigung:** `fest – schreiben` zum Erfassen, `fest – lesen` zum Ansehen
 
-Die Abrechnung fasst alle Einnahmen und Ausgaben eines Festes zusammen und wird automatisch mit Daten aus den anderen Teilbereichen befüllt. Sie hat drei Reiter: **Übersicht**, **Einnahmen** und **Ausgaben**.
+Die Abrechnung fasst alle Einnahmen und Ausgaben eines Festes zusammen und wird automatisch mit Daten aus den anderen Teilbereichen befüllt. Sie hat vier Reiter: **Übersicht**, **Einnahmen**, **Ausgaben** und **Kassa zählen**.
 
 ### Übersicht
 
@@ -339,6 +339,19 @@ So erfasst du einen zusätzlichen Posten:
 3. Klicke auf **Speichern**
 
 Ein bereits erfasster Posten lässt sich über das Stift-Symbol bearbeiten oder über den Papierkorb löschen.
+
+### Kassa zählen
+
+Hier wird der aktuelle Kassastand gezählt und mit **Datum und Uhrzeit** dokumentiert, z. B. bei der Übergabe zwischen zwei Diensten, am Ende jedes Festtags oder vor dem Bringen zur Bank.
+
+1. Im Reiter **Kassa zählen** je Schein und Münze die **Anzahl** eintragen. Die Summen rechnen sich beim Tippen mit.
+2. **Datum und Uhrzeit** sind mit jetzt vorbelegt und lassen sich ändern, falls die Zählung später erfasst wird.
+3. Optional die **Kassa** wählen (Hauptkassa oder eine Station), das **Wechselgeld** (Startbetrag) eintragen – dann steht dabei, wie viel davon Einnahmen sind –, sowie **Gezählt von** und eine **Bemerkung**.
+4. **Zählung speichern**.
+
+Unter **Gespeicherte Zählungen** stehen alle Zählungen des Festes, die neueste oben. Ein Klick auf eine Zählung zeigt sie mit allen Scheinen und Münzen; **Protokoll drucken** druckt sie mit Feldern für zwei Unterschriften. Gespeichert wird zusätzlich, wer die Zählung wann erfasst hat. Die Zählung ist nur eine Dokumentation; ins Kassabuch oder in die Einnahmen kommt dadurch nichts.
+
+Zählen darf, wer `fest – schreiben` hat; löschen nur mit `fest – loeschen`.
 
 > 🖨️ Über den Button **„Drucken / PDF"** lässt sich die Abrechnung ausdrucken – Navigation und Bearbeiten-Buttons werden dabei automatisch ausgeblendet, sodass ein sauberes Dokument für Vorstand oder Kassaprüfung entsteht.
 
