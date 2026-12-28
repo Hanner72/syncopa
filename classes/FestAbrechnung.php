@@ -167,6 +167,52 @@ class FestAbrechnung {
         $this->db->execute("DELETE FROM fest_abrechnung_posten WHERE id = ?", [$id]);
     }
 
+    // ------------------------------------------------------------------ Kassa zählen
+
+    /** Gespeicherte Kassazählungen eines Festes, neueste zuerst */
+    public function kassaZaehlungen(int $festId): array {
+        return $this->db->fetchAll("SELECT z.*, s.name AS station_name, b.benutzername AS erstellt_von_name
+            FROM fest_kassazaehlungen z
+            LEFT JOIN fest_stationen s ON s.id = z.station_id
+            LEFT JOIN benutzer b ON b.id = z.erstellt_von
+            WHERE z.fest_id = ? ORDER BY z.datum DESC, z.id DESC", [$festId]);
+    }
+
+    public function kassaZaehlung(int $id, int $festId): ?array {
+        return $this->db->fetchOne("SELECT z.*, s.name AS station_name, b.benutzername AS erstellt_von_name
+            FROM fest_kassazaehlungen z
+            LEFT JOIN fest_stationen s ON s.id = z.station_id
+            LEFT JOIN benutzer b ON b.id = z.erstellt_von
+            WHERE z.id = ? AND z.fest_id = ?", [$id, $festId]) ?: null;
+    }
+
+    /**
+     * Zählung speichern. $anzahl = [Wert => Stück] nach Kassabuch::STUECKELUNG; $datum im Format „Y-m-d\TH:i“ (leer = jetzt).
+     * Liefert die neue ID.
+     */
+    public function kassaZaehlungSpeichern(int $festId, ?int $stationId, array $anzahl, string $datum, ?string $wechselgeld, string $gezaehltVon, string $bemerkung): int {
+        $zaehlung = [];
+        $ist = 0.0;
+        foreach (Kassabuch::STUECKELUNG as $wert) {
+            $n = max(0, min(1000000, (int)($anzahl[(string)$wert] ?? 0)));
+            if ($n) { $zaehlung[(string)$wert] = $n; $ist += $n * $wert; }
+        }
+        if (!$zaehlung) throw new RuntimeException('Bitte mindestens einen Schein oder eine Münze eintragen.');
+        $zeit = DateTime::createFromFormat('Y-m-d\TH:i', $datum) ?: DateTime::createFromFormat('Y-m-d H:i:s', $datum);
+        if (!$zeit) $zeit = new DateTime();
+        if ($stationId && !$this->db->fetchOne("SELECT id FROM fest_stationen WHERE id = ? AND fest_id = ?", [$stationId, $festId])) $stationId = null;
+        $wg = trim((string)$wechselgeld) === '' ? null : round(max(0, (float)str_replace(',', '.', (string)$wechselgeld)), 2);
+        $this->db->execute("INSERT INTO fest_kassazaehlungen (fest_id, station_id, datum, zaehlung, ist_betrag, wechselgeld, gezaehlt_von, bemerkung, erstellt_von)
+            VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)",
+            [$festId, $stationId ?: null, $zeit->format('Y-m-d H:i:00'), json_encode($zaehlung), round($ist, 2), $wg,
+             mb_substr(trim($gezaehltVon), 0, 150) ?: null, trim($bemerkung) ?: null, Session::getUserId()]);
+        return (int)$this->db->lastInsertId();
+    }
+
+    public function kassaZaehlungLoeschen(int $id, int $festId): void {
+        $this->db->execute("DELETE FROM fest_kassazaehlungen WHERE id = ? AND fest_id = ?", [$id, $festId]);
+    }
+
     public static function kategorienEinnahmen(): array {
         return [
             'bardurchsatz'  => 'Bardurchsatz / Kasseneinnahmen',
