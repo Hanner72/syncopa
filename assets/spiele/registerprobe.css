@@ -1,0 +1,80 @@
+/* Registerprobe – Pult und Ablage. Rahmen, Ergebnisfenster und Rangliste: spiele.css */
+#registerprobe {
+    --rp-pult: var(--bg-body);
+    --rp-z1: #e8ecf1;
+    --rp-z2: #dde3ea;
+    --rp-linie: rgba(44, 62, 80, .07);
+    --rp-gap: 3px;
+}
+[data-theme="dark"] #registerprobe {
+    --rp-z1: #2c3a4c;
+    --rp-z2: #324257;
+    --rp-linie: rgba(255, 255, 255, .05);
+}
+/* Feldgröße: das Pult füllt die Kartenbreite (abzüglich Innenabstand 2×16, Pultrand 2×10 + Rahmen 2, Lücken),
+   höchstens 52 px und nicht höher als der Bildschirm. cqw bezieht sich auf die Karte (Container). */
+#registerprobe .card-body {
+    --c: max(24px, min(calc((100cqw - 56px - 8 * var(--rp-gap)) / 9), calc((100svh - 430px) / 9), 52px));
+}
+/* Stufe mit Fortschritt */
+.rp-stufe { width: 100%; margin-bottom: 10px; }
+.rp-stufe-name { font-weight: 600; font-size: 13px; color: var(--c-primary); }
+.rp-stufe-naechste { font-size: 11px; color: var(--text-muted); }
+.rp-stufe .progress { height: 5px; margin-top: 4px; background: var(--border-light); }
+.rp-stufe .progress-bar { background: var(--c-primary); transition: width .4s ease; }
+
+/* Notenpult */
+.rp-brett { padding: 10px; background: var(--rp-pult); border: 1px solid var(--border); border-radius: var(--radius-lg); position: relative; touch-action: none; user-select: none; -webkit-user-select: none; }
+.rp-board { display: grid; grid-template-columns: repeat(9, var(--c)); gap: var(--rp-gap); }
+.rp-cell { width: var(--c); height: var(--c); border-radius: 4px; background: var(--rp-z1); position: relative; }
+.rp-cell.alt { background: var(--rp-z2); }
+.rp-cell:not(.f):not(.pv) { background-image: repeating-linear-gradient(#0000 0 calc(var(--c) / 5 - 1px), var(--rp-linie) 0 calc(var(--c) / 5)); }
+.rp-cell.f, .rp-ic { background: var(--k); box-shadow: inset 0 -3px 0 rgba(0,0,0,.18), inset 0 2px 0 rgba(255,255,255,.25); }
+.rp-cell.pv { background: var(--k); opacity: .45; }
+.rp-cell.f::before, .rp-ic::before { content: ""; position: absolute; inset: 16%; background: rgba(255,255,255,.95); -webkit-mask: var(--ic) center/contain no-repeat; mask: var(--ic) center/contain no-repeat; }
+.rp-cell.hit::after { content: ""; position: absolute; inset: 0; border-radius: 4px; background: #fff; opacity: .5; }
+.rp-cell.flash::after { content: ""; position: absolute; inset: 0; border-radius: 4px; background: #fff; animation: rp-fl .45s ease-out forwards; }
+@keyframes rp-fl { from { opacity: 1; transform: scale(1); } to { opacity: 0; transform: scale(.2); } }
+
+/* Ablage mit den drei nächsten Instrumenten */
+.rp-tray { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); width: 100%; min-height: calc(var(--c) * 2.6 + 30px); margin-top: 14px; touch-action: none; user-select: none; -webkit-user-select: none; }
+.rp-slot { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 6px; cursor: grab; transition: opacity .2s; padding: 4px 0; border-radius: var(--radius-lg); }
+.rp-slot:hover { background: var(--rp-pult); }
+.rp-slot small { font-size: 11px; color: var(--text-muted); }
+.rp-slot { position: relative; }
+.rp-slot.no { cursor: not-allowed; }
+.rp-slot.no .rp-p { opacity: .3; }
+.rp-slot.no small { color: var(--c-danger); font-weight: 600; }
+.rp-slot.dreh { cursor: pointer; }
+.rp-slot.dreh small { color: var(--c-warning); font-weight: 600; }
+/* Drehen-Knopf rechts oben im Fach, groß genug für den Finger */
+.rp-dreh { position: absolute; top: 0; right: 2px; width: 32px; height: 32px; border-radius: 50%; border: 1px solid var(--border);
+    background: var(--bg-card); color: var(--c-primary); display: flex; align-items: center; justify-content: center; font-size: 15px; padding: 0; cursor: pointer; }
+.rp-dreh:hover { background: var(--c-primary); color: #fff; border-color: var(--c-primary); }
+.rp-slot.dreh .rp-dreh { animation: rp-wink 1.2s ease-in-out infinite; }
+@keyframes rp-wink { 50% { transform: rotate(35deg); } }
+.rp-slot.drag { opacity: 0; }
+.rp-p { display: grid; }
+.rp-ic { display: block; border-radius: 3px; position: relative; }
+.rp-ic.e { visibility: hidden; }
+.rp-ghost { position: fixed; left: 0; top: 0; pointer-events: none; display: grid; z-index: 2000; filter: drop-shadow(0 6px 10px rgba(0,0,0,.3)); }
+.rp-ghost .rp-ic { border-radius: 4px; }
+
+.rp-pop { position: absolute; left: 50%; top: 40%; transform: translate(-50%, -50%); font-weight: 700; font-size: 26px; color: var(--c-primary); pointer-events: none; animation: rp-up 1s ease-out forwards; white-space: pre; text-shadow: 0 1px 0 var(--bg-card), 0 0 8px var(--bg-card); text-align: center; line-height: 1.15; }
+@keyframes rp-up { from { opacity: 1; transform: translate(-50%, -30%) scale(.85); } to { opacity: 0; transform: translate(-50%, -140%) scale(1.1); } }
+.rp-pop-stufe { font-size: 22px; color: var(--c-warning); top: 50%; animation-duration: 2s; }
+/* neu aufgestellte Notenständer kurz hervorheben */
+.rp-cell.neu { animation: rp-neu .8s ease-out 2; }
+@keyframes rp-neu { 50% { transform: scale(1.18); } }
+/* Handy: Pult über die ganze Breite, weniger Rand, größere Ablage zum Greifen */
+@media (max-width: 575.98px) {
+    #registerprobe .card-body { --c: max(24px, min(calc((100cqw - 26px - 8 * var(--rp-gap)) / 9), 52px)); }
+    .rp-brett { padding: 5px; }
+    #registerprobe { --rp-gap: 2px; }
+    .rp-tray { margin-top: 10px; min-height: calc(var(--c) * 2.8 + 30px); }
+}
+
+/* Stufen-Infokarte (Fenster aus spiele.css) */
+.rp-info-liste { text-align: left; font-size: 13px; margin: 6px 0 4px; padding-left: 1.2em; }
+.rp-info-liste li { margin: 3px 0; }
+.rp-info .ms-karte-symbol { color: var(--c-warning); }

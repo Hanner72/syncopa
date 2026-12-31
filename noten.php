@@ -14,6 +14,8 @@ if (!empty($_GET['schwierigkeitsgrad'])) $filter['schwierigkeitsgrad'] = $_GET['
 
 $noten = $notenObj->getAll($filter);
 $genres = $notenObj->getGenres();
+$akmPflicht = AkmWerke::pflicht();
+$ohneAkm = $akmPflicht ? count(array_filter($noten, fn($n) => !$n['akm_adresse'])) : 0;
 
 include 'includes/header.php';
 ?>
@@ -21,9 +23,16 @@ include 'includes/header.php';
 <div class="d-flex justify-content-between align-items-center mb-4">
     <h1 class="h2"><i class="bi bi-music-note-list"></i> Noten</h1>
     <?php if (Session::checkPermission('noten', 'schreiben')): ?>
-    <a href="noten_bearbeiten.php" class="btn btn-primary">
-        <i class="bi bi-plus-circle"></i> Neue Noten
-    </a>
+    <div class="d-flex flex-wrap justify-content-end gap-2">
+        <?php if ($akmPflicht): ?>
+        <a href="noten_akm.php" class="btn btn-outline-primary">
+            <i class="bi bi-patch-check"></i> AKM-Zuweisung<?php if ($ohneAkm): ?> <span class="badge bg-warning text-dark"><?php echo (int)$ohneAkm; ?> offen</span><?php endif; ?>
+        </a>
+        <?php endif; ?>
+        <a href="noten_bearbeiten.php" class="btn btn-primary">
+            <i class="bi bi-plus-circle"></i> Neue Noten
+        </a>
+    </div>
     <?php endif; ?>
 </div>
 
@@ -72,6 +81,7 @@ include 'includes/header.php';
                     <th>Komponist</th>
                     <th>Genre</th>
                     <th>Schwierigkeit</th>
+                    <th>Formation</th>
                     <th class="text-center">PDFs</th>
                     <th class="text-end">Aktionen</th>
                 </tr>
@@ -79,9 +89,15 @@ include 'includes/header.php';
             <tbody>
                 <?php foreach ($noten as $note): ?>
                 <tr>
-                    <td><small><?php echo htmlspecialchars($note['archiv_nummer']); ?></small></td>
+                    <td>
+                        <small><?php echo htmlspecialchars($note['archiv_nummer']); ?></small>
+                        <?php if (!empty($note['bmv_noten_id'])): ?>
+                        <i class="bi bi-cloud-check text-primary ms-1" data-bs-toggle="tooltip" title="Aus dem BMV übernommen<?php echo $note['bmv_nummer'] ? ' (BMV-Nr. ' . htmlspecialchars($note['bmv_nummer']) . ')' : ''; ?>"></i>
+                        <?php endif; ?>
+                    </td>
                     <td>
                         <strong><?php echo htmlspecialchars($note['titel']); ?></strong>
+                        <?php if ($akmPflicht && !$note['akm_adresse']): ?> <span class="badge bg-warning-subtle text-warning-emphasis" title="Bei Ausrückungen nicht wählbar">ohne AKM</span><?php endif; ?>
                         <?php if ($note['untertitel']): ?>
                         <br><small class="text-muted"><?php echo htmlspecialchars($note['untertitel']); ?></small>
                         <?php endif; ?>
@@ -94,6 +110,15 @@ include 'includes/header.php';
                                 <?php echo $note['schwierigkeitsgrad']; ?>/6
                             </div>
                         </div>
+                    </td>
+                    <td>
+                        <?php if (!empty($note['formation_name'])): ?>
+                        <span class="badge" style="background-color:<?php echo htmlspecialchars($note['formation_farbe']); ?>;color:#fff">
+                            <?php echo htmlspecialchars($note['formation_kuerzel'] ?: $note['formation_name']); ?>
+                        </span>
+                        <?php else: ?>
+                        <span class="text-muted">–</span>
+                        <?php endif; ?>
                     </td>
                     <td class="text-center">
                         <?php if (($note['anzahl_dateien'] ?? 0) > 0): ?>
@@ -161,10 +186,7 @@ include 'includes/header.php';
     // DataTable initialisieren
     if (typeof $ !== 'undefined' && $.fn.DataTable) {
         $('#notenTable').DataTable({
-            order: [[1, 'asc']],
-            language: {
-                url: 'https://cdn.datatables.net/plug-ins/1.13.7/i18n/de-DE.json'
-            }
+            order: [[1, 'asc']]
         });
     }
     
@@ -195,8 +217,12 @@ include 'includes/header.php';
                             html += '<span>' + datei.original_name + '</span>';
                             html += '<br><small class="text-muted">' + size + ' KB</small>';
                             html += '</div>';
-                            html += '<a href="api/noten_download.php?id=' + datei.id + '" class="btn btn-sm btn-primary">';
-                            html += '<i class="bi bi-download"></i> Download</a>';
+                            html += '<div class="d-flex gap-1">';
+                            html += '<a href="api/noten_download.php?id=' + datei.id + '&view=1" class="btn btn-sm btn-outline-secondary" target="_blank" title="Im Browser ansehen">';
+                            html += '<i class="bi bi-eye"></i></a>';
+                            html += '<a href="api/noten_download.php?id=' + datei.id + '" class="btn btn-sm btn-primary" title="Herunterladen">';
+                            html += '<i class="bi bi-download"></i></a>';
+                            html += '</div>';
                             html += '</li>';
                         });
                         html += '</ul>';
