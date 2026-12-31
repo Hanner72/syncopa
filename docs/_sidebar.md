@@ -21,6 +21,10 @@
 
 * **📅 Kalender**
   * [Kalender](kalender.md)
+
+* **💬 WhatsApp & Telegram**
+  * [WhatsApp: Termine teilen & Community](whatsapp.md)
+  * [Telegram: Bot, Kanal & Erinnerungen](telegram.md)
   <!-- * [Kalender abonnieren](kalender-abo.md) -->
 
 * **💰 Finanzen**

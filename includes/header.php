@@ -643,6 +643,11 @@ function isActive($page, $pages, $current) {
                         <i class="bi bi-envelope"></i> E-Mail
                         <span class="badge bg-primary ms-1 d-none" data-mail-zaehler></span>
                     </a></li>
+                    <?php if (class_exists('WhatsApp') && WhatsApp::darfTeilen()): ?>
+                    <li><a class="nav-link <?php echo $currentPage === 'whatsapp' ? 'active' : ''; ?>" href="whatsapp.php">
+                        <i class="bi <?php echo WhatsApp::dienstIcon(); ?>"></i> <?php echo htmlspecialchars(WhatsApp::dienstName()); ?>
+                    </a></li>
+                    <?php endif; ?>
                 </ul>
             </div>
             

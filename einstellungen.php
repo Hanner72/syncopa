@@ -78,6 +78,83 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     }
 }
 
+// Telegram: Token verschlüsselt (leer = bisheriger bleibt), Ziele als JSON, Links prüfen
+if ($_SERVER['REQUEST_METHOD'] === 'POST' && !isset($error) && isset($_POST['tg_standardziel'])) {
+    $tgFehler = [];
+    $tgToken = trim((string)($_POST['tg_bot_token'] ?? ''));
+    if (!empty($_POST['tg_token_loeschen'])) {
+        $_POST['tg_bot_token'] = '';
+    } elseif ($tgToken === '') {
+        unset($_POST['tg_bot_token']);                       // nichts eingegeben: gespeicherten Token behalten
+    } elseif (!Telegram::tokenGueltig($tgToken)) {
+        $tgFehler[] = 'Bot-Token ungültig (Form 123456789:ABC…, von @BotFather)';
+    } else {
+        $_POST['tg_bot_token'] = Telegram::tokenVerschluesseln($tgToken); // nie im Klartext speichern
+    }
+    unset($_POST['tg_token_loeschen']);
+    $tgZiele = [];
+    foreach (is_array($_POST['tg_ziele'] ?? null) ? $_POST['tg_ziele'] : [] as $tgZeile) {
+        if (!is_array($tgZeile)) continue;
+        $tgName = trim(mb_substr((string)($tgZeile['name'] ?? ''), 0, 60));
+        $tgChat = trim((string)($tgZeile['chat'] ?? ''));
+        if ($tgName === '' && $tgChat === '') continue;
+        if ($tgName === '') { $tgFehler[] = 'Chat-ID ohne Namen'; continue; }
+        if (!Telegram::chatGueltig($tgChat)) $tgFehler[] = 'ungültige Chat-ID bei „' . $tgName . '“ (@kanalname oder -100…)';
+        $tgArten = is_array($tgZeile['erinnerung'] ?? null) ? array_values(array_intersect(Telegram::arten(), array_map('strval', $tgZeile['erinnerung']))) : [];
+        $tgZiele[] = ['name' => $tgName, 'chat' => $tgChat, 'erinnerung' => $tgArten, 'einladung' => !empty($tgZeile['einladung'])];
+    }
+    $_POST['tg_ziele'] = json_encode(array_slice($tgZiele, 0, 20), JSON_UNESCAPED_UNICODE);
+    $_POST['tg_standardziel'] = trim(mb_substr((string)$_POST['tg_standardziel'], 0, 60));
+    $_POST['tg_einladung'] = trim((string)($_POST['tg_einladung'] ?? ''));
+    if (!Telegram::einladungGueltig($_POST['tg_einladung'])) $tgFehler[] = 'Einladungslink ungültig (beginnt mit https://t.me/)';
+    $_POST['tg_erinnerung_stunde'] = (string)max(0, min(23, (int)($_POST['tg_erinnerung_stunde'] ?? 18)));
+    if (isset($_POST['tg_aktiv']) && $tgZiele === [] ) $tgFehler[] = 'zum Einschalten mindestens einen Kanal bzw. eine Gruppe eintragen';
+    if (isset($_POST['tg_aktiv']) && !isset($_POST['tg_bot_token']) && ($settings['tg_bot_token'] ?? '') === '') $tgFehler[] = 'zum Einschalten den Bot-Token eintragen';
+    if (isset($_POST['tg_aktiv']) && ($_POST['tg_bot_token'] ?? null) === '') $tgFehler[] = 'ohne Bot-Token kann Telegram nicht eingeschaltet sein';
+    if ($tgFehler) {
+        $error = 'Telegram: ' . implode('; ', $tgFehler) . '.';
+        foreach ($_POST as $tgFeld => $tgWert) if (str_starts_with($tgFeld, 'tg_') && $tgFeld !== 'tg_bot_token') $settings[$tgFeld] = $tgWert;
+    }
+}
+
+// WhatsApp: Gruppen-Zuordnung als JSON speichern, Einladungslink prüfen
+if ($_SERVER['REQUEST_METHOD'] === 'POST' && !isset($error) && isset($_POST['wa_signatur'])) {
+    $waGruppen = [];
+    $waEingabe = is_array($_POST['wa_gruppen'] ?? null) ? $_POST['wa_gruppen'] : [];
+    foreach (WhatsApp::TYPEN as $waQuelle => $waTypen) {
+        foreach ($waTypen as $waTyp) {
+            $waWert = trim(mb_substr((string)($waEingabe[$waQuelle . ':' . $waTyp] ?? ''), 0, 60));
+            if ($waWert !== '') $waGruppen[$waQuelle . ':' . $waTyp] = $waWert;
+        }
+    }
+    $_POST['wa_gruppen'] = json_encode($waGruppen, JSON_UNESCAPED_UNICODE);
+    // Gruppen der Community: Name + Gruppenlink (öffnet die Gruppe direkt)
+    $waListe = [];
+    $waLinkFehler = [];
+    foreach (is_array($_POST['wa_gruppen_liste'] ?? null) ? $_POST['wa_gruppen_liste'] : [] as $waZeile) {
+        if (!is_array($waZeile)) continue;
+        $waName = trim(mb_substr((string)($waZeile['name'] ?? ''), 0, 60));
+        $waLink = trim((string)($waZeile['link'] ?? ''));
+        if ($waName === '' && $waLink === '') continue;
+        if ($waName === '') { $waLinkFehler[] = 'Gruppenlink ohne Namen'; continue; }
+        if (!WhatsApp::einladungGueltig($waLink)) $waLinkFehler[] = $waName;
+        $waListe[] = ['name' => $waName, 'link' => $waLink];
+    }
+    $_POST['wa_gruppen_liste'] = json_encode(array_slice($waListe, 0, 20), JSON_UNESCAPED_UNICODE);
+    $_POST['wa_einladung'] = trim((string)($_POST['wa_einladung'] ?? ''));
+    $_POST['wa_oeffnen'] = ($_POST['wa_oeffnen'] ?? 'web') === 'app' ? 'app' : 'web';
+    $_POST['wa_erinnerung_tage'] = (string)max(0, min(14, (int)($_POST['wa_erinnerung_tage'] ?? 1)));
+    foreach (['wa_hinweis' => 150, 'wa_standardgruppe' => 60, 'wa_signatur' => 300, 'wa_aushang_titel' => 80, 'wa_aushang_text' => 400] as $waFeld => $waMax) {
+        $_POST[$waFeld] = trim(mb_substr((string)($_POST[$waFeld] ?? ''), 0, $waMax));
+    }
+    if (!WhatsApp::einladungGueltig($_POST['wa_einladung']) || $waLinkFehler) {
+        $error = $waLinkFehler
+            ? 'WhatsApp-Gruppen: ungültiger Gruppenlink bei ' . implode(', ', $waLinkFehler) . ' (Link aus WhatsApp, beginnt mit https://chat.whatsapp.com/).'
+            : 'WhatsApp-Einladungslink: bitte den Link aus WhatsApp einfügen (beginnt mit https://chat.whatsapp.com/).';
+        foreach ($_POST as $waFeld => $waWert) if (str_starts_with($waFeld, 'wa_')) $settings[$waFeld] = $waWert;
+    }
+}
+
 if ($_SERVER['REQUEST_METHOD'] === 'POST' && !isset($error)) {
     try {
         // Normale Einstellungen
@@ -92,7 +169,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && !isset($error)) {
 
         // Checkboxen (die nicht in POST sind wenn nicht angeklickt)
         $bmvHolen = array_map(fn($modul) => 'bmv_holen_' . $modul, array_keys(BmvDaten::HOLEN_MODULE));
-        $checkboxen = array_merge(['telemetry_enabled', 'bmv_aktiv', 'bmv_ausrueckungen_abgleich', 'registrierung_aktiv', 'passwort_vergessen_aktiv'], $bmvHolen, array_map([Spiele::class, 'schalter'], array_keys(Spiele::SPIELE)));
+        $checkboxen = array_merge(['telemetry_enabled', 'bmv_aktiv', 'bmv_ausrueckungen_abgleich', 'registrierung_aktiv', 'passwort_vergessen_aktiv', 'wa_aktiv', 'wa_homepage_link', 'wa_einladung_in_text', 'tg_aktiv', 'tg_auto_erinnerung'], $bmvHolen, array_map([Spiele::class, 'schalter'], array_keys(Spiele::SPIELE)));
         foreach ($checkboxen as $checkbox) {
             $wert = isset($_POST[$checkbox]) ? '1' : '0';
             $db->execute(
@@ -325,6 +402,312 @@ include 'includes/header.php';
             </div>
         </div>
     </div>
+    <!-- WhatsApp -->
+    <?php
+    $waAn = fn(string $k) => ($settings[$k] ?? '1') === '1' ? 'checked' : '';
+    $waGruppenWerte = WhatsApp::gruppen();
+    if (isset($settings['wa_gruppen']) && is_string($settings['wa_gruppen']) && ($waJson = json_decode($settings['wa_gruppen'], true)) && is_array($waJson)) $waGruppenWerte = $waJson;
+    ?>
+    <div class="card mb-3" id="whatsapp">
+        <div class="card-header">
+            <h5 class="mb-0"><i class="bi bi-whatsapp text-success"></i> WhatsApp</h5>
+        </div>
+        <div class="card-body">
+            <p class="text-muted small">
+                Bei Ausrückungen, Kalender-Terminen und unter <a href="whatsapp.php">WhatsApp</a> erstellt Syncopa eine fertige Nachricht; ein Klick öffnet WhatsApp damit,
+                gesendet wird in der Community bzw. Gruppe von Hand. Alle Angaben hier sind für euren Verein – sie stehen nicht fix im Programm.
+            </p>
+            <div class="form-check form-switch mb-3">
+                <input class="form-check-input" type="checkbox" id="wa_aktiv" name="wa_aktiv" value="1" <?php echo $waAn('wa_aktiv'); ?>>
+                <label class="form-check-label" for="wa_aktiv">WhatsApp-Knöpfe anzeigen</label>
+                <div class="text-muted small">Sichtbar für alle, die Ausrückungen bearbeiten dürfen.</div>
+            </div>
+            <div class="row">
+                <div class="col-md-6 mb-3">
+                    <label for="wa_einladung" class="form-label">Einladungslink der Community</label>
+                    <input type="url" class="form-control" id="wa_einladung" name="wa_einladung" placeholder="https://chat.whatsapp.com/…" value="<?php echo htmlspecialchars((string)($settings['wa_einladung'] ?? '')); ?>">
+                    <small class="text-muted">In WhatsApp: Community → Community-Info → <em>Per Link einladen</em> → Link kopieren. Daraus entstehen QR-Code, Aushang und „Infos per WhatsApp“ auf der Homepage. Leer = keine Einladung.</small>
+                </div>
+                <div class="col-md-6 mb-3">
+                    <label for="wa_hinweis" class="form-label">Hinweis beim Senden</label>
+                    <input type="text" class="form-control" id="wa_hinweis" name="wa_hinweis" maxlength="150" placeholder="z. B. Community „Musikverein Musterdorf“" value="<?php echo htmlspecialchars((string)($settings['wa_hinweis'] ?? '')); ?>">
+                    <small class="text-muted">Erscheint im Teilen-Fenster neben der vorgeschlagenen Gruppe.</small>
+                </div>
+                <div class="col-md-6 mb-3">
+                    <label for="wa_signatur" class="form-label">Gruß am Ende jeder Nachricht</label>
+                    <input type="text" class="form-control" id="wa_signatur" name="wa_signatur" maxlength="300" value="<?php echo htmlspecialchars((string)($settings['wa_signatur'] ?? WhatsApp::signaturVorgabe())); ?>">
+                    <small class="text-muted">Leer = ohne Gruß.</small>
+                </div>
+                <div class="col-md-3 mb-3">
+                    <label for="wa_erinnerung_tage" class="form-label">Erinnerung vorschlagen</label>
+                    <select class="form-select" id="wa_erinnerung_tage" name="wa_erinnerung_tage">
+                        <?php $waTage = (int)($settings['wa_erinnerung_tage'] ?? 1); foreach ([0 => 'am selben Tag', 1 => '1 Tag vorher', 2 => '2 Tage vorher', 3 => '3 Tage vorher', 7 => '1 Woche vorher'] as $waN => $waText): ?>
+                        <option value="<?php echo $waN; ?>" <?php echo $waTage === $waN ? 'selected' : ''; ?>><?php echo $waText; ?></option>
+                        <?php endforeach; ?>
+                    </select>
+                    <small class="text-muted">Im Dashboard (gilt auch für Telegram).</small>
+                </div>
+                <div class="col-md-3 mb-3">
+                    <label for="wa_oeffnen" class="form-label">Am PC öffnen mit</label>
+                    <select class="form-select" id="wa_oeffnen" name="wa_oeffnen">
+                        <?php $waOeff = ($settings['wa_oeffnen'] ?? 'web') === 'app' ? 'app' : 'web'; ?>
+                        <option value="web" <?php echo $waOeff === 'web' ? 'selected' : ''; ?>>WhatsApp Web (Browser)</option>
+                        <option value="app" <?php echo $waOeff === 'app' ? 'selected' : ''; ?>>WhatsApp-App</option>
+                    </select>
+                    <small class="text-muted">Am Handy immer die App.</small>
+                </div>
+                <div class="col-md-3 mb-3">
+                    <label for="wa_standardgruppe" class="form-label">Standard-Gruppe</label>
+                    <input type="text" class="form-control" id="wa_standardgruppe" name="wa_standardgruppe" maxlength="60" placeholder="Ankündigungen" value="<?php echo htmlspecialchars((string)($settings['wa_standardgruppe'] ?? '')); ?>">
+                </div>
+                <div class="col-md-6 mb-3">
+                    <div class="form-check form-switch">
+                        <input class="form-check-input" type="checkbox" id="wa_homepage_link" name="wa_homepage_link" value="1" <?php echo $waAn('wa_homepage_link'); ?>>
+                        <label class="form-check-label" for="wa_homepage_link">Link zur Homepage einfügen</label>
+                        <div class="text-muted small">Nur bei Terminen mit „Auf der Homepage zeigen“ und aktivem Homepage-Modul.</div>
+                    </div>
+                </div>
+                <div class="col-md-6 mb-3">
+                    <div class="form-check form-switch">
+                        <input class="form-check-input" type="checkbox" id="wa_einladung_in_text" name="wa_einladung_in_text" value="1" <?php echo $waAn('wa_einladung_in_text'); ?>>
+                        <label class="form-check-label" for="wa_einladung_in_text">Einladungslink am Ende jeder Nachricht</label>
+                        <div class="text-muted small">„Freunde auch informieren? Hier beitreten: …“ – so wird weitergeleitet.</div>
+                    </div>
+                </div>
+            </div>
+
+            <h6 class="mt-2">Gruppen der Community</h6>
+            <p class="text-muted small mb-2">
+                Diese Gruppen stehen im Teilen-Fenster unter „Senden an“ zur Auswahl. Mit dem <strong>Gruppenlink</strong> öffnet Syncopa die Gruppe direkt
+                (der Text wird dabei kopiert und in WhatsApp eingefügt). Den Link findest du in WhatsApp: Gruppe öffnen → Gruppeninfo → <em>Per Link einladen</em>.
+                Ohne Link fragt WhatsApp nach dem Chat. Hat die Standard-Gruppe keinen eigenen Link, wird die Community geöffnet.
+            </p>
+            <?php
+            $waListe = json_decode((string)($settings['wa_gruppen_liste'] ?? ''), true);
+            if (!is_array($waListe)) $waListe = array_map(fn($g) => ['name' => $g['name'], 'link' => empty($g['community']) ? (string)$g['link'] : ''], WhatsApp::gruppenListe());
+            $waListe = array_pad(array_values($waListe), max(count($waListe) + 3, 6), ['name' => '', 'link' => '']);
+            ?>
+            <div class="mb-3">
+                <?php foreach ($waListe as $waI => $waG): ?>
+                <div class="row g-2 mb-1">
+                    <div class="col-5 col-md-4"><input type="text" class="form-control form-control-sm" name="wa_gruppen_liste[<?php echo (int)$waI; ?>][name]" maxlength="60" placeholder="z. B. Aktive Musiker" value="<?php echo htmlspecialchars((string)($waG['name'] ?? '')); ?>" aria-label="Name der Gruppe"></div>
+                    <div class="col-7 col-md-8"><input type="url" class="form-control form-control-sm" name="wa_gruppen_liste[<?php echo (int)$waI; ?>][link]" placeholder="https://chat.whatsapp.com/… (Gruppenlink, optional)" value="<?php echo htmlspecialchars((string)($waG['link'] ?? '')); ?>" aria-label="Gruppenlink"></div>
+                </div>
+                <?php endforeach; ?>
+            </div>
+            <datalist id="waGruppenNamen"><?php foreach (WhatsApp::gruppenListe() as $waG): ?><option value="<?php echo htmlspecialchars($waG['name']); ?>"><?php endforeach; ?></datalist>
+
+            <h6 class="mt-2">Gruppe je Termin-Art</h6>
+            <p class="text-muted small mb-2">Welche Gruppe der Community im Teilen-Fenster vorgeschlagen wird. Leer = Standard-Gruppe. Die Gruppen selbst legst du in WhatsApp an.</p>
+            <div class="row">
+                <?php foreach (WhatsApp::TYPEN as $waQuelle => $waTypen): ?>
+                <div class="col-md-6 mb-2">
+                    <div class="small fw-semibold mb-1"><?php echo $waQuelle === 'ausrueckung' ? 'Ausrückungen' : 'Kalender-Termine'; ?></div>
+                    <?php foreach ($waTypen as $waTyp): $waKey = $waQuelle . ':' . $waTyp; ?>
+                    <div class="input-group input-group-sm mb-1">
+                        <span class="input-group-text" style="min-width:110px"><?php echo htmlspecialchars($waTyp); ?></span>
+                        <input type="text" class="form-control" list="waGruppenNamen" name="wa_gruppen[<?php echo htmlspecialchars($waKey); ?>]" maxlength="60" placeholder="Standard-Gruppe"
+                               value="<?php echo htmlspecialchars((string)($waGruppenWerte[$waKey] ?? '')); ?>" aria-label="Gruppe für <?php echo htmlspecialchars($waTyp); ?>">
+                    </div>
+                    <?php endforeach; ?>
+                </div>
+                <?php endforeach; ?>
+            </div>
+
+            <h6 class="mt-3">Aushang zum Ausdrucken</h6>
+            <div class="row">
+                <div class="col-md-5 mb-3">
+                    <label for="wa_aushang_titel" class="form-label">Überschrift</label>
+                    <input type="text" class="form-control" id="wa_aushang_titel" name="wa_aushang_titel" maxlength="80" placeholder="<?php echo htmlspecialchars(WhatsApp::aushangTitel()); ?>" value="<?php echo htmlspecialchars((string)($settings['wa_aushang_titel'] ?? '')); ?>">
+                </div>
+                <div class="col-md-7 mb-3">
+                    <label for="wa_aushang_text" class="form-label">Text</label>
+                    <textarea class="form-control" id="wa_aushang_text" name="wa_aushang_text" rows="2" maxlength="400" placeholder="<?php echo htmlspecialchars(WhatsApp::aushangText()); ?>"><?php echo htmlspecialchars((string)($settings['wa_aushang_text'] ?? '')); ?></textarea>
+                </div>
+            </div>
+            <small class="text-muted">Leer = Vorschlag (grau). Drucken unter <a href="whatsapp.php">WhatsApp → Aushang</a>, sobald ein Einladungslink eingetragen ist.</small>
+        </div>
+    </div>
+
+    <?php
+    $tgAn = fn(string $k, string $vorgabe = '0') => ($settings[$k] ?? $vorgabe) === '1' ? 'checked' : '';
+    $tgListe = json_decode((string)($settings['tg_ziele'] ?? ''), true);
+    $tgListe = array_values(is_array($tgListe) ? $tgListe : []);
+    foreach ($tgListe as $tgI => $tgZ) {
+        // ältere Einträge ohne eigene Auswahl: so anzeigen, wie sie bisher wirken
+        $tgBisher = Telegram::ziel((string)($tgZ['name'] ?? ''));
+        if (!isset($tgZ['erinnerung']) || !is_array($tgZ['erinnerung'])) $tgListe[$tgI]['erinnerung'] = $tgBisher['erinnerung'] ?? [];
+        if (!isset($tgZ['einladung'])) $tgListe[$tgI]['einladung'] = ($settings['tg_einladung_in_text'] ?? '1') === '1';
+    }
+    $tgListe = array_pad($tgListe, max(count($tgListe) + 2, 3), ['name' => '', 'chat' => '', 'erinnerung' => [], 'einladung' => true]);
+    $tgArtNamen = ['ausrueckung' => 'Ausrückungen', 'kalender' => 'Kalender'];
+    $tgHatToken = ($settings['tg_bot_token'] ?? '') !== '';
+    ?>
+    <div class="card mb-3" id="telegram">
+        <div class="card-header">
+            <h5 class="mb-0"><i class="bi bi-telegram text-primary"></i> Telegram</h5>
+        </div>
+        <div class="card-body">
+            <p class="text-muted small">
+                Über einen eigenen Telegram-Bot sendet Syncopa Nachrichten <strong>direkt</strong> in euren Kanal bzw. eure Gruppe – ohne Kopieren, Erinnerungen auf Wunsch automatisch.
+                Einrichten: In Telegram <a href="https://t.me/BotFather" target="_blank" rel="noopener">@BotFather</a> öffnen → <code>/newbot</code> → Namen vergeben → den <strong>Token</strong> hier eintragen.
+                Dann den Bot im Kanal bzw. in der Gruppe als <strong>Administrator</strong> (mit „Nachrichten senden“) hinzufügen.
+            </p>
+            <div class="form-check form-switch mb-3">
+                <input class="form-check-input" type="checkbox" id="tg_aktiv" name="tg_aktiv" value="1" <?php echo $tgAn('tg_aktiv'); ?>>
+                <label class="form-check-label" for="tg_aktiv">Telegram verwenden</label>
+                <div class="text-muted small">Im Teilen-Fenster gibt es dann „An Telegram senden“. WhatsApp kann gleichzeitig eingeschaltet sein.</div>
+            </div>
+            <div class="row">
+                <div class="col-md-6 mb-3">
+                    <label for="tg_bot_token" class="form-label">Bot-Token</label>
+                    <div class="input-group">
+                        <input type="password" class="form-control" id="tg_bot_token" name="tg_bot_token" autocomplete="new-password" placeholder="<?php echo $tgHatToken ? '•••••••• gespeichert – leer lassen = unverändert' : '123456789:ABC…'; ?>">
+                        <button type="button" class="btn btn-outline-secondary" id="tgPruefen"><i class="bi bi-plug"></i> Prüfen</button>
+                    </div>
+                    <div class="small mt-1" id="tgPruefErgebnis"></div>
+                    <?php if ($tgHatToken): ?>
+                    <div class="form-check mt-1">
+                        <input class="form-check-input" type="checkbox" id="tg_token_loeschen" name="tg_token_loeschen" value="1">
+                        <label class="form-check-label small" for="tg_token_loeschen">Gespeicherten Token löschen</label>
+                    </div>
+                    <?php endif; ?>
+                    <small class="text-muted">Wird verschlüsselt gespeichert. Wer den Token hat, kann im Namen des Bots schreiben – nicht weitergeben.</small>
+                </div>
+                <div class="col-md-6 mb-3">
+                    <label for="tg_einladung" class="form-label">Einladungslink</label>
+                    <input type="url" class="form-control" id="tg_einladung" name="tg_einladung" placeholder="https://t.me/…" value="<?php echo htmlspecialchars((string)($settings['tg_einladung'] ?? '')); ?>">
+                    <small class="text-muted">Öffentlicher Kanal: <code>https://t.me/kanalname</code>, sonst den Einladungslink aus Telegram (Kanal-Info → Einladungslinks). Erscheint mit QR-Code auf dem Aushang und auf der Homepage. Leer = keine Einladung.</small>
+                </div>
+            </div>
+
+            <h6 class="mt-2">Kanäle und Gruppen</h6>
+            <p class="text-muted small mb-2">
+                Name (frei wählbar) und <strong>Chat-ID</strong>: bei öffentlichen Kanälen <code>@kanalname</code>, sonst eine Zahl wie <code>-1001234567890</code>.
+                Die Zahl findest du mit <em>Chats suchen</em>: Bot als Admin hinzufügen, dort eine Nachricht schreiben, dann hier klicken.
+                Je Eintrag: ob der Einladungslink ans Ende der Nachricht kommt, und für welche Termin-Arten er <strong>Erinnerungen</strong> bekommt
+                (automatisch bzw. im Dashboard). Für diese Termin-Arten wird er beim Teilen auch vorgeschlagen.
+            </p>
+            <div class="mb-2" id="tgZiele">
+                <?php foreach ($tgListe as $tgI => $tgZ): ?>
+                <div class="row g-2 mb-1">
+                    <div class="col-5 col-md-4"><input type="text" class="form-control form-control-sm" name="tg_ziele[<?php echo (int)$tgI; ?>][name]" maxlength="60" placeholder="z. B. Ankündigungen" value="<?php echo htmlspecialchars((string)($tgZ['name'] ?? '')); ?>" aria-label="Name"></div>
+                    <div class="col-5 col-md-6"><input type="text" class="form-control form-control-sm tg-chat" name="tg_ziele[<?php echo (int)$tgI; ?>][chat]" maxlength="40" placeholder="@kanalname oder -100…" value="<?php echo htmlspecialchars((string)($tgZ['chat'] ?? '')); ?>" aria-label="Chat-ID"></div>
+                    <div class="col-2"><button type="button" class="btn btn-sm btn-outline-secondary w-100 tg-test" title="Testnachricht senden"><i class="bi bi-send"></i><span class="d-none d-md-inline"> Test</span></button></div>
+                    <div class="col-12 d-flex flex-wrap align-items-start gap-3 small ps-md-3">
+                        <div class="form-check mb-0">
+                            <input class="form-check-input" type="checkbox" id="tg_ziel_<?php echo (int)$tgI; ?>_einladung" name="tg_ziele[<?php echo (int)$tgI; ?>][einladung]" value="1" <?php echo !empty($tgZ['einladung']) ? 'checked' : ''; ?>>
+                            <label class="form-check-label" for="tg_ziel_<?php echo (int)$tgI; ?>_einladung">Einladungslink anhängen</label>
+                        </div>
+                        <details class="tg-arten flex-grow-1">
+                            <summary>Erinnerungen für: <span class="tg-arten-anzeige text-muted"></span></summary>
+                            <div class="row g-1 mt-1">
+                                <?php foreach (WhatsApp::TYPEN as $tgQuelle => $tgTypen): ?>
+                                <div class="col-md-6">
+                                    <div class="fw-semibold"><?php echo htmlspecialchars($tgArtNamen[$tgQuelle] ?? $tgQuelle); ?></div>
+                                    <?php foreach ($tgTypen as $tgTyp): $tgArt = $tgQuelle . ':' . $tgTyp; ?>
+                                    <div class="form-check form-check-inline">
+                                        <input class="form-check-input tg-art" type="checkbox" id="tg_ziel_<?php echo (int)$tgI; ?>_<?php echo htmlspecialchars(md5($tgArt)); ?>" name="tg_ziele[<?php echo (int)$tgI; ?>][erinnerung][]" value="<?php echo htmlspecialchars($tgArt); ?>" <?php echo in_array($tgArt, (array)($tgZ['erinnerung'] ?? []), true) ? 'checked' : ''; ?>>
+                                        <label class="form-check-label" for="tg_ziel_<?php echo (int)$tgI; ?>_<?php echo htmlspecialchars(md5($tgArt)); ?>"><?php echo htmlspecialchars($tgTyp); ?></label>
+                                    </div>
+                                    <?php endforeach; ?>
+                                </div>
+                                <?php endforeach; ?>
+                            </div>
+                        </details>
+                    </div>
+                </div>
+                <?php endforeach; ?>
+            </div>
+            <button type="button" class="btn btn-sm btn-outline-secondary mb-2" id="tgChats"><i class="bi bi-search"></i> Chats suchen</button>
+            <div class="small mb-3" id="tgChatListe"></div>
+
+            <div class="row">
+                <div class="col-md-4 mb-3">
+                    <label for="tg_standardziel" class="form-label">Standard-Ziel</label>
+                    <input type="text" class="form-control" id="tg_standardziel" name="tg_standardziel" maxlength="60" placeholder="erster Eintrag" value="<?php echo htmlspecialchars((string)($settings['tg_standardziel'] ?? '')); ?>">
+                    <small class="text-muted">Vorschlag beim Teilen, wenn für die Termin-Art nichts angehakt ist, und für freie Nachrichten.</small>
+                </div>
+                <div class="col-md-8 mb-3">
+                    <div class="form-check form-switch mt-md-4">
+                        <input class="form-check-input" type="checkbox" id="tg_auto_erinnerung" name="tg_auto_erinnerung" value="1" <?php echo $tgAn('tg_auto_erinnerung'); ?>>
+                        <label class="form-check-label" for="tg_auto_erinnerung">Erinnerungen automatisch senden</label>
+                        <div class="text-muted small">Vorlauf wie bei WhatsApp („Erinnerung vorschlagen“). Gesendet wird ab
+                            <select class="form-select form-select-sm d-inline-block w-auto py-0" name="tg_erinnerung_stunde" aria-label="Uhrzeit">
+                                <?php $tgStunde = (int)($settings['tg_erinnerung_stunde'] ?? 18); for ($h = 0; $h < 24; $h++): ?>
+                                <option value="<?php echo $h; ?>" <?php echo $tgStunde === $h ? 'selected' : ''; ?>><?php echo sprintf('%02d:00', $h); ?></option>
+                                <?php endfor; ?>
+                            </select> Uhr an alle Kanäle bzw. Gruppen, bei denen die Termin-Art angehakt ist.
+                            Braucht einen Cron-Job auf dem Server: <code>*/15 * * * * php <?php echo htmlspecialchars(BASE_PATH); ?>/cron/messenger_erinnerungen.php</code></div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+    <script>
+    (function () {
+        function frage(daten) {
+            var f = new FormData();
+            Object.keys(daten).forEach(function (k) { f.append(k, daten[k]); });
+            f.append('token', document.getElementById('tg_bot_token').value.trim());
+            return fetch('api/telegram_einrichten.php', {method: 'POST', body: f, headers: {'Accept': 'application/json'}}).then(function (r) {
+                return r.text().then(function (t) {
+                    var j; try { j = JSON.parse(t); } catch (e) { j = null; }
+                    if (!j || typeof j !== 'object') j = {success: false};
+                    if (!j.success && !j.error) j.error = 'Unerwartete Antwort vom Server (HTTP ' + r.status + ').';
+                    return j;
+                });
+            });
+        }
+        // „Erinnerungen für: …“ – Auswahl kurz anzeigen
+        function artenAnzeigen(d) {
+            var an = [].filter.call(d.querySelectorAll('.tg-art'), function (c) { return c.checked; });
+            d.querySelector('.tg-arten-anzeige').textContent = !an.length ? 'keine' : (an.length === d.querySelectorAll('.tg-art').length ? 'alle Termin-Arten' : an.map(function (c) { return c.labels[0].textContent; }).join(', '));
+        }
+        document.querySelectorAll('#tgZiele .tg-arten').forEach(function (d) {
+            artenAnzeigen(d);
+            d.addEventListener('change', function () { artenAnzeigen(d); });
+        });
+        function zeige(el, ok, text) { el.className = 'small mt-1 ' + (ok ? 'text-success' : 'text-danger'); el.textContent = text; }
+        document.getElementById('tgPruefen').addEventListener('click', function () {
+            var el = document.getElementById('tgPruefErgebnis'); zeige(el, true, 'Prüfe …');
+            frage({aktion: 'pruefen'}).then(function (j) { zeige(el, j.success, j.success ? '✔ Verbunden mit Bot „' + j.name + '“ (@' + j.benutzername + ')' : j.error); })
+                .catch(function () { zeige(el, false, 'Keine Antwort.'); });
+        });
+        document.getElementById('tgChats').addEventListener('click', function () {
+            var el = document.getElementById('tgChatListe'); el.className = 'small mb-3 text-muted'; el.textContent = 'Suche …';
+            frage({aktion: 'chats'}).then(function (j) {
+                if (!j.success) { zeige(el, false, j.error); return; }
+                el.className = 'small mb-3';
+                el.textContent = '';
+                if (!j.chats.length) { el.textContent = 'Nichts gefunden. Bot als Administrator hinzufügen, im Kanal bzw. in der Gruppe eine Nachricht schreiben und nochmals suchen.'; return; }
+                j.chats.forEach(function (c) {
+                    var b = document.createElement('button');
+                    b.type = 'button'; b.className = 'btn btn-sm btn-outline-primary me-1 mb-1';
+                    b.textContent = c.art + ': ' + (c.name || c.chat) + ' (' + c.chat + ') übernehmen';
+                    b.addEventListener('click', function () {
+                        var zeile = [].find.call(document.querySelectorAll('#tgZiele .row'), function (r) { return !r.querySelector('.tg-chat').value.trim(); });
+                        if (!zeile) { showToast('Keine freie Zeile – bitte zuerst speichern.', 'warning'); return; }
+                        var name = zeile.querySelector('input[name$="[name]"]');
+                        if (!name.value.trim()) name.value = c.name || c.chat;
+                        zeile.querySelector('.tg-chat').value = c.chat;
+                        showToast('Übernommen – zum Speichern unten auf „Speichern“.', 'success');
+                    });
+                    el.appendChild(b);
+                });
+            }).catch(function () { zeige(el, false, 'Keine Antwort.'); });
+        });
+        document.getElementById('tgZiele').addEventListener('click', function (e) {
+            var k = e.target.closest('.tg-test'); if (!k) return;
+            var chat = k.closest('.row').querySelector('.tg-chat').value.trim();
+            if (!chat) { showToast('Zuerst die Chat-ID eintragen.', 'warning'); return; }
+            k.disabled = true;
+            frage({aktion: 'test', chat: chat}).then(function (j) { showToast(j.success ? 'Testnachricht gesendet – in Telegram nachsehen.' : j.error, j.success ? 'success' : 'danger'); })
+                .catch(function () { showToast('Keine Antwort.', 'danger'); }).finally(function () { k.disabled = false; });
+        });
+    })();
+    </script>
+
     <div class="card mb-3">
         <div class="card-header">
             <h5 class="mb-0">E-Mail Einstellungen</h5>
@@ -700,12 +1083,19 @@ include 'includes/header.php';
         </div>
     </div>
     
-    <div class="d-flex justify-content-end">
-        <button type="submit" name="submit" class="btn btn-primary btn-lg">
+    <div class="einst-speichern d-flex justify-content-end">
+        <button type="submit" name="submit" class="btn btn-primary btn-lg shadow">
             <i class="bi bi-save"></i> Einstellungen speichern
         </button>
     </div>
 </form>
+<style>
+    /* Speichern immer sichtbar: klebt am unteren Rand, solange das Formular im Bild ist */
+    .einst-speichern { position: sticky; bottom: 0; z-index: 1020; padding: .75rem 0; margin-top: 1rem;
+        background: linear-gradient(to bottom, transparent, var(--bg-body, var(--bs-body-bg)) 35%); pointer-events: none; }
+    .einst-speichern .btn { pointer-events: auto; }
+    .tg-arten summary { cursor: pointer; }
+</style>
 
 <form method="POST" id="spiel-zuruecksetzen" class="d-none">
     <input type="hidden" name="aktion" value="spiel_zuruecksetzen">

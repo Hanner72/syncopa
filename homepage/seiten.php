@@ -172,6 +172,24 @@ function seite_kalender_hilfe(): void
     ]);
 }
 
+/** Einladung zur WhatsApp-Community und/oder zu Telegram (Links und QR-Codes aus den Einstellungen; ohne Link: 404) */
+function seite_whatsapp(): void
+{
+    $einladungen = WhatsApp::homepageEinladungen();
+    if (!$einladungen) {
+        not_found();
+    }
+    foreach ($einladungen as &$e) {
+        $e['qr'] = QrCode::svg($e['link'], $e['dienst'] === 'telegram' ? 'QR-Code zu Telegram' : 'QR-Code zur WhatsApp-Community');
+    }
+    unset($e);
+    view('whatsapp', [
+        'title' => 'Infos per ' . WhatsApp::homepageEinladungName(),
+        'einladungen' => $einladungen,
+        'nav' => 'termine',
+    ]);
+}
+
 function seite_galerien(): void
 {
     $year = isset($_GET['jahr']) ? (int)$_GET['jahr'] : null;

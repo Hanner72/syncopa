@@ -61,6 +61,9 @@ include 'includes/header.php';
                     <i class="bi bi-trash"></i> Löschen
                 </a>
                 <?php endif; ?>
+                <?php if (WhatsApp::darfTeilen()): ?>
+                <button type="button" id="eventWhatsapp" class="btn btn-success" style="display:none;"><i class="bi <?php echo WhatsApp::dienstIcon(); ?>"></i> <?php echo htmlspecialchars(WhatsApp::dienstName()); ?></button>
+                <?php endif; ?>
                 <a href="#" id="eventDetailsLink" class="btn btn-info">
                     <i class="bi bi-info-circle"></i> Details
                 </a>
@@ -321,6 +324,17 @@ document.addEventListener('DOMContentLoaded', function() {
                 if (deleteLink) deleteLink.style.display = 'none';
             }
             
+            // WhatsApp: Ausrückungen und Kalender-Termine teilen
+            const waKnopf = document.getElementById('eventWhatsapp');
+            if (waKnopf) {
+                const waQuelle = isAusrueckung ? 'ausrueckung' : (isTermin ? 'kalender' : null);
+                waKnopf.style.display = waQuelle ? '' : 'none';
+                waKnopf.onclick = function () {
+                    bootstrap.Modal.getOrCreateInstance(document.getElementById('eventModal')).hide();
+                    whatsappTeilen({quelle: waQuelle, id: event.id.replace(isAusrueckung ? 'ausrueckung_' : 'termin_', '')});
+                };
+            }
+
             const modal = new bootstrap.Modal(document.getElementById('eventModal'));
             modal.show();
         },
@@ -477,3 +491,4 @@ document.addEventListener('DOMContentLoaded', function() {
 </script>
 
 <?php include 'includes/footer.php'; ?>
+<?php include 'includes/whatsapp_teilen.php'; ?>

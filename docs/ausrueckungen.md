@@ -197,6 +197,14 @@ Es kann zwischen 1. "Ausrückungen abonnieren" und 2. "Ausrückungen + Termine" 
 **Datei:** `kalender_vorschau.php`
 
 Die Vorschau zeigt eine Liste aller zukünftigen Ausrückungen, die im iCal-Export enthalten sind – praktisch, um vor dem Abonnieren zu prüfen, ob alle erwarteten Termine dabei sind.
+## In WhatsApp oder Telegram teilen
+
+Mit dem Knopf **WhatsApp** (bzw. **Telegram** oder **WhatsApp & Telegram**, je nach Einstellung) in der Detailansicht erstellt Syncopa eine fertige Nachricht: Ankündigung, Erinnerung, Änderung oder Absage.
+- **WhatsApp:** Syncopa öffnet WhatsApp damit, gesendet wird in der Community bzw. Gruppe von Hand.
+- **Telegram:** Der Bot des Vereins sendet die Nachricht direkt.
+
+Details unter [WhatsApp](whatsapp.md) und [Telegram](telegram.md).
+
 ## Gespielte Stücke eintragen
 
 Bei der Ausrückung unter **Programm → Stücke eintragen** (auch am Handy): Stück suchen und antippen. Gespeichert wird sofort. Mit **+** und **−** stellst du ein, wie oft es gespielt wurde. **Gespielt** zeigt nur die gewählten Stücke.

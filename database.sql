@@ -1112,6 +1112,20 @@ CREATE TABLE IF NOT EXISTS `fest_kassazaehlungen` (
   FOREIGN KEY (`station_id`) REFERENCES `fest_stationen`(`id`) ON DELETE SET NULL
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
+CREATE TABLE IF NOT EXISTS `whatsapp_geteilt` (
+  `id`          INT AUTO_INCREMENT PRIMARY KEY,
+  `dienst`      VARCHAR(10) NOT NULL DEFAULT 'whatsapp',
+  `quelle`      ENUM('ausrueckung','kalender','frei') NOT NULL,
+  `quelle_id`   INT NULL,
+  `anlass`      VARCHAR(20) NOT NULL,
+  `gruppe`      VARCHAR(60) NULL,
+  `text`        MEDIUMTEXT NULL,
+  `benutzer_id` INT NULL,
+  `geteilt_am`  DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  KEY `idx_quelle` (`quelle`, `quelle_id`),
+  KEY `idx_geteilt` (`geteilt_am`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
 CREATE TABLE IF NOT EXISTS `benutzer_rollen` (
   `benutzer_id` INT NOT NULL,
   `rolle_id`    INT NOT NULL,

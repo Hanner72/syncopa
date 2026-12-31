@@ -40,6 +40,7 @@ route('GET', '/', 'seite_start');
 route('GET', '/termine', 'seite_termine');
 route('GET', '/termine.ics', 'seite_termine_ics');
 route('GET', '/kalender', 'seite_kalender_hilfe');
+route('GET', '/whatsapp', 'seite_whatsapp');
 route('GET', '/app', 'seite_app');
 route('GET', '/manifest.webmanifest', 'seite_manifest');
 route('GET', '/app-icon/{name}', 'seite_app_icon');

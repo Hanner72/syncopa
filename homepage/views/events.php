@@ -2,7 +2,8 @@
 <?= render('partials/page-head', [
     'eyebrow' => $year ? 'Archiv' : 'Kalender',
     'heading' => $year ? "Termine $year" : 'Termine',
-    'lead' => 'Auftritte, Konzerte und Feste. <a href="' . url('kalender') . '">Termine am Handy oder PC abonnieren</a>',
+    'lead' => 'Auftritte, Konzerte und Feste. <a href="' . url('kalender') . '">Termine am Handy oder PC abonnieren</a>'
+        . (WhatsApp::homepageEinladungen() ? ' · <a href="' . url('whatsapp') . '">Nichts verpassen: Infos per ' . e(WhatsApp::homepageEinladungName()) . '</a>' : ''),
 ]) ?>
 
 <section class="section section-tight">

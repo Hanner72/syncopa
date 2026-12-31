@@ -157,6 +157,38 @@ include 'includes/header.php';
 </div>
 <?php endif; ?>
 
+<?php
+// Fällige Erinnerungen je Dienst; Telegram nur, wenn sie nicht ohnehin automatisch gesendet werden
+$waFaellig = [];
+if (WhatsApp::darfTeilen()) {
+    foreach (WhatsApp::dienste() as $waDienst) {
+        if ($waDienst === 'telegram' && Telegram::autoErinnerung()) continue;
+        $waFaellig = array_merge($waFaellig, WhatsApp::faelligeErinnerungen($waDienst));
+    }
+    usort($waFaellig, fn($x, $y) => strcmp($x['start_datum'], $y['start_datum']));
+}
+$waZweiDienste = count(WhatsApp::dienste()) === 2;
+if ($waFaellig): ?>
+<!-- WhatsApp/Telegram: fällige Erinnerungen -->
+<div class="card border-success mb-4" id="waErinnerungen">
+    <div class="card-header d-flex flex-wrap justify-content-between align-items-center gap-2">
+        <span><i class="bi <?php echo WhatsApp::dienstIcon(); ?> text-success me-2"></i>Erinnerungen fällig</span>
+        <a href="whatsapp.php" class="btn btn-sm btn-outline-success"><?php echo htmlspecialchars(WhatsApp::dienstName()); ?></a>
+    </div>
+    <ul class="list-group list-group-flush">
+        <?php foreach ($waFaellig as $wf): ?>
+        <li class="list-group-item d-flex flex-wrap justify-content-between align-items-center gap-2" data-wa-zeile="<?php echo htmlspecialchars($wf['quelle'] . ':' . (int)$wf['id'] . ':' . $wf['dienst']); ?>">
+            <span><strong><?php echo htmlspecialchars($wf['titel']); ?></strong>
+                <span class="text-muted small ms-1"><?php echo htmlspecialchars(format_date_german($wf['start_datum'], 'EEE, d. MMMM') . ', ' . date('H:i', strtotime($wf['start_datum']))); ?> Uhr</span></span>
+            <button type="button" class="btn btn-sm btn-success" data-whatsapp-quelle="<?php echo htmlspecialchars($wf['quelle']); ?>" data-whatsapp-id="<?php echo (int)$wf['id']; ?>" data-whatsapp-anlass="erinnerung" data-whatsapp-dienst="<?php echo htmlspecialchars($wf['dienst']); ?>">
+                <i class="bi <?php echo $wf['dienst'] === 'telegram' ? 'bi-telegram' : 'bi-whatsapp'; ?>"></i> Erinnerung <?php echo $waZweiDienste ? ($wf['dienst'] === 'telegram' ? 'in Telegram' : 'in WhatsApp') : 'teilen'; ?>
+            </button>
+        </li>
+        <?php endforeach; ?>
+    </ul>
+</div>
+<?php endif; ?>
+
 <!-- Statistik-Karten -->
 <div class="row mb-4">
     <div class="col-6 col-md-3 mb-3">
@@ -445,6 +477,17 @@ include 'includes/header.php';
 <?php endif; ?>
 
 <?php include 'includes/footer.php'; ?>
+<?php include 'includes/whatsapp_teilen.php'; ?>
+<script>
+// Erledigte Erinnerung aus der Liste nehmen
+document.addEventListener('whatsapp:geteilt', function (e) {
+    if (e.detail.anlass !== 'erinnerung' && e.detail.anlass !== 'absage') return;
+    var z = document.querySelector('[data-wa-zeile="' + e.detail.quelle + ':' + e.detail.id + ':' + (e.detail.dienst || 'whatsapp') + '"]');
+    if (!z) return;
+    var liste = z.parentNode; z.remove();
+    if (!liste.children.length) document.getElementById('waErinnerungen').remove();
+});
+</script>
 
 <script>
 // Chart nach DOM-Load initialisieren
