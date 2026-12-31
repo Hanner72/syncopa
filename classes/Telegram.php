@@ -76,6 +76,11 @@ class Telegram {
                 'chat' => $chat,
                 'erinnerung' => isset($z['erinnerung']) && is_array($z['erinnerung']) ? array_values(array_intersect(self::arten(), $z['erinnerung'])) : null,
                 'einladung' => isset($z['einladung']) ? !empty($z['einladung']) : self::wert('tg_einladung_in_text', '1') === '1',
+                // Einladungslink je Ziel; ältere Einträge: der frühere gemeinsame Link (auf der Homepage nur beim ersten)
+                'link' => array_key_exists('link', $z) ? (self::linkGueltig((string)$z['link']) ? trim((string)$z['link']) : null) : self::alterLink(),
+                'homepage' => array_key_exists('link', $z) ? !empty($z['homepage']) : ($liste === [] && self::alterLink() !== null),
+                'abstimmen' => !empty($z['abstimmen']),
+                'infolink' => array_key_exists('infolink', $z) ? !empty($z['infolink']) : WhatsApp::infolinkVorgabe(),
             ];
         }
         $liste = array_values($liste);
@@ -127,27 +132,34 @@ class Telegram {
         return $gruppe !== '' && ($z = self::ziel($gruppe)) ? $z['name'] : self::standardziel();
     }
 
-    /** Zeile mit dem Einladungslink, wie sie ans Ende der Nachricht kommt ('' ohne Link) */
-    public static function einladungZeile(): string {
-        $l = self::einladungslink();
-        return $l ? "\n\n👥 Freunde auch informieren? Hier beitreten: " . $l : '';
+    /** Zeile mit dem Einladungslink eines Ziels, wie sie ans Ende der Nachricht kommt ('' ohne Link) */
+    public static function einladungZeile(array $ziel): string {
+        return !empty($ziel['link']) ? "\n\n👥 Freunde auch informieren? Hier beitreten: " . $ziel['link'] : '';
     }
 
-    /** Text für ein Ziel: Einladungslink anhängen, wenn dort eingeschaltet */
-    public static function textFuer(string $text, array $ziel): string {
-        $zeile = self::einladungZeile();
+    /** Text für ein Ziel: Link zur Termin-Seite, Abstimm-Link und Einladungslink – je nachdem, was beim Ziel eingeschaltet ist */
+    public static function textFuer(string $text, array $ziel, string $abstimmZeile = '', string $infoZeile = ''): string {
+        if (!empty($ziel['infolink'])) $text = WhatsApp::mitZeile($text, $infoZeile);
+        if (!empty($ziel['abstimmen'])) $text = WhatsApp::mitZeile($text, $abstimmZeile);
         $text = rtrim($text);
-        if ($zeile === '' || empty($ziel['einladung']) || str_contains($text, (string)self::einladungslink())) return $text;
-        return $text . $zeile;
+        if (empty($ziel['einladung']) || empty($ziel['link']) || str_contains($text, $ziel['link'])) return $text;
+        return $text . self::einladungZeile($ziel);
     }
 
-    public static function einladungslink(): ?string {
+    /** Ziele mit Einladungslink, die auf der Homepage (und dem Aushang) erscheinen sollen */
+    public static function homepageZiele(): array {
+        return array_values(array_filter(self::ziele(), fn($z) => $z['homepage'] && $z['link']));
+    }
+
+    /** Früherer gemeinsamer Einladungslink (Einstellung tg_einladung, vor 2.46) */
+    private static function alterLink(): ?string {
         $l = trim(self::wert('tg_einladung'));
         return preg_match(self::EINLADUNG_MUSTER, $l) ? $l : null;
     }
 
-    public static function einladungGueltig(string $link): bool { return $link === '' || (bool)preg_match(self::EINLADUNG_MUSTER, trim($link)); }
+    public static function linkGueltig(string $link): bool { return (bool)preg_match(self::EINLADUNG_MUSTER, trim($link)); }
 
+    public static function einladungGueltig(string $link): bool { return $link === '' || self::linkGueltig($link); }
 
     /** Erinnerungen automatisch senden (cron/messenger_erinnerungen.php) */
     public static function autoErinnerung(): bool { return self::wert('tg_auto_erinnerung', '0') === '1'; }

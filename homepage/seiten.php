@@ -180,7 +180,7 @@ function seite_whatsapp(): void
         not_found();
     }
     foreach ($einladungen as &$e) {
-        $e['qr'] = QrCode::svg($e['link'], $e['dienst'] === 'telegram' ? 'QR-Code zu Telegram' : 'QR-Code zur WhatsApp-Community');
+        $e['qr'] = QrCode::svg($e['link'], 'QR-Code: ' . WhatsApp::einladungTitel($e));
     }
     unset($e);
     view('whatsapp', [

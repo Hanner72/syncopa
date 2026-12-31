@@ -78,11 +78,12 @@ class WhatsApp {
                 $name = trim((string)($g['name'] ?? ''));
                 if ($name === '' || isset($liste[mb_strtolower($name)])) continue;
                 $link = trim((string)($g['link'] ?? ''));
-                $liste[mb_strtolower($name)] = ['name' => $name, 'link' => preg_match(self::EINLADUNG_MUSTER, $link) ? $link : null];
+                $liste[mb_strtolower($name)] = ['name' => $name, 'link' => preg_match(self::EINLADUNG_MUSTER, $link) ? $link : null, 'homepage' => !empty($g['homepage']), 'abstimmen' => !empty($g['abstimmen']),
+                    'infolink' => array_key_exists('infolink', $g) ? !empty($g['infolink']) : self::infolinkVorgabe()];
             }
         }
         foreach (array_merge([self::standardgruppe()], array_values(self::gruppen())) as $name) {
-            if (!isset($liste[mb_strtolower($name)])) $liste[mb_strtolower($name)] = ['name' => $name, 'link' => null];
+            if (!isset($liste[mb_strtolower($name)])) $liste[mb_strtolower($name)] = ['name' => $name, 'link' => null, 'homepage' => false, 'abstimmen' => false, 'infolink' => self::infolinkVorgabe()];
         }
         $standard = mb_strtolower(self::standardgruppe());
         if (empty($liste[$standard]['link']) && ($community = self::einladungslink())) {
@@ -149,17 +150,47 @@ class WhatsApp {
         return count($d) === 2 ? 'bi-send' : (($d[0] ?? '') === 'telegram' ? 'bi-telegram' : 'bi-whatsapp');
     }
 
-    /** Einladungen für die Homepage: [['dienst' => 'whatsapp'|'telegram', 'link' => …], …] – nur eingeschaltete Dienste */
-    public static function homepageEinladungen(): array {
+    /** Community-Link auf der Homepage zeigen (Einstellung, Standard ja) */
+    public static function communityAufHomepage(): bool { return self::wert('wa_einladung_homepage', '1') === '1'; }
+
+    /**
+     * Alle Einladungen mit Link: [['dienst' => 'whatsapp'|'telegram', 'art' => 'community'|'gruppe'|'telegram', 'name' => …, 'link' => …, 'homepage' => bool], …]
+     * WhatsApp: Community und Gruppen mit eigenem Gruppenlink; Telegram: Kanäle/Gruppen mit Einladungslink. Nur eingeschaltete Dienste.
+     */
+    public static function einladungen(): array {
         $e = [];
-        if (self::aktiv() && ($l = self::einladungslink())) $e[] = ['dienst' => 'whatsapp', 'link' => $l];
-        if (Telegram::aktiv() && ($l = Telegram::einladungslink())) $e[] = ['dienst' => 'telegram', 'link' => $l];
+        if (self::aktiv()) {
+            if ($l = self::einladungslink()) $e[] = ['dienst' => 'whatsapp', 'art' => 'community', 'name' => 'Community', 'link' => $l, 'homepage' => self::communityAufHomepage()];
+            foreach (self::gruppenListe() as $g) {
+                if (empty($g['link']) || !empty($g['community'])) continue;
+                $e[] = ['dienst' => 'whatsapp', 'art' => 'gruppe', 'name' => $g['name'], 'link' => $g['link'], 'homepage' => !empty($g['homepage'])];
+            }
+        }
+        if (Telegram::aktiv()) {
+            foreach (Telegram::ziele() as $z) {
+                if ($z['link']) $e[] = ['dienst' => 'telegram', 'art' => 'telegram', 'name' => $z['name'], 'link' => $z['link'], 'homepage' => $z['homepage']];
+            }
+        }
         return $e;
     }
 
-    /** „Infos per WhatsApp“, „… per Telegram“ oder „… per WhatsApp & Telegram“ (Homepage) */
+    /** Einladungen für die Homepage und den Aushang: nur die mit Häkchen „auf der Homepage zeigen“ */
+    public static function homepageEinladungen(): array {
+        return array_values(array_filter(self::einladungen(), fn($e) => $e['homepage']));
+    }
+
+    /** „WhatsApp“, „Telegram“ oder „WhatsApp & Telegram“ (Homepage: „Infos per …“) */
     public static function homepageEinladungName(): string {
-        return implode(' & ', array_map(fn($e) => $e['dienst'] === 'telegram' ? 'Telegram' : 'WhatsApp', self::homepageEinladungen()));
+        return implode(' & ', array_unique(array_map(fn($e) => $e['dienst'] === 'telegram' ? 'Telegram' : 'WhatsApp', self::homepageEinladungen())));
+    }
+
+    /** Bezeichnung einer Einladung, z. B. „WhatsApp-Community“, „WhatsApp-Gruppe Aktive Musiker“, „Telegram: Infos“ */
+    public static function einladungTitel(array $e): string {
+        return match ($e['art']) {
+            'community' => 'WhatsApp-Community',
+            'gruppe' => 'WhatsApp-Gruppe „' . $e['name'] . '“',
+            default => 'Telegram „' . $e['name'] . '“',
+        };
     }
 
     // ------------------------------------------------------------------ Texte
@@ -195,7 +226,7 @@ class WhatsApp {
             if ($beschreibung !== '') { $zeilen[] = ''; $zeilen[] = $beschreibung; }
         }
 
-        if ($link = self::terminLink($quelle, $t)) { $zeilen[] = ''; $zeilen[] = 'ℹ️ Mehr Infos: ' . $link; }
+        // Link zur Termin-Seite und Abstimm-Link kommen je Gruppe/Ziel dazu (infoZeile/abstimmZeile, mitZeile)
         return self::abschliessen($zeilen, $dienst);
     }
 
@@ -266,9 +297,45 @@ class WhatsApp {
         return MailFreigabe::istOeffentlich($url) ? $url : '';
     }
 
+    /**
+     * Link zum Abstimmen (Zu-/Absagen) einer Ausrückung in Syncopa – nur für kommende, nicht abgesagte Ausrückungen
+     * und nur, wenn Syncopa von außen erreichbar ist (Adresse wie bei Download-Links: Einstellung bzw. BASE_URL).
+     * Wer nicht angemeldet ist, kommt nach der Anmeldung direkt dorthin.
+     */
+    public static function abstimmLink(string $quelle, array $t): string {
+        if ($quelle !== 'ausrueckung' || empty($t['id']) || ($t['status'] ?? '') === 'abgesagt') return '';
+        if (strtotime((string)(($t['ende_datum'] ?? '') ?: ($t['start_datum'] ?? ''))) < strtotime('today')) return '';
+        $basis = MailFreigabe::basisAdresse();
+        return MailFreigabe::istOeffentlich($basis) ? $basis . '/ausrueckung_detail.php?id=' . (int)$t['id'] : '';
+    }
+
+    /** Zeile mit dem Abstimm-Link ('' ohne Link) */
+    public static function abstimmZeile(string $quelle, array $t): string {
+        $l = self::abstimmLink($quelle, $t);
+        return $l !== '' ? '🗳️ *Bitte zu- oder absagen:* ' . $l : '';
+    }
+
+    /** Zeile mit dem Link zur Termin-Seite der Homepage ('' ohne Link) */
+    public static function infoZeile(string $quelle, array $t): string {
+        $l = self::terminLink($quelle, $t);
+        return $l !== '' ? 'ℹ️ Mehr Infos: ' . $l : '';
+    }
+
+    /** Vorgabe „Link zur Termin-Seite“ für Gruppen/Ziele ohne eigene Auswahl (früherer gemeinsamer Schalter, Standard ja) */
+    public static function infolinkVorgabe(): bool { return self::wert('wa_homepage_link', '1') === '1'; }
+
+    /** Zeile (Termin-Seite, Abstimm-Link) vor dem Gruß (bzw. am Ende) einfügen – gleiche Regel wie im Teilen-Fenster */
+    public static function mitZeile(string $text, string $zeile): string {
+        $text = rtrim($text);
+        if ($zeile === '' || str_contains($text, $zeile)) return $text;
+        $sig = self::signatur();
+        $pos = $sig !== '' ? mb_strrpos($text, "\n\n" . $sig) : false;
+        return $pos !== false ? mb_substr($text, 0, $pos) . "\n\n" . $zeile . mb_substr($text, $pos) : $text . "\n\n" . $zeile;
+    }
+
     /** Link zur Termin-Seite der Homepage (nur Termine mit „auf der Homepage“) */
     public static function terminLink(string $quelle, array $t): string {
-        if (self::wert('wa_homepage_link', '1') !== '1' || empty($t['homepage'])) return '';
+        if (empty($t['homepage'])) return '';
         $basis = self::homepageBasis();
         if ($basis === '') return '';
         $kennung = ($quelle === 'kalender' ? 'k' : 'a') . (int)$t['id'];
@@ -278,7 +345,7 @@ class WhatsApp {
     /** Seite der Homepage mit Einladung (/whatsapp) oder '' */
     public static function homepageEinladungsseite(): string {
         $basis = self::homepageBasis();
-        return $basis !== '' && self::einladungslink() ? $basis . 'index.php/whatsapp' : '';
+        return $basis !== '' && self::homepageEinladungen() ? $basis . 'index.php/whatsapp' : '';
     }
 
     public static function teilenUrl(string $text): string { return 'https://wa.me/?text=' . rawurlencode($text); }
@@ -354,6 +421,9 @@ class WhatsApp {
             'texte_tg' => $texteTg ?: null,
             'ziel_tg' => Telegram::bereit() ? Telegram::zielFuer($quelle, (string)($t['typ'] ?? '')) : '',
             'erinnerung_tg' => Telegram::bereit() ? array_column(Telegram::erinnerungZiele($quelle, (string)($t['typ'] ?? '')), 'name') : [],
+            'abstimm_zeile' => self::abstimmZeile($quelle, $t),
+            'info_zeile' => self::infoZeile($quelle, $t),
+            'signatur' => self::signatur(),
             'anlass' => ($t['status'] ?? '') === 'abgesagt' ? 'absage' : ($geteilt ? 'erinnerung' : 'ankuendigung'),
             'gruppe' => self::zielgruppe($quelle, (string)($t['typ'] ?? '')),
             'geteilt' => array_map(fn($g) => ['dienst' => (string)($g['dienst'] ?? 'whatsapp'), 'anlass' => self::ANLAESSE[$g['anlass']] ?? 'Nachricht', 'gruppe' => (string)($g['gruppe'] ?? ''), 'am' => date('d.m.Y H:i', strtotime($g['geteilt_am'])), 'von' => (string)$g['benutzername']], $geteilt),

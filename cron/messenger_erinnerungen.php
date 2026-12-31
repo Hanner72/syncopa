@@ -32,7 +32,7 @@ foreach (WhatsApp::faelligeErinnerungen('telegram') as $f) {
     $text = WhatsApp::text($f['quelle'], $termin, 'erinnerung', 'telegram');
     // An jedes Ziel, das diese Termin-Art bekommt (Einstellungen → Telegram → „Erinnerungen für“)
     foreach (Telegram::erinnerungZiele($f['quelle'], (string)($termin['typ'] ?? '')) as $ziel) {
-        $zielText = Telegram::textFuer($text, $ziel);
+        $zielText = Telegram::textFuer($text, $ziel, WhatsApp::abstimmZeile($f['quelle'], $termin), WhatsApp::infoZeile($f['quelle'], $termin));
         try {
             Telegram::senden($ziel['chat'], $zielText);
             WhatsApp::vermerken($f['quelle'], (int)$f['id'], 'erinnerung', $zielText, $ziel['name'], 'telegram');

@@ -1,5 +1,23 @@
 # Changelog
 
+## [2.46.0]
+
+### Hinzugefügt
+
+- Telegram: Eigener Einladungslink mit QR-Code je Kanal bzw. Gruppe; „Einladungslink anhängen“ hängt den Link des gewählten Ziels an
+- WhatsApp & Telegram: Je Einladung (Community, WhatsApp-Gruppe, Telegram-Kanal/-Gruppe) wählbar, ob sie auf der Homepage und dem Aushang erscheint; Karte „Einladungen“ mit allen QR-Codes
+- Abstimm-Link für Musikanten: Bei Ausrückungen kommt der Link zum Zu- oder Absagen in Syncopa in die Nachricht – je Gruppe bzw. Ziel einstellbar, im Teilen-Fenster per Knopf, auch in automatischen Telegram-Erinnerungen
+- Link zur Termin-Seite der Homepage je Gruppe bzw. Ziel einstellbar und im Teilen-Fenster per Knopf ein- und ausschaltbar
+
+### Geändert
+
+- Nach der Anmeldung (auch mit Google) geht es zur zuvor aufgerufenen Seite, z. B. zur Ausrückung aus dem Abstimm-Link
+- Telegram: Das gemeinsame Feld „Einladungslink“ und der Schalter „Link zur Homepage einfügen“ sind durch die Auswahl je Gruppe bzw. Ziel ersetzt (bisherige Werte werden übernommen)
+
+### Bugs
+
+- Einstellungen → Telegram: „Chats suchen → übernehmen“ scheiterte an der Termin-Arten-Liste
+
 ## [2.45.0]
 
 ### Hinzugefügt
