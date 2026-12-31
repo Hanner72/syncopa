@@ -1,5 +1,5 @@
 <?php
-// api/homepage_galerie.php – Bilder einer Homepage-Galerie: hochladen, sortieren, Titelbild, Beschriftung, Bildausschnitt, löschen
+// api/homepage_galerie.php – Bilder einer Homepage-Galerie: hochladen, sortieren, Titelbild (Galerie bzw. Startseite), Beschriftung, Bildausschnitt, löschen
 require_once '../config.php';
 require_once '../includes.php';
 
@@ -47,6 +47,12 @@ try {
             if (!$bild) throw new RuntimeException('Kein Bild gewählt.');
             $db->execute("UPDATE hp_galerien SET titelbild_id = ? WHERE id = ?", [$bildId, $galerieId]);
             $antwort(['success' => true]);
+        case 'startbild':
+            // Titelbild der Startseite festlegen bzw. (nochmal geklickt) wieder auf automatisch
+            if (!$bild) throw new RuntimeException('Kein Bild gewählt.');
+            $an = (int)Homepage::wert('hp_startbild') !== $bildId;
+            Homepage::speichern(['hp_startbild' => $an ? (string)$bildId : '']);
+            $antwort(['success' => true, 'startbild' => $an]);
         case 'beschriftung':
             if (!$bild) throw new RuntimeException('Kein Bild gewählt.');
             $db->execute("UPDATE hp_galerie_bilder SET beschriftung = ? WHERE id = ?", [mb_substr(trim((string)($_POST['text'] ?? '')), 0, 500) ?: null, $bildId]);
@@ -61,6 +67,7 @@ try {
             if (!$bild) throw new RuntimeException('Kein Bild gewählt.');
             $db->execute("DELETE FROM hp_galerie_bilder WHERE id = ?", [$bildId]);
             $db->execute("UPDATE hp_galerien SET titelbild_id = NULL WHERE id = ? AND titelbild_id = ?", [$galerieId, $bildId]);
+            if ((int)Homepage::wert('hp_startbild') === $bildId) Homepage::speichern(['hp_startbild' => '']);
             HomepageInhalte::dateiLoeschen($bild['datei']);
             HomepageInhalte::dateiLoeschen($bild['vorschau']);
             $antwort(['success' => true]);

@@ -31,6 +31,22 @@ function hp_active_members(): int
     return (int)qv("SELECT COUNT(*) FROM mitglieder WHERE mitgliedsart_code IN (SELECT code FROM mitgliedsarten WHERE aktiv = 1 AND gast = 0)");
 }
 
+/**
+ * Titelbild der Startseite: das in Syncopa festgelegte Bild (Galerien → 🏠), solange es existiert und seine
+ * Galerie veröffentlicht ist – sonst das Titelbild der neuesten Galerie.
+ */
+function hp_startbild(array $galleries): ?array
+{
+    $id = (int)Homepage::wert('hp_startbild');
+    if ($id > 0) {
+        $b = q1("SELECT g.slug, g.titel AS title, g.jahr AS year, b.datei AS cover_big, b.fokus_x AS cover_fx, b.fokus_y AS cover_fy
+                 FROM hp_galerie_bilder b JOIN hp_galerien g ON g.id = b.galerie_id
+                 WHERE b.id = ? AND g.veroeffentlicht = 1", [$id]);
+        if ($b) return $b;
+    }
+    return $galleries[0] ?? null;
+}
+
 function seite_start(): void
 {
     $galleries = galleries_with_cover('1=1', [], 'LIMIT 7');
@@ -38,7 +54,7 @@ function seite_start(): void
         'title' => '',
         'events' => HomepageTermine::kommende(4),
         'welcome' => hp_page('willkommen'),
-        'hero' => $galleries[0] ?? null,
+        'hero' => hp_startbild($galleries),
         'galleries' => array_slice($galleries, 0, 6),
         'video' => q1('SELECT titel AS title, youtube_id, beschreibung AS description FROM hp_videos ORDER BY sortierung DESC, id DESC LIMIT 1'),
         'stats' => [

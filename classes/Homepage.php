@@ -14,6 +14,7 @@ class Homepage {
         'hp_name'           => '',   // großer Name, z. B. „Palfau“
         'hp_kurzname'       => '',   // für die App am Handy, z. B. „MV Palfau“
         'hp_leitspruch'     => '',
+        'hp_startbild'      => '',   // Titelbild der Startseite: Bild-ID aus einer Galerie (leer = neueste Galerie)
         'hp_unterzeile'     => '',   // über der Überschrift auf der Startseite, z. B. „Seit 1896 · Palfau, Steiermark“
         'hp_gruendung'      => '',
         'hp_adresse'        => '',
