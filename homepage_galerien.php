@@ -28,6 +28,12 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             exit;
         }
         if (!$darfSchreiben) throw new RuntimeException('Keine Berechtigung zum Ändern.');
+        if ($aktion === 'startbild_automatisch') {
+            Homepage::speichern(['hp_startbild' => '']);
+            Session::setFlashMessage('success', 'Titelbild der Startseite: wieder automatisch (neueste Galerie).');
+            header('Location: homepage_galerien.php');
+            exit;
+        }
         $titel = trim((string)($_POST['titel'] ?? ''));
         if ($titel === '') throw new RuntimeException('Bitte einen Titel angeben.');
         $datum = trim((string)($_POST['datum'] ?? ''));
@@ -55,6 +61,9 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 }
 
 $h = fn($v) => htmlspecialchars((string)$v, ENT_QUOTES, 'UTF-8');
+// Titelbild der Startseite (Einstellung hp_startbild; leer = neueste Galerie)
+$startbildId = (int)Homepage::wert('hp_startbild');
+$startbild = $startbildId ? $db->fetchOne("SELECT b.id, b.vorschau, g.id AS galerie_id, g.titel, g.jahr, g.veroeffentlicht FROM hp_galerie_bilder b JOIN hp_galerien g ON g.id = b.galerie_id WHERE b.id = ?", [$startbildId]) : null;
 $galerie = $id ? $db->fetchOne("SELECT * FROM hp_galerien WHERE id = ?", [$id]) : null;
 if ($id && !$galerie) { Session::setFlashMessage('danger', 'Galerie nicht gefunden.'); header('Location: homepage_galerien.php'); exit; }
 $bilder = $galerie ? $db->fetchAll("SELECT * FROM hp_galerie_bilder WHERE galerie_id = ? ORDER BY sortierung, id", [$id]) : [];
@@ -85,6 +94,28 @@ include 'includes/header.php';
 </ul>
 
 <?php if (!$galerie && !$neu): ?>
+<?php $automatisch = $liste ? array_values(array_filter($liste, fn($x) => $x['veroeffentlicht'] && $x['titelbild']))[0] ?? null : null; ?>
+<div class="card mb-3">
+    <div class="card-body d-flex flex-wrap align-items-center gap-3 py-2">
+        <div class="bg-light rounded overflow-hidden" style="width:120px;height:68px">
+            <?php $vorschau = $startbild ? $startbild['vorschau'] : ($automatisch['titelbild'] ?? ''); if ($vorschau): ?><img src="uploads/<?php echo $h($vorschau); ?>" alt="" style="width:100%;height:100%;object-fit:cover"><?php endif; ?>
+        </div>
+        <div class="me-auto">
+            <div class="fw-semibold"><i class="bi bi-house"></i> Titelbild der Startseite</div>
+            <?php if ($startbild): ?>
+            <div class="small">Festgelegt: Bild aus <a href="homepage_galerien.php?id=<?php echo (int)$startbild['galerie_id']; ?>">„<?php echo $h($startbild['titel']); ?>“ <?php echo $h($startbild['jahr']); ?></a>
+                <?php if (!$startbild['veroeffentlicht']): ?><span class="text-danger">– Galerie ist versteckt, darum gilt derzeit die neueste Galerie</span><?php endif; ?></div>
+            <?php else: ?>
+            <div class="small text-muted">Automatisch: Titelbild der neuesten Galerie<?php echo $automatisch ? ' (derzeit „' . $h($automatisch['titel']) . '“)' : ''; ?>.
+                Festlegen: Galerie öffnen und beim gewünschten Bild auf <i class="bi bi-house"></i> klicken.</div>
+            <?php endif; ?>
+        </div>
+        <?php if ($startbild && $darfSchreiben): ?>
+        <form method="POST" class="m-0"><input type="hidden" name="aktion" value="startbild_automatisch">
+            <button class="btn btn-sm btn-outline-secondary"><i class="bi bi-arrow-counterclockwise"></i> Wieder automatisch</button></form>
+        <?php endif; ?>
+    </div>
+</div>
 <div class="row g-3">
     <?php if (!$liste): ?><div class="col-12 text-muted">Noch keine Galerien.</div><?php endif; ?>
     <?php $jahr = null; foreach ($liste as $g): ?>
@@ -97,6 +128,7 @@ include 'includes/header.php';
                 <div class="card-body py-2">
                     <div class="fw-semibold small"><?php echo $h($g['titel']); ?></div>
                     <div class="small text-muted"><?php echo (int)$g['anzahl']; ?> Bilder<?php echo $g['veroeffentlicht'] ? '' : ' · <span class="text-danger">versteckt</span>'; ?></div>
+                    <?php if ($startbild && (int)$startbild['galerie_id'] === (int)$g['id']): ?><span class="badge bg-primary"><i class="bi bi-house-fill"></i> Startseite</span><?php endif; ?>
                 </div>
             </a>
         </div>
@@ -147,7 +179,7 @@ include 'includes/header.php';
             </div>
             <div class="card-body">
                 <div class="small text-muted mb-2" id="gaStatus">
-                    Ziehen = Reihenfolge · <i class="bi bi-star"></i> = Titelbild · Klick ins Bild = Bildausschnitt (bleibt beim Zuschneiden sichtbar)
+                    Ziehen = Reihenfolge · <i class="bi bi-star"></i> = Titelbild der Galerie · <i class="bi bi-house"></i> = Titelbild der Startseite<?php echo !$galerie['veroeffentlicht'] ? ' (erst wenn die Galerie veröffentlicht ist)' : ''; ?> · Klick ins Bild = Bildausschnitt (bleibt beim Zuschneiden sichtbar)
                 </div>
                 <div class="progress mb-2 d-none" id="gaFortschritt"><div class="progress-bar" style="width:0%"></div></div>
                 <div class="ga-raster" id="gaRaster" data-galerie="<?php echo (int)$galerie['id']; ?>">
@@ -160,6 +192,8 @@ include 'includes/header.php';
                         </div>
                         <div class="ga-leiste">
                             <button type="button" class="btn btn-sm <?php echo (int)$galerie['titelbild_id'] === (int)$b['id'] ? 'btn-warning' : 'btn-light'; ?>" data-titel title="Als Titelbild"><i class="bi bi-star<?php echo (int)$galerie['titelbild_id'] === (int)$b['id'] ? '-fill' : ''; ?>"></i></button>
+                            <?php $istStart = $startbildId === (int)$b['id']; ?>
+                            <button type="button" class="btn btn-sm <?php echo $istStart ? 'btn-primary' : 'btn-light'; ?>" data-start title="Titelbild der Startseite"><i class="bi bi-house<?php echo $istStart ? '-fill' : ''; ?>"></i></button>
                             <input class="form-control form-control-sm" data-text value="<?php echo $h($b['beschriftung']); ?>" placeholder="Beschriftung">
                             <?php if ($darfLoeschen): ?><button type="button" class="btn btn-sm btn-light text-danger" data-weg title="Löschen"><i class="bi bi-trash"></i></button><?php endif; ?>
                         </div>
@@ -226,6 +260,7 @@ include 'includes/header.php';
         d.className = 'ga-bild'; d.dataset.id = id;
         d.innerHTML = '<div class="ga-rahmen"><img alt="" src=""></div><div class="ga-leiste">'
             + '<button type="button" class="btn btn-sm btn-light" data-titel title="Als Titelbild"><i class="bi bi-star"></i></button>'
+            + '<button type="button" class="btn btn-sm btn-light" data-start title="Titelbild der Startseite"><i class="bi bi-house"></i></button>'
             + '<input class="form-control form-control-sm" data-text placeholder="Beschriftung">'
             + '<button type="button" class="btn btn-sm btn-light text-danger" data-weg title="Löschen"><i class="bi bi-trash"></i></button></div>';
         d.querySelector('img').src = vorschau;
@@ -259,6 +294,11 @@ include 'includes/header.php';
                 await senden({ aktion: 'titelbild', bild: id });
                 raster.querySelectorAll('[data-titel]').forEach(b => { b.className = 'btn btn-sm btn-light'; b.innerHTML = '<i class="bi bi-star"></i>'; });
                 const b = bild.querySelector('[data-titel]'); b.className = 'btn btn-sm btn-warning'; b.innerHTML = '<i class="bi bi-star-fill"></i>';
+            } else if (e.target.closest('[data-start]')) {
+                const j = await senden({ aktion: 'startbild', bild: id });
+                raster.querySelectorAll('[data-start]').forEach(b => { b.className = 'btn btn-sm btn-light'; b.innerHTML = '<i class="bi bi-house"></i>'; });
+                if (j.startbild) { const b = bild.querySelector('[data-start]'); b.className = 'btn btn-sm btn-primary'; b.innerHTML = '<i class="bi bi-house-fill"></i>'; }
+                showToast(j.startbild ? 'Titelbild der Startseite festgelegt.' : 'Titelbild der Startseite wieder automatisch (neueste Galerie).', 'success');
             } else if (e.target.closest('[data-weg]')) {
                 if (!confirm('Bild löschen?')) return;
                 await senden({ aktion: 'loeschen', bild: id });

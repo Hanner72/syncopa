@@ -54,7 +54,7 @@ Der **Text-Editor** kennt Fett, Kursiv, Zwischenüberschriften, Aufzählungen un
 - **Ziehen** ändert die Reihenfolge, ⭐ macht ein Bild zum **Titelbild** (sonst das erste).
 - **Klick ins Bild** setzt den **Bildausschnitt**: dieser Punkt bleibt sichtbar, wenn das Bild für Vorschauen zugeschnitten wird (z. B. Gesichter).
 - **Beschriftung** erscheint in der Großansicht.
-- Das Titelbild der neuesten Galerie ist das große Bild auf der Startseite.
+- **Großes Bild auf der Startseite:** Standardmäßig das Titelbild der neuesten Galerie (jüngstes Jahr bzw. Datum). Mit 🏠 bei einem Bild legst du es fest – aus jeder veröffentlichten Galerie. Nochmal 🏠 bzw. **Wieder automatisch** (oben in der Galerie-Übersicht) stellt zurück. Ist die Galerie versteckt oder das Bild gelöscht, gilt wieder die neueste Galerie.
 
 ## Musiker
 

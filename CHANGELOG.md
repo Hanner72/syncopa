@@ -1,5 +1,11 @@
 # Changelog
 
+## [2.47.0]
+
+### Hinzugefügt
+
+- Homepage: Titelbild der Startseite frei wählbar – in jeder Galerie mit 🏠 beim gewünschten Bild; Übersicht oben in den Galerien mit Vorschau und „Wieder automatisch“ (sonst wie bisher die neueste Galerie)
+
 ## [2.46.0]
 
 ### Hinzugefügt
