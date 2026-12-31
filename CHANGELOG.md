@@ -1,5 +1,25 @@
 # Changelog
 
+## [2.45.0]
+
+### Hinzugefügt
+
+- WhatsApp teilen: Ausrückungen, Kalendertermine, Erinnerungen und freie Nachrichten mit fertigem, änderbarem Text (Anlass Ankündigung, Erinnerung, Änderung, Absage) in WhatsApp teilen – mit Vorschau, Gruppen-Vorschlag je Termin-Art, „Text kopieren & Gruppe öffnen“ über den Gruppenlink und Vermerk, wann was geteilt wurde
+- WhatsApp: Community-Einladungslink mit QR-Code, Aushang zum Ausdrucken (A4/A5) und Seite „Infos per WhatsApp“ auf der Homepage; Einstellung „Am PC öffnen mit“ WhatsApp Web oder App
+- Telegram: Eigener Bot sendet Nachrichten direkt in Kanäle bzw. Gruppen („An Telegram senden“), Einrichtung in den Einstellungen (Token verschlüsselt, Prüfen, Chats suchen, Testnachricht)
+- Telegram: Je Kanal bzw. Gruppe einstellbar, für welche Termin-Arten er Erinnerungen bekommt und ob der Einladungslink angehängt wird; Erinnerungen auf Wunsch automatisch (Cron-Job `cron/messenger_erinnerungen.php`)
+- Dashboard: Karte „Erinnerungen fällig“ je Dienst
+- WhatsApp und Telegram lassen sich in den Einstellungen unabhängig ein- und ausschalten; Hilfeseiten „WhatsApp“ und „Telegram“
+
+### Geändert
+
+- Einstellungen: Der Knopf „Einstellungen speichern“ bleibt beim Scrollen immer sichtbar
+- Protokoll: Geteilte Nachrichten erscheinen als „Messenger-Nachricht“ mit Dienst
+
+### Bugs
+
+- Einstellungen: Speichern scheiterte mit einem Zeichensatz-Fehler (Tabelle `einstellungen` auf utf8mb4 umgestellt)
+
 ## [2.44.0]
 
 ### Hinzugefügt

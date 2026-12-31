@@ -1709,6 +1709,38 @@ require_once __DIR__ . '/classes/Spiele.php';
     } catch (\Throwable $e) { error_log('Migration Spiele: ' . $e->getMessage()); }
 })();
 
+// Migration: WhatsApp – Vermerk, wann ein Termin bzw. eine freie Nachricht in WhatsApp geteilt wurde
+(function() {
+    $db = Database::getInstance();
+    // Ältere Installationen: einstellungen noch in utf8mb3 – dort scheitert jeder Wert mit Emoji (z. B. der WhatsApp-Gruß)
+    try {
+        $sammlung = $db->fetchOne("SELECT TABLE_COLLATION AS c FROM information_schema.TABLES WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = 'einstellungen'")['c'] ?? '';
+        if ($sammlung !== '' && !str_starts_with($sammlung, 'utf8mb4')) {
+            $db->execute("ALTER TABLE einstellungen CONVERT TO CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci");
+        }
+    } catch (\Throwable $e) { error_log('Migration einstellungen utf8mb4: ' . $e->getMessage()); }
+    try {
+        $db->execute("CREATE TABLE IF NOT EXISTS whatsapp_geteilt (
+            id INT AUTO_INCREMENT PRIMARY KEY,
+            quelle ENUM('ausrueckung','kalender','frei') NOT NULL,
+            quelle_id INT NULL,
+            anlass VARCHAR(20) NOT NULL,
+            text MEDIUMTEXT NULL,
+            benutzer_id INT NULL,
+            geteilt_am DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+            KEY idx_quelle (quelle, quelle_id),
+            KEY idx_geteilt (geteilt_am)
+        ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci");
+    } catch (\Throwable $e) { error_log('Migration WhatsApp: ' . $e->getMessage()); }
+    try {
+        if (!$db->fetchOne("SHOW COLUMNS FROM whatsapp_geteilt LIKE 'gruppe'")) $db->execute("ALTER TABLE whatsapp_geteilt ADD COLUMN gruppe VARCHAR(60) NULL AFTER anlass");
+    } catch (\Throwable $e) { error_log('Migration WhatsApp gruppe: ' . $e->getMessage()); }
+    // Telegram: gleicher Vermerk, unterschieden nach Dienst
+    try {
+        if (!$db->fetchOne("SHOW COLUMNS FROM whatsapp_geteilt LIKE 'dienst'")) $db->execute("ALTER TABLE whatsapp_geteilt ADD COLUMN dienst VARCHAR(10) NOT NULL DEFAULT 'whatsapp' AFTER id");
+    } catch (\Throwable $e) { error_log('Migration WhatsApp dienst: ' . $e->getMessage()); }
+})();
+
 // Schutz-Kopfzeilen senden und POST-Anfragen angemeldeter Benutzer auf das Prüfzeichen prüfen
 Sicherheit::anfrageSchuetzen();
 

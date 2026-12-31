@@ -113,6 +113,7 @@ $partnerLogo = Homepage::wert('hp_partner_logo');
             <h3>Mehr</h3>
             <ul class="footer-links">
                 <li><a href="<?= url('kalender') ?>">Kalender abonnieren</a></li>
+                <?php if (WhatsApp::homepageEinladungen()): ?><li><a href="<?= url('whatsapp') ?>">Infos per <?= e(WhatsApp::homepageEinladungName()) ?></a></li><?php endif ?>
                 <li data-hide-in-app><a href="<?= url('app') ?>">Als App installieren</a></li>
                 <?php if (($fb = Homepage::wert('hp_facebook')) && preg_match('#^https://#i', $fb)): ?><li><a href="<?= e($fb) ?>" rel="noopener">Facebook</a></li><?php endif ?>
                 <?php if (($ig = Homepage::wert('hp_instagram')) && preg_match('#^https://#i', $ig)): ?><li><a href="<?= e($ig) ?>" rel="noopener">Instagram</a></li><?php endif ?>

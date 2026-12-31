@@ -26,7 +26,7 @@ class Protokoll {
         'kalender_termine' => 'Termin', 'feste' => 'Fest', 'fest_stationen' => 'Station', 'fest_station_tage' => 'Stationstag',
         'fest_mitarbeiter' => 'Fest-Mitarbeiter', 'fest_dienstplaene' => 'Dienst', 'fest_einkauefe' => 'Einkauf',
         'fest_einkauf_kategorien' => 'Einkaufskategorie', 'fest_todos' => 'Todo', 'fest_vertraege' => 'Vertrag',
-        'fest_abrechnung_posten' => 'Abrechnungsposten', 'fest_kassazaehlungen' => 'Kassazählung', 'finanzen' => 'Buchung', 'finanz_konten' => 'Konto',
+        'fest_abrechnung_posten' => 'Abrechnungsposten', 'fest_kassazaehlungen' => 'Kassazählung', 'whatsapp_geteilt' => 'Messenger-Nachricht', 'finanzen' => 'Buchung', 'finanz_konten' => 'Konto',
         'finanz_kategorien' => 'Kategorie', 'finanz_budget' => 'Budget', 'finanz_kassasturz' => 'Kassasturz',
         'finanz_abschluesse' => 'Jahresabschluss', 'finanz_anfangsbestaende' => 'Anfangsbestand', 'beitraege' => 'Beitrag',
         'benutzer' => 'Benutzer', 'benutzer_rollen' => 'Rollen-Zuordnung', 'rollen' => 'Rolle', 'berechtigungen' => 'Berechtigung',
@@ -93,6 +93,7 @@ class Protokoll {
         'fest_todos' => ["CONCAT_WS(' – ', t.titel, f.name)", " LEFT JOIN feste f ON f.id = t.fest_id"],
         'fest_vertraege' => ["CONCAT_WS(' – ', t.band_name, f.name)", " LEFT JOIN feste f ON f.id = t.fest_id"],
         'fest_abrechnung_posten' => ["CONCAT_WS(' – ', t.bezeichnung, f.name)", " LEFT JOIN feste f ON f.id = t.fest_id"],
+        'whatsapp_geteilt' => ["CONCAT_WS(' – ', COALESCE(x.titel, y.titel, 'freie Nachricht'), t.anlass, IF(t.dienst = 'telegram', 'Telegram', 'WhatsApp'))", " LEFT JOIN ausrueckungen x ON t.quelle = 'ausrueckung' AND x.id = t.quelle_id LEFT JOIN kalender_termine y ON t.quelle = 'kalender' AND y.id = t.quelle_id"],
         'fest_kassazaehlungen' => ["CONCAT_WS(' – ', f.name, x.name, DATE_FORMAT(t.datum, '%d.%m.%Y %H:%i'))", " LEFT JOIN feste f ON f.id = t.fest_id LEFT JOIN fest_stationen x ON x.id = t.station_id"],
         // Kassabuch
         'finanzen' => ["CONCAT_WS(' – ', NULLIF(t.beschreibung, ''), DATE_FORMAT(t.datum, '%d.%m.%Y'))", ''],
@@ -162,7 +163,7 @@ class Protokoll {
         'konto' => 'Mein Konto', 'handy' => 'E-Mail', 'kalender' => 'Kalender', 'stammdaten' => 'Stammdaten',
         'einstellungen' => 'Einstellungen', 'server' => 'Einstellungen', 'bmv' => 'BMV', 'shop' => 'Shop', 'formation' => 'Formationen',
         'login' => 'Anmeldung', 'logout' => 'Anmeldung', 'system' => 'System', 'update' => 'System',
-        'homepage' => 'Homepage',
+        'homepage' => 'Homepage', 'whatsapp' => 'WhatsApp/Telegram', 'telegram' => 'WhatsApp/Telegram',
     ];
 
     private static bool $aktiv = false;

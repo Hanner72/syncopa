@@ -79,14 +79,20 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['update_anwesenheit'])
 include 'includes/header.php';
 ?>
 
-<div class="d-flex justify-content-between align-items-center mb-4">
-    <h1 class="h2">
+<div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-4">
+    <h1 class="h2 mb-0">
         <i class="bi bi-flag"></i> <?php echo htmlspecialchars($ausrueckung['titel']); ?>
     </h1>
-    <div>
+    <div class="d-flex flex-wrap gap-2">
         <a href="ausrueckungen.php" class="btn btn-secondary">
             <i class="bi bi-arrow-left"></i> Zurück
         </a>
+        <?php if (WhatsApp::darfTeilen()): $waGeteilt = WhatsApp::geteilt('ausrueckung', (int)$id); ?>
+        <button type="button" class="btn btn-success" data-whatsapp-quelle="ausrueckung" data-whatsapp-id="<?php echo (int)$id; ?>"
+                title="<?php echo $waGeteilt ? 'Zuletzt geteilt: ' . htmlspecialchars((WhatsApp::ANLAESSE[$waGeteilt[0]['anlass']] ?? 'Nachricht') . ' am ' . date('d.m.Y H:i', strtotime($waGeteilt[0]['geteilt_am']))) : 'Noch nicht geteilt'; ?>">
+            <i class="bi <?php echo WhatsApp::dienstIcon(); ?>"></i> <?php echo htmlspecialchars(WhatsApp::dienstName()); ?><?php if (!$waGeteilt && strtotime($ausrueckung['start_datum']) > time()): ?> <span class="badge bg-light text-success ms-1">neu</span><?php endif; ?>
+        </button>
+        <?php endif; ?>
         <?php if (Session::checkPermission('ausrueckungen', 'schreiben')): ?>
         <a href="ausrueckung_bearbeiten.php?id=<?php echo $id; ?>" class="btn btn-primary">
             <i class="bi bi-pencil"></i> Bearbeiten
@@ -802,3 +808,7 @@ document.addEventListener('DOMContentLoaded', function() {
 </script>
 
 <?php include 'includes/footer.php'; ?>
+<?php include 'includes/whatsapp_teilen.php'; ?>
+<?php if (WhatsApp::darfTeilen() && !empty($_GET['whatsapp'])): ?>
+<script>document.addEventListener('DOMContentLoaded', function () { whatsappTeilen({quelle: 'ausrueckung', id: <?php echo (int)$id; ?>}, <?php echo json_encode(in_array($_GET['whatsapp'], array_keys(WhatsApp::ANLAESSE), true) ? array_keys(WhatsApp::ANLAESSE)[array_search($_GET['whatsapp'], array_keys(WhatsApp::ANLAESSE), true)] : null); ?>); });</script>
+<?php endif; ?>

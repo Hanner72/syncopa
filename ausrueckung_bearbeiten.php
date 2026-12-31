@@ -70,7 +70,9 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             } else {
                 $ausrueckungObj->update($id, $data);
                 $ids = [$id];
-                Session::setFlashMessage('success', 'Ausrückung erfolgreich aktualisiert');
+                $waLink = WhatsApp::darfTeilen() && strtotime((string)$data['start_datum']) > time()
+                    ? ' · <a href="ausrueckung_detail.php?id=' . (int)$id . '&amp;whatsapp=aenderung" class="alert-link"><i class="bi ' . WhatsApp::dienstIcon() . '"></i> Änderung in ' . htmlspecialchars(WhatsApp::dienstName()) . ' teilen</a>' : '';
+                Session::setFlashMessage('success', 'Ausrückung erfolgreich aktualisiert' . $waLink, $waLink !== '');
             }
         } elseif ($rhythmus !== '') {
             // Neue Serie: jede Wiederholung wird eine eigene Ausrückung
@@ -81,7 +83,8 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         } else {
             $id = $ausrueckungObj->create($data);
             $ids = [$id];
-            Session::setFlashMessage('success', 'Ausrückung erfolgreich erstellt');
+            $waLink = WhatsApp::darfTeilen() ? ' · <a href="ausrueckung_detail.php?id=' . (int)$id . '&amp;whatsapp=1" class="alert-link"><i class="bi ' . WhatsApp::dienstIcon() . '"></i> In ' . htmlspecialchars(WhatsApp::dienstName()) . ' ankündigen</a>' : '';
+            Session::setFlashMessage('success', 'Ausrückung erfolgreich erstellt' . $waLink, $waLink !== '');
         }
         // Angaben für den BMV-Jahresbericht
         $anlass = $_POST['bmv_anlass'] ?? '';

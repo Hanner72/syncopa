@@ -34,6 +34,40 @@ Hier wird festgelegt, wie hoch der jährliche Mitgliedsbeitrag ist und für welc
 
 ---
 
+## WhatsApp
+
+Alles für das Teilen von Terminen in der WhatsApp-Community, siehe [WhatsApp](whatsapp.md). Alle Angaben sind für euren Verein; nichts davon steht fix im Programm.
+
+| Feld | Beschreibung |
+|---|---|
+| WhatsApp-Knöpfe anzeigen | Zeigt die WhatsApp-Knöpfe bei Ausrückungen, im Kalender, im Dashboard und das Menü **WhatsApp**, für alle mit `ausrueckungen – schreiben`. Standardmäßig ein. |
+| Einladungslink der Community | Link aus WhatsApp (`https://chat.whatsapp.com/…`). Daraus entstehen QR-Code, Aushang und „Infos per WhatsApp“ auf der Homepage. Andere Links werden abgelehnt. |
+| Hinweis beim Senden | z. B. der Name der Community; erscheint im Teilen-Fenster |
+| Gruß am Ende jeder Nachricht | Vorgabe „Musikalische Grüße, euer [Vereinsname] 🎶“; leer = ohne Gruß |
+| Erinnerung vorschlagen | Wie viele Tage vor dem Termin das Dashboard an die Erinnerung erinnert |
+| Am PC öffnen mit | **WhatsApp Web** (Browser, Vorgabe) oder **WhatsApp-App**. Am Handy wird immer die App geöffnet |
+| Standard-Gruppe | Vorgeschlagene Gruppe, wenn für die Termin-Art nichts eingetragen ist (Vorgabe „Ankündigungen“) |
+| Link zur Homepage einfügen | Bei Terminen mit „Auf der Homepage zeigen“ kommt der Link zur Termin-Seite in die Nachricht |
+| Einladungslink am Ende jeder Nachricht | „Freunde auch informieren? Hier beitreten: …“ |
+| Gruppen der Community | Name und Gruppenlink (`https://chat.whatsapp.com/…`) je Gruppe. Diese stehen im Teilen-Fenster unter „Senden an“; mit Link wird die Gruppe direkt geöffnet |
+| Gruppe je Termin-Art | Welche Gruppe im Teilen-Fenster vorgewählt ist, je Art von Ausrückung und Kalender-Termin |
+| Aushang: Überschrift, Text | Text auf dem Aushang mit QR-Code |
+
+## Telegram
+
+Nachrichten über einen eigenen Telegram-Bot direkt in Kanal oder Gruppe senden, siehe [Telegram](telegram.md). Unabhängig von WhatsApp ein- und ausschaltbar.
+
+| Feld | Beschreibung |
+|---|---|
+| Telegram verwenden | Schaltet „An Telegram senden“ im Teilen-Fenster ein. Standardmäßig aus. Braucht Bot-Token und mindestens einen Kanal bzw. eine Gruppe |
+| Bot-Token | Von @BotFather. Wird verschlüsselt gespeichert und nie angezeigt; leer lassen = unverändert. **Prüfen** zeigt den Namen des Bots |
+| Einladungslink | `https://t.me/…` für QR-Code, Aushang und Homepage |
+| Kanäle und Gruppen | Name und Chat-ID (`@kanalname` oder `-100…`). **Chats suchen** findet die ID, **Test** sendet eine Testnachricht |
+| … Einladungslink anhängen | Je Kanal bzw. Gruppe: „Freunde auch informieren? Hier beitreten: …“ ans Ende der Nachricht |
+| … Erinnerungen für | Je Kanal bzw. Gruppe die Termin-Arten, für die er Erinnerungen bekommt. Wird beim Teilen dieser Termin-Arten auch vorgeschlagen |
+| Standard-Ziel | Vorgeschlagen, wenn für die Termin-Art nichts angehakt ist, und für freie Nachrichten |
+| Erinnerungen automatisch senden | Sendet fällige Erinnerungen selbst, ab der gewählten Uhrzeit. Braucht den Cron-Job `cron/messenger_erinnerungen.php` |
+
 ## E-Mail-Einstellungen
 
 Falls Syncopa E-Mail-Benachrichtigungen versenden soll (z.B. bei neuen Benutzerregistrierungen), können hier SMTP-Server, Port und Absender-Adresse hinterlegt werden.
