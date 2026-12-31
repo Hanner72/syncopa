@@ -73,9 +73,27 @@ class Session {
 
     public static function requireLogin() {
         if (!self::isLoggedIn()) {
+            // Aufgerufene Seite merken (z. B. Abstimm-Link aus WhatsApp/Telegram): nach der Anmeldung geht es dorthin
+            if (($_SERVER['REQUEST_METHOD'] ?? 'GET') === 'GET' && !str_contains((string)($_SERVER['SCRIPT_NAME'] ?? ''), '/api/')) {
+                $ziel = basename((string)($_SERVER['SCRIPT_NAME'] ?? '')) . (($_SERVER['QUERY_STRING'] ?? '') !== '' ? '?' . $_SERVER['QUERY_STRING'] : '');
+                if (self::zielGueltig($ziel)) self::set('nach_login', $ziel);
+            }
             header('Location: login.php');
             exit;
         }
+    }
+
+    /** Nur Seiten von Syncopa selbst (z. B. ausrueckung_detail.php?id=5) – nie fremde Adressen */
+    private static function zielGueltig(string $ziel): bool {
+        return (bool)preg_match('/^[A-Za-z0-9_]+\.php(\?[A-Za-z0-9_=&%.\-\[\]]*)?$/D', $ziel)
+            && !preg_match('/^(login|logout|login_google|login_google_callback|registrieren|passwort_vergessen|passwort_zuruecksetzen)\.php/', $ziel);
+    }
+
+    /** Seite nach der Anmeldung: die zuvor gemerkte oder das Dashboard (wird dabei vergessen) */
+    public static function zielNachLogin(?string $ziel = null): string {
+        $ziel ??= (string)self::get('nach_login', '');
+        self::remove('nach_login');
+        return $ziel !== '' && self::zielGueltig($ziel) ? $ziel : 'index.php';
     }
     
     /**

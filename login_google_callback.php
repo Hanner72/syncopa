@@ -108,6 +108,7 @@ $rollenIds = array_column($userRollen, 'id');
 $istAdmin  = !empty(array_filter($userRollen, fn($r) => $r['ist_admin']));
 
 // Login durchführen: mit leerer Sitzung, damit nichts aus einer früheren Anmeldung übrig bleibt
+$nachLogin = (string)Session::get('nach_login', '');   // gemerkte Seite über das Leeren der Sitzung retten
 Session::destroy();
 Session::start();
 Sicherheit::sitzungErneuern(); // neue Sitzungskennung nach der Anmeldung
@@ -125,5 +126,5 @@ $wege = ['google_id' => 'erkannt an der Google-Kennung', 'email' => 'zugeordnet 
 Protokoll::ereignis('login', 'Anmeldung mit Google (Google-Konto ' . $konto['google_email'] . ', ' . ($wege[$konto['weg']] ?? $konto['weg']) . ')', (int)$userId);
 Session::setFlashMessage('success', 'Angemeldet mit dem Google-Konto ' . $konto['google_email'] . '.');
 
-header('Location: index.php');
+header('Location: ' . Session::zielNachLogin($nachLogin));
 exit;

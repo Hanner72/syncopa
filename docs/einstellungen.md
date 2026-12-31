@@ -41,15 +41,14 @@ Alles für das Teilen von Terminen in der WhatsApp-Community, siehe [WhatsApp](w
 | Feld | Beschreibung |
 |---|---|
 | WhatsApp-Knöpfe anzeigen | Zeigt die WhatsApp-Knöpfe bei Ausrückungen, im Kalender, im Dashboard und das Menü **WhatsApp**, für alle mit `ausrueckungen – schreiben`. Standardmäßig ein. |
-| Einladungslink der Community | Link aus WhatsApp (`https://chat.whatsapp.com/…`). Daraus entstehen QR-Code, Aushang und „Infos per WhatsApp“ auf der Homepage. Andere Links werden abgelehnt. |
+| Einladungslink der Community | Link aus WhatsApp (`https://chat.whatsapp.com/…`). Daraus entstehen QR-Code, Aushang und „Infos per WhatsApp“ auf der Homepage. Andere Links werden abgelehnt. Häkchen **Auf der Homepage und dem Aushang zeigen** (Vorgabe an) |
 | Hinweis beim Senden | z. B. der Name der Community; erscheint im Teilen-Fenster |
 | Gruß am Ende jeder Nachricht | Vorgabe „Musikalische Grüße, euer [Vereinsname] 🎶“; leer = ohne Gruß |
 | Erinnerung vorschlagen | Wie viele Tage vor dem Termin das Dashboard an die Erinnerung erinnert |
 | Am PC öffnen mit | **WhatsApp Web** (Browser, Vorgabe) oder **WhatsApp-App**. Am Handy wird immer die App geöffnet |
 | Standard-Gruppe | Vorgeschlagene Gruppe, wenn für die Termin-Art nichts eingetragen ist (Vorgabe „Ankündigungen“) |
-| Link zur Homepage einfügen | Bei Terminen mit „Auf der Homepage zeigen“ kommt der Link zur Termin-Seite in die Nachricht |
 | Einladungslink am Ende jeder Nachricht | „Freunde auch informieren? Hier beitreten: …“ |
-| Gruppen der Community | Name und Gruppenlink (`https://chat.whatsapp.com/…`) je Gruppe. Diese stehen im Teilen-Fenster unter „Senden an“; mit Link wird die Gruppe direkt geöffnet |
+| Gruppen der Community | Name und Gruppenlink (`https://chat.whatsapp.com/…`) je Gruppe. Diese stehen im Teilen-Fenster unter „Senden an“; mit Link wird die Gruppe direkt geöffnet. Mit **auf der Homepage** erscheint die Gruppe mit QR-Code auf der Homepage und dem Aushang, mit **ℹ️ Termin-Seite** der Link zur Homepage-Seite des Termins (nur bei Terminen mit „Auf der Homepage zeigen“), mit **🗳️ Abstimm-Link** bei Ausrückungen der Link zum Zu-/Absagen |
 | Gruppe je Termin-Art | Welche Gruppe im Teilen-Fenster vorgewählt ist, je Art von Ausrückung und Kalender-Termin |
 | Aushang: Überschrift, Text | Text auf dem Aushang mit QR-Code |
 
@@ -61,8 +60,10 @@ Nachrichten über einen eigenen Telegram-Bot direkt in Kanal oder Gruppe senden,
 |---|---|
 | Telegram verwenden | Schaltet „An Telegram senden“ im Teilen-Fenster ein. Standardmäßig aus. Braucht Bot-Token und mindestens einen Kanal bzw. eine Gruppe |
 | Bot-Token | Von @BotFather. Wird verschlüsselt gespeichert und nie angezeigt; leer lassen = unverändert. **Prüfen** zeigt den Namen des Bots |
-| Einladungslink | `https://t.me/…` für QR-Code, Aushang und Homepage |
 | Kanäle und Gruppen | Name und Chat-ID (`@kanalname` oder `-100…`). **Chats suchen** findet die ID, **Test** sendet eine Testnachricht |
+| … Einladungslink | Je Kanal bzw. Gruppe `https://t.me/…` (optional) – daraus ein QR-Code; mit **Auf der Homepage und dem Aushang zeigen** erscheint er dort |
+| … ℹ️ Link zur Termin-Seite | Bei Terminen mit „Auf der Homepage zeigen“ den Link zur Homepage-Seite des Termins einfügen |
+| … 🗳️ Abstimm-Link (Musikanten) | Bei Ausrückungen den Link zum Zu- oder Absagen in Syncopa einfügen, auch in automatischen Erinnerungen |
 | … Einladungslink anhängen | Je Kanal bzw. Gruppe: „Freunde auch informieren? Hier beitreten: …“ ans Ende der Nachricht |
 | … Erinnerungen für | Je Kanal bzw. Gruppe die Termin-Arten, für die er Erinnerungen bekommt. Wird beim Teilen dieser Termin-Arten auch vorgeschlagen |
 | Standard-Ziel | Vorgeschlagen, wenn für die Termin-Art nichts angehakt ist, und für freie Nachrichten |

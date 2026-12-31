@@ -34,7 +34,7 @@ Im Text stehen:
 - **Datum, Uhrzeit, Ort und Adresse**
 - **Treffpunkt** und **„Mit Uniform“**
 - **Beschreibung**
-- **Link zur Homepage**, aber nur bei Terminen mit „Auf der Homepage zeigen“
+- **Link zur Termin-Seite der Homepage** (ℹ️ Mehr Infos), nur bei Terminen mit „Auf der Homepage zeigen“ – je Gruppe in den Einstellungen mit **ℹ️ Termin-Seite** wählbar, im Teilen-Fenster per Knopf ein/aus
 - **Gruß** und optional der **Einladungslink**
 
 **Notizen kommen nie in die Nachricht.**
@@ -80,6 +80,18 @@ Unter **Gruppe je Termin-Art** legst du fest, welche Gruppe vorgewählt ist, z. 
 
 > ⚠️ Gruppenlinks sind Einladungen: Wer einen Link hat, kann der Gruppe beitreten. Sie stehen nur in den Einstellungen (nur Administratoren) und im Teilen-Fenster (nur für Berechtigte), nicht auf der Homepage.
 
+## Abstimm-Link für Musikanten
+
+Bei **Ausrückungen** kann die Nachricht einen Link zum Zu- oder Absagen in Syncopa enthalten:
+
+> 🗳️ *Bitte zu- oder absagen:* https://…/ausrueckung_detail.php?id=…
+
+- **Automatisch je Gruppe:** In den Einstellungen bei der Gruppe (z. B. „Aktive Musiker“) **🗳️ Abstimm-Link** anhaken. Wählst du im Teilen-Fenster diese Gruppe, steht der Link vor dem Gruß; bei anderen Gruppen (z. B. „Ankündigungen“ für Fans) nicht.
+- **Von Hand:** Im Teilen-Fenster mit dem Knopf **🗳️ Abstimm-Link einfügen** bzw. **entfernen**.
+- Nur bei kommenden, nicht abgesagten Ausrückungen; bei „Absage“ nicht.
+- Wer nicht angemeldet ist, meldet sich an und landet dann direkt bei der Ausrückung.
+- Syncopa muss **von außen erreichbar** sein: Die Adresse kommt von *Mail-Konten → Öffentliche Adresse von Syncopa* (sonst `BASE_URL`). Ohne öffentliche Adresse gibt es keinen Abstimm-Link.
+
 ## Fans und Interessierte einladen
 
 Trage unter Einstellungen → WhatsApp den **Einladungslink** der Community ein. So kommst du in WhatsApp zum Link: Community öffnen → Community-Info → **Per Link einladen** → Link kopieren.
@@ -89,7 +101,9 @@ Dann gibt es:
 - **Auf der Homepage** (wenn das Modul aktiv ist): die Seite **Infos per WhatsApp** mit Knopf und QR-Code, ein Link in der Fußzeile und ein Hinweis auf der Termine-Seite.
 - **Am Ende jeder Nachricht** optional „Freunde auch informieren? Hier beitreten: …“. So wird weitergeleitet und neue Leute kommen dazu.
 
-Wer über den Link beitritt, ist in der Ankündigungsgruppe. Andere Gruppen sieht er nur und kann um Aufnahme bitten.
+Welche Einladungen auf der Homepage und dem Aushang erscheinen, legst du in den Einstellungen fest: beim Community-Link mit **Auf der Homepage und dem Aushang zeigen**, bei jeder Gruppe mit Gruppenlink mit **auf der Homepage**. Gruppen nur anhaken, wenn wirklich jeder beitreten darf – in Gruppen sehen sich die Mitglieder gegenseitig mit Telefonnummer. Alle Links mit QR-Code stehen unter **WhatsApp & Telegram** → *Einladungen*.
+
+Wer über den Community-Link beitritt, ist in der Ankündigungsgruppe. Andere Gruppen sieht er nur und kann um Aufnahme bitten.
 
 ## Tipps für die Community
 

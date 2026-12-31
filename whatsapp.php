@@ -12,21 +12,21 @@ if (!WhatsApp::darfTeilen()) {
 
 $mitWa = WhatsApp::aktiv();
 $mitTg = Telegram::bereit();
-$einladung = $mitWa ? WhatsApp::einladungslink() : null;
-$tgEinladung = Telegram::aktiv() ? Telegram::einladungslink() : null;
-$einladungen = WhatsApp::homepageEinladungen();
+$alleEinladungen = WhatsApp::einladungen();          // alle mit Link (QR-Codes hier)
+$einladungen = WhatsApp::homepageEinladungen();      // mit Häkchen „auf der Homepage“ (Homepage und Aushang)
 $vereinsname = WhatsApp::vereinsname();
 $logo = ($l = Homepage::wert('hp_logo')) && Homepage::datei($l) ? 'uploads/' . implode('/', array_map('rawurlencode', explode('/', $l))) : 'assets/logo.png';
 
 // ------------------------------------------------------------------ Aushang zum Ausdrucken
 if (($_GET['druck'] ?? '') === 'aushang') {
-    if (!$einladungen) { Session::setFlashMessage('danger', 'Bitte zuerst in den Einstellungen einen Einladungslink (WhatsApp oder Telegram) eintragen.'); header('Location: whatsapp.php'); exit; }
+    if (!$einladungen) { Session::setFlashMessage('danger', 'Bitte zuerst in den Einstellungen einen Einladungslink (WhatsApp oder Telegram) eintragen und „auf der Homepage zeigen“ anhaken.'); header('Location: whatsapp.php'); exit; }
     $a5 = ($_GET['format'] ?? '') === 'a5';
-    // Ein QR-Code je Dienst (WhatsApp-Community und/oder Telegram)
+    // Ein QR-Code je Einladung mit Häkchen „auf der Homepage“ (WhatsApp-Community, -Gruppen, Telegram-Kanäle/-Gruppen)
     $codes = array_map(fn($e) => [
-        'name' => $e['dienst'] === 'telegram' ? '✈️ Telegram' : '📲 WhatsApp-Community',
+        'name' => ($e['dienst'] === 'telegram' ? '✈️ ' : '📲 ') . WhatsApp::einladungTitel($e),
+        'dienst' => $e['dienst'],
         'link' => $e['link'],
-        'qr' => QrCode::svg($e['link'], 'QR-Code: ' . ($e['dienst'] === 'telegram' ? 'Telegram' : 'WhatsApp-Community') . ' ' . $vereinsname),
+        'qr' => QrCode::svg($e['link'], 'QR-Code: ' . WhatsApp::einladungTitel($e) . ' ' . $vereinsname),
     ], $einladungen);
     $blatt = function () use ($codes, $vereinsname, $logo) { ?>
         <section class="aushang">
@@ -34,11 +34,11 @@ if (($_GET['druck'] ?? '') === 'aushang') {
             <div class="verein"><?php echo htmlspecialchars($vereinsname); ?></div>
             <h1><?php echo htmlspecialchars(WhatsApp::aushangTitel()); ?></h1>
             <p class="text"><?php echo nl2br(htmlspecialchars(WhatsApp::aushangText())); ?></p>
-            <div class="codes<?php echo count($codes) > 1 ? ' zwei' : ''; ?>">
+            <div class="codes<?php echo count($codes) > 2 ? ' viele' : (count($codes) > 1 ? ' zwei' : ''); ?>">
                 <?php foreach ($codes as $c): ?>
                 <div class="code">
                     <div class="qr"><?php echo $c['qr']; // selbst erzeugtes SVG, Text darin maskiert ?></div>
-                    <p class="wa"><?php echo htmlspecialchars($c['name']); ?></p>
+                    <p class="wa<?php echo $c['dienst'] === 'telegram' ? ' tg' : ''; ?>"><?php echo htmlspecialchars($c['name']); ?></p>
                     <p class="link"><?php echo htmlspecialchars($c['link']); ?></p>
                 </div>
                 <?php endforeach; ?>
@@ -71,6 +71,13 @@ h1 { font-size: 34pt; margin: 6mm 0 4mm; line-height: 1.1; }
 .code { display: flex; flex-direction: column; align-items: center; max-width: 95mm; }
 .zwei .qr svg { width: 72mm; height: 72mm; }
 .a5 .zwei .qr svg { width: 45mm; height: 45mm; }
+.viele { flex-wrap: wrap; gap: 6mm 10mm; }
+.viele .code { max-width: 60mm; }
+.viele .qr svg { width: 52mm; height: 52mm; }
+.viele .wa { font-size: 12pt; }
+.a5 .viele .qr svg { width: 30mm; height: 30mm; }
+.a5 .viele .wa { font-size: 9pt; }
+.wa.tg { color: #229ed9; }
 .knoepfe { text-align: center; margin: 10mm 0 0; }
 .knoepfe a, .knoepfe button { font: inherit; padding: 8px 16px; margin: 0 4px; border-radius: 6px; border: 1px solid #4471A3; background: #4471A3; color: #fff; text-decoration: none; cursor: pointer; }
 .knoepfe a.zweit { background: #fff; color: #4471A3; }
@@ -179,54 +186,41 @@ include 'includes/header.php';
     </div>
 
     <div class="col-lg-5">
-        <?php if ($mitWa): ?>
         <div class="card mb-4">
-            <div class="card-header"><i class="bi bi-people me-2"></i>Einladung zur Community</div>
+            <div class="card-header"><i class="bi bi-qr-code me-2"></i>Einladungen</div>
             <div class="card-body">
-                <?php if ($einladung): ?>
-                <p class="small text-muted">Fans und Interessierte treten über diesen Link oder QR-Code der Community bei und landen in der Ankündigungsgruppe.</p>
-                <div class="text-center mb-3"><div class="d-inline-block border rounded p-2 bg-white" style="width:220px"><?php echo QrCode::svg($einladung, 'QR-Code zur WhatsApp-Community'); ?></div></div>
-                <div class="input-group input-group-sm mb-3">
-                    <input type="text" class="form-control" id="waLink" readonly value="<?php echo htmlspecialchars($einladung); ?>">
-                    <button type="button" class="btn btn-outline-secondary" id="waLinkKopieren"><i class="bi bi-clipboard"></i> Kopieren</button>
-                </div>
-                <div class="d-flex flex-wrap gap-2">
-                    <?php if ($hpSeite): ?><a href="<?php echo htmlspecialchars($hpSeite); ?>" target="_blank" rel="noopener" class="btn btn-sm btn-outline-secondary"><i class="bi bi-globe"></i> Seite auf der Homepage</a><?php endif; ?>
-                </div>
+                <?php if ($alleEinladungen): ?>
+                <p class="small text-muted">Über diese Links oder QR-Codes treten Fans und Interessierte bei. Mit <span class="badge bg-secondary">Homepage</span> markierte erscheinen auch auf der Homepage und dem Aushang
+                    (<?php echo Session::getRole() === 'admin' ? '<a href="einstellungen.php#whatsapp">Einstellungen</a>' : 'Einstellungen'; ?>).</p>
+                <?php foreach ($alleEinladungen as $eI => $e): $eTg = $e['dienst'] === 'telegram'; ?>
+                <details class="border rounded p-2 mb-2"<?php echo count($alleEinladungen) === 1 ? ' open' : ''; ?>>
+                    <summary class="fw-semibold"><i class="bi <?php echo $eTg ? 'bi-telegram text-primary' : 'bi-whatsapp text-success'; ?>"></i> <?php echo htmlspecialchars(WhatsApp::einladungTitel($e)); ?>
+                        <?php if ($e['homepage']): ?><span class="badge bg-secondary ms-1">Homepage</span><?php endif; ?></summary>
+                    <div class="text-center my-3"><div class="d-inline-block border rounded p-2 bg-white" style="width:200px"><?php echo QrCode::svg($e['link'], 'QR-Code: ' . WhatsApp::einladungTitel($e)); ?></div></div>
+                    <div class="input-group input-group-sm">
+                        <input type="text" class="form-control" id="einlLink<?php echo (int)$eI; ?>" readonly value="<?php echo htmlspecialchars($e['link']); ?>">
+                        <button type="button" class="btn btn-outline-secondary" data-link-kopieren="einlLink<?php echo (int)$eI; ?>"><i class="bi bi-clipboard"></i> Kopieren</button>
+                    </div>
+                </details>
+                <?php endforeach; ?>
+                <?php if ($hpSeite): ?><a href="<?php echo htmlspecialchars($hpSeite); ?>" target="_blank" rel="noopener" class="btn btn-sm btn-outline-secondary mt-2"><i class="bi bi-globe"></i> Seite auf der Homepage</a><?php endif; ?>
                 <?php else: ?>
                 <p class="mb-2">Noch kein Einladungslink eingetragen.</p>
-                <p class="small text-muted mb-0">In WhatsApp: Community öffnen → Community-Info → <em>Per Link einladen</em> → Link kopieren.
+                <p class="small text-muted mb-0">
+                    <?php if ($mitWa): ?>WhatsApp: Community bzw. Gruppe öffnen → Info → <em>Per Link einladen</em> → Link kopieren.<?php endif; ?>
+                    <?php if (Telegram::aktiv()): ?>Telegram: öffentlicher Kanal <code>https://t.me/kanalname</code>, sonst Info → Einladungslinks.<?php endif; ?>
                     Dann <?php echo Session::getRole() === 'admin' ? '<a href="einstellungen.php#whatsapp">in den Einstellungen</a>' : 'in den Einstellungen (Administrator)'; ?> eintragen.
-                    Danach gibt es hier einen QR-Code und einen Aushang zum Ausdrucken<?php echo Homepage::aktiv() ? ', und die Homepage zeigt „Infos per WhatsApp“' : ''; ?>.</p>
+                    Danach gibt es hier QR-Codes und einen Aushang zum Ausdrucken<?php echo Homepage::aktiv() ? ', und die Homepage zeigt „Infos per …“' : ''; ?>.</p>
                 <?php endif; ?>
+                <?php if (Telegram::aktiv() && !$mitTg): ?><div class="alert alert-permanent alert-warning small py-2 mt-3 mb-0">Telegram ist eingeschaltet, aber noch nicht fertig eingerichtet (Bot-Token und mindestens ein Kanal bzw. eine Gruppe).</div><?php endif; ?>
             </div>
         </div>
-        <?php endif; ?>
-
-        <?php if (Telegram::aktiv()): ?>
-        <div class="card mb-4">
-            <div class="card-header"><i class="bi bi-telegram text-primary me-2"></i>Einladung zu Telegram</div>
-            <div class="card-body">
-                <?php if ($tgEinladung): ?>
-                <p class="small text-muted">Wer Telegram nutzt, tritt über diesen Link oder QR-Code bei und bekommt alle Nachrichten des Bots.</p>
-                <div class="text-center mb-3"><div class="d-inline-block border rounded p-2 bg-white" style="width:220px"><?php echo QrCode::svg($tgEinladung, 'QR-Code zu Telegram'); ?></div></div>
-                <div class="input-group input-group-sm">
-                    <input type="text" class="form-control" id="tgLink" readonly value="<?php echo htmlspecialchars($tgEinladung); ?>">
-                    <button type="button" class="btn btn-outline-secondary" data-link-kopieren="tgLink"><i class="bi bi-clipboard"></i> Kopieren</button>
-                </div>
-                <?php else: ?>
-                <p class="small text-muted mb-0">Noch kein Einladungslink eingetragen (Einstellungen → Telegram). Öffentlicher Kanal: <code>https://t.me/kanalname</code>.</p>
-                <?php endif; ?>
-                <?php if (!$mitTg): ?><div class="alert alert-permanent alert-warning small py-2 mt-3 mb-0">Telegram ist eingeschaltet, aber noch nicht fertig eingerichtet (Bot-Token und mindestens ein Kanal bzw. eine Gruppe).</div><?php endif; ?>
-            </div>
-        </div>
-        <?php endif; ?>
 
         <?php if ($einladungen): ?>
         <div class="card">
             <div class="card-header"><i class="bi bi-printer me-2"></i>Aushang zum Ausdrucken</div>
             <div class="card-body">
-                <p class="small text-muted">Mit <?php echo count($einladungen) > 1 ? 'beiden QR-Codes (WhatsApp und Telegram)' : 'QR-Code'; ?> – für Proberaum, Feste, Flyer.</p>
+                <p class="small text-muted">Mit <?php echo count($einladungen) > 1 ? count($einladungen) . ' QR-Codes' : 'dem QR-Code'; ?> (die mit „Homepage“ markierten) – für Proberaum, Feste, Flyer.</p>
                 <a href="whatsapp.php?druck=aushang" target="_blank" class="btn btn-sm btn-outline-primary"><i class="bi bi-printer"></i> Aushang A4</a>
                 <a href="whatsapp.php?druck=aushang&amp;format=a5" target="_blank" class="btn btn-sm btn-outline-primary"><i class="bi bi-scissors"></i> 2 × A5</a>
             </div>

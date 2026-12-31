@@ -67,7 +67,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 
             $db->execute("UPDATE benutzer SET letzter_login = NOW() WHERE id = ?", [$user['id']]);
             Protokoll::ereignis('login', 'Anmeldung', (int)$user['id'], $user['benutzername'] ?? $benutzername);
-            header('Location: index.php'); exit;
+            header('Location: ' . Session::zielNachLogin()); exit;
         } else {
             Sicherheit::anmeldungProtokollieren($benutzername, false);
             Protokoll::ereignis('login_fehlgeschlagen', 'Anmeldung fehlgeschlagen (Benutzername „' . mb_substr(trim($benutzername), 0, 60) . '“)', null, mb_substr(trim($benutzername), 0, 100));

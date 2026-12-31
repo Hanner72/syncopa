@@ -22,6 +22,8 @@ WhatsApp und Telegram werden in den Einstellungen getrennt ein- und ausgeschalte
 Du kannst mehrere Kanäle bzw. Gruppen eintragen, z. B. „Ankündigungen“ und „Aktive Musiker“. Je Eintrag legst du fest:
 - **Einladungslink anhängen:** Der Beitritts-Link kommt ans Ende der Nachricht. Im Teilen-Fenster wird er beim Wechsel des Ziels automatisch ergänzt bzw. entfernt.
 - **Erinnerungen für:** die Termin-Arten (z. B. Probe, Konzert, Besprechung), für die dieser Kanal bzw. diese Gruppe Erinnerungen bekommt. Eine Termin-Art kann bei mehreren Einträgen angehakt sein, dann geht die Erinnerung an alle. Beim Teilen wird der erste passende Eintrag vorgeschlagen.
+- **ℹ️ Link zur Termin-Seite:** Bei Terminen mit „Auf der Homepage zeigen“ kommt der Link zur Homepage-Seite des Termins dazu.
+- **🗳️ Abstimm-Link (Musikanten):** Bei Ausrückungen kommt der Link zum Zu- oder Absagen in Syncopa dazu – auch in den automatischen Erinnerungen. Mehr dazu unter [WhatsApp → Abstimm-Link](whatsapp.md#abstimm-link-für-musikanten).
 
 Ist für eine Termin-Art nichts angehakt, gibt es dafür keine Telegram-Erinnerung; beim Teilen gilt dann das **Standard-Ziel**.
 
@@ -32,7 +34,7 @@ Ist für eine Termin-Art nichts angehakt, gibt es dafür keine Telegram-Erinneru
 3. Anlass und Ziel wählen, den Text bei Bedarf ändern.
 4. **An Telegram senden.** Die Nachricht ist sofort im Kanal bzw. in der Gruppe.
 
-Die Formatierung ist dieselbe wie bei WhatsApp: `*fett*`, `_kursiv_`, `~durchgestrichen~`. Am Ende steht, wenn eingeschaltet, der Telegram-Einladungslink.
+Die Formatierung ist dieselbe wie bei WhatsApp: `*fett*`, `_kursiv_`, `~durchgestrichen~`. Am Ende steht, wenn beim Ziel eingeschaltet, dessen Einladungslink.
 
 Gesendete Nachrichten stehen unter **WhatsApp & Telegram → Zuletzt geteilt** (mit Abzeichen „Telegram“) und im Protokoll.
 
@@ -56,10 +58,10 @@ Bei DirectAdmin: **Erweiterte Funktionen → Cronjobs**. Mit `-v` am Ende zeigt 
 
 ## Einladung
 
-Den Einladungslink (`https://t.me/kanalname` oder den Link aus Kanal-Info → Einladungslinks) unter Einstellungen → Telegram eintragen. Dann gibt es:
-- einen QR-Code unter **WhatsApp & Telegram**;
-- auf dem **Aushang** beide QR-Codes nebeneinander;
-- auf der Homepage die Seite „Infos per WhatsApp & Telegram“.
+Jeder Kanal bzw. jede Gruppe kann einen eigenen **Einladungslink** haben (Einstellungen → Telegram, beim Eintrag): bei öffentlichen Kanälen `https://t.me/kanalname` (wird bei *Chats suchen → übernehmen* automatisch eingetragen), sonst der Link aus Info → Einladungslinks. Dann gibt es:
+- je Link einen QR-Code unter **WhatsApp & Telegram** → *Einladungen*;
+- mit Häkchen **Auf der Homepage und dem Aushang zeigen**: den QR-Code auf dem **Aushang** und auf der Homepage-Seite „Infos per …“;
+- mit **Einladungslink anhängen**: den Link dieses Kanals bzw. dieser Gruppe am Ende der Nachrichten dorthin.
 
 ## Grenzen
 
